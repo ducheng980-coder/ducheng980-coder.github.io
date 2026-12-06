@@ -101,6 +101,10 @@
       background: #123;
     }
     .photo[hidden] { display: none; }
+    .photo { transition: transform .45s ease, border-radius .45s ease; }
+    .photo.zoomed { transform: scale(2.6); border-radius: 14px; z-index: 5; position: relative; }
+    .gesture-hint { position: fixed; left: 50%; top: 12%; transform: translateX(-50%); z-index: 30; padding: 10px 18px; border-radius: 999px; background: rgba(2,10,24,.72); color: #ffe9b8; font-size: 18px; letter-spacing: .04em; opacity: 0; transition: opacity .3s ease; pointer-events: none; white-space: nowrap; }
+    .gesture-hint.show { opacity: 1; }
     .card-text { min-width: 0; color: #fff; }
     .to-name {
       font-size: clamp(19px, 4.6vw, 28px);
@@ -223,6 +227,7 @@
 </head>
 <body>
   <canvas id="scene" aria-label="粒子圣诞树动画"></canvas>
+  <div class="gesture-hint" id="gestureHint"></div>
   <div class="vignette"></div>
   <a class="tools-link" href="https://mfxgj.com/" target="_blank" rel="noopener">免费小工具网站</a>
 
@@ -247,6 +252,9 @@
 
   <nav class="controls" aria-label="动画控制">
     <button id="fireworkBtn" type="button">放烟花</button>
+    <button id="gestureBtn" type="button">手势控制</button>
+    <button id="scatterBtn" type="button">散开/聚拢</button>
+    <button id="photoBtn" type="button">放大照片</button>
     <button id="replayBtn" type="button">重播</button>
     <button id="customBtn" type="button">定制</button>
     <button id="tutorialBtn" type="button">使用教程</button>
@@ -399,6 +407,12 @@
       let dragAngle = 0;
       let lastX = null;
       let autoFireworkAt = 5200;
+      let scatter = 0;
+      let scatterTarget = 0;
+      let handAngle = 0;
+      let photoZoomed = false;
+      let lastGestureAt = 0;
+      let gestureOn = false;
 
       const themeSets = {
         classic: {
@@ -1102,7 +1116,8 @@
         const cx = width / 2;
         const cy = height * (width < 560 ? .47 : .5);
         const scale = Math.min(width, height) * (width < 560 ? .355 : .33);
-        const rotation = elapsed * .00016 + dragAngle;
+        scatter += (scatterTarget - scatter) * .045;
+        const rotation = elapsed * .00016 + dragAngle + handAngle;
         const groundY = cy + scale * 1.16;
 
         drawGround(now, cx, groundY, scale);
@@ -1123,20 +1138,21 @@
           const mx = nd.x1 + (nd.x2 - nd.x1) * p;
           const my = nd.y1 + (nd.y2 - nd.y1) * p;
           const mz = nd.z1 + (nd.z2 - nd.z1) * p;
-          const a = project(nd.x1, nd.y1, nd.z1, rotation, scale, cx, cy);
-          const b = project(mx, my, mz, rotation, scale, cx, cy);
+          const sp = 1 + scatter * 1.7;
+          const a = project(nd.x1 * sp, nd.y1 * (1 + scatter * .3), nd.z1 * sp, rotation, scale, cx, cy);
+          const b = project(mx * sp, my * (1 + scatter * .3), mz * sp, rotation, scale, cx, cy);
           items.push({ kind: 0, z: (a.z + b.z) / 2, a, b, nd });
         }
         for (const bb of baubles) {
           const p = easeOutCubic(clamp((elapsed - bb.delay) / 500, 0, 1));
           if (p <= 0) continue;
-          const pt = project(bb.x, bb.y, bb.z, rotation, scale, cx, cy);
+          const pt = project(bb.x * (1 + scatter * 1.7), bb.y * (1 + scatter * .3), bb.z * (1 + scatter * 1.7), rotation, scale, cx, cy);
           items.push({ kind: 1, z: pt.z, pt, bb, p });
         }
         for (const bl of bulbs) {
           const p = clamp((elapsed - bl.delay) / 600, 0, 1);
           if (p <= 0) continue;
-          const pt = project(bl.x, bl.y, bl.z, rotation, scale, cx, cy);
+          const pt = project(bl.x * (1 + scatter * 1.7), bl.y * (1 + scatter * .3), bl.z * (1 + scatter * 1.7), rotation, scale, cx, cy);
           items.push({ kind: 2, z: pt.z, pt, bl, p });
         }
         items.sort((u, v) => u.z - v.z);
@@ -1246,6 +1262,91 @@
         lastX = event.clientX;
       });
       window.addEventListener("pointerup", () => { lastX = null; });
+
+
+      const gestureHint = $("gestureHint");
+      let hintTimer = null;
+      function showHint(text) {
+        gestureHint.textContent = text;
+        gestureHint.classList.add("show");
+        clearTimeout(hintTimer);
+        hintTimer = setTimeout(() => gestureHint.classList.remove("show"), 1600);
+      }
+      function setScatter(v, label) {
+        scatterTarget = v;
+        if (label) showHint(label);
+      }
+      function togglePhotoZoom(force) {
+        photoZoomed = force !== undefined ? force : !photoZoomed;
+        photo.classList.toggle("zoomed", photoZoomed);
+        showHint(photoZoomed ? "捏合：照片放大" : "照片收起");
+      }
+      $("scatterBtn").addEventListener("click", () => setScatter(scatterTarget > .5 ? 0 : 1, scatterTarget > .5 ? "握拳：聚成圣诞树" : "张手：散作星尘"));
+      $("photoBtn").addEventListener("click", () => togglePhotoZoom());
+
+      function loadScript(src) {
+        return new Promise((resolve, reject) => {
+          const s = document.createElement("script");
+          s.src = src;
+          s.onload = resolve;
+          s.onerror = reject;
+          document.head.appendChild(s);
+        });
+      }
+      async function startGesture() {
+        if (gestureOn) return;
+        try {
+          showHint("正在开启摄像头手势…");
+          await loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js");
+          await loadScript("https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js");
+          const video = document.createElement("video");
+          video.setAttribute("playsinline", "");
+          video.style.display = "none";
+          document.body.appendChild(video);
+          const hands = new window.Hands({ locateFile: (f) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}` });
+          hands.setOptions({ maxNumHands: 1, modelComplexity: 1, minDetectionConfidence: .6, minTrackingConfidence: .6 });
+          const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+          hands.onResults((res) => {
+            const lm = res.multiHandLandmarks && res.multiHandLandmarks[0];
+            if (!lm) return;
+            const wrist = lm[0];
+            const tips = [lm[8], lm[12], lm[16], lm[20]];
+            const curled = tips.filter((t) => dist(t, wrist) < .22).length;
+            const pinch = dist(lm[4], lm[8]) < .045;
+            handAngle = (lm[9].x - .5) * 1.6;
+            const nowMs = performance.now();
+            if (pinch && nowMs - lastGestureAt > 900) {
+              lastGestureAt = nowMs;
+              togglePhotoZoom();
+            } else if (curled >= 3 && scatterTarget > .5) {
+              setScatter(0, "握拳：聚成圣诞树");
+              launchFirework();
+            } else if (curled === 0 && !pinch && scatterTarget < .5) {
+              setScatter(1, "张手：散作星尘");
+            }
+          });
+          const camera = new window.Camera(video, {
+            onFrame: async () => { await hands.send({ image: video }); },
+            width: 640, height: 480
+          });
+          await camera.start();
+          gestureOn = true;
+          showHint("手势已开启：握拳聚树 · 张手散开 · 捏合放大照片");
+        } catch (err) {
+          showHint("摄像头不可用，可用下方按钮操作");
+        }
+      }
+      $("gestureBtn").addEventListener("click", startGesture);
+
+      if (recordMode) {
+        const gestureTimeline = [
+          [4200, () => setScatter(1, "张手：散作星尘")],
+          [7200, () => { setScatter(0, "握拳：聚成圣诞树"); launchFirework(); }],
+          [9800, () => togglePhotoZoom(true)],
+          [12400, () => togglePhotoZoom(false)]
+        ];
+        for (const [ms, fn] of gestureTimeline) setTimeout(fn, ms);
+      }
 
       $("fireworkBtn").addEventListener("click", () => launchFirework());
       $("replayBtn").addEventListener("click", replay);
