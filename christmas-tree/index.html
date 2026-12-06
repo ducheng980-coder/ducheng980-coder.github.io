@@ -882,16 +882,19 @@
         explode({ ...rocket, kind: "sphere" });
       }
 
+      let lastText = 0;
       function drawTextFirework(now) {
         if (textState === "idle" || !textParticles.length) return;
+        const dt = lastText ? clamp((now - lastText) / 16.7, .4, 4) : 1;
+        lastText = now;
         const t = (now - textT0) / 1000;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         let alive = false;
         for (const p of textParticles) {
           if (t < .55) {
-            p.x += p.vx; p.y += p.vy;
-            p.vy += .03; p.vx *= .97; p.vy *= .97;
+            p.x += p.vx * dt; p.y += p.vy * dt;
+            p.vy += .03 * dt; p.vx *= Math.pow(.97, dt); p.vy *= Math.pow(.97, dt);
           } else if (t < 1.7) {
             const k = .085;
             p.x += (p.tx - p.x) * k + Math.sin(now * .004 + p.phase) * .12;
@@ -900,10 +903,10 @@
             p.x = p.tx + Math.sin(now * .003 + p.phase) * .7;
             p.y = p.ty + Math.cos(now * .003 + p.phase) * .7;
           } else {
-            p.vy += .05;
-            p.x += p.vx * .4 + Math.sin(now * .002 + p.phase) * .2;
-            p.y += p.vy;
-            p.alpha -= .008;
+            p.vy += .05 * dt;
+            p.x += p.vx * .4 * dt + Math.sin(now * .002 + p.phase) * .2;
+            p.y += p.vy * dt;
+            p.alpha -= .008 * dt;
           }
           if (p.alpha > 0) alive = true;
           const tw = .75 + .25 * Math.sin(now * .006 + p.phase);
@@ -928,15 +931,18 @@
         }
       }
 
+      let lastFw = 0;
       function drawFireworks(now) {
+        const dt = lastFw ? clamp((now - lastFw) / 16.7, .4, 4) : 1;
+        lastFw = now;
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         rockets = rockets.filter((rocket) => {
           rocket.trail.push({ x: rocket.x, y: rocket.y });
           if (rocket.trail.length > 14) rocket.trail.shift();
-          rocket.x += rocket.vx;
-          rocket.y += rocket.vy;
-          rocket.vy += .045;
+          rocket.x += rocket.vx * dt;
+          rocket.y += rocket.vy * dt;
+          rocket.vy += .045 * dt;
           for (let i = 0; i < rocket.trail.length; i++) {
             const tp = rocket.trail[i];
             ctx.globalAlpha = (i / rocket.trail.length) * .5;
@@ -962,12 +968,12 @@
         sparks = sparks.filter((spark) => {
           spark.trail.push({ x: spark.x, y: spark.y });
           if (spark.trail.length > 7) spark.trail.shift();
-          spark.x += spark.vx;
-          spark.y += spark.vy;
-          spark.vy += .04;
-          spark.vx *= .985;
-          spark.vy *= .992;
-          spark.life -= spark.decay;
+          spark.x += spark.vx * dt;
+          spark.y += spark.vy * dt;
+          spark.vy += .04 * dt;
+          spark.vx *= Math.pow(.985, dt);
+          spark.vy *= Math.pow(.992, dt);
+          spark.life -= spark.decay * dt;
           if (spark.life <= 0) return false;
           if (spark.flash) {
             const spr = glowSprite(spark.color);
@@ -1139,7 +1145,7 @@
         drawSnow(now);
         drawFireworks(now);
         const elapsed = now - startTime;
-        if (!textLaunched && elapsed > 3600) launchTextFirework();
+        if (!textLaunched && elapsed > 2900) launchTextFirework();
         if (grandLaunched && elapsed > autoFireworkAt) {
           launchFirework();
           autoFireworkAt = elapsed + (recordMode ? 2400 : 5200);
