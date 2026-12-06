@@ -233,6 +233,7 @@
   </section>
 
   <nav class="controls" aria-label="动画控制">
+    <button id="soundBtn" type="button" aria-pressed="false">开启声音</button>
     <button id="showBtn" type="button">烟花秀</button>
     <button id="fireworkBtn" type="button">放烟花</button>
     <button id="gestureBtn" type="button">手势控制</button>
@@ -1933,6 +1934,66 @@
           window.prompt("复制这个分享链接：", url);
         }
       });
+      // ===== 背景音乐：WebAudio 合成八音盒旋律（铃儿响叮当，公版旋律），点击开启/关闭 =====
+      const soundBtn = $("soundBtn");
+      let audioCtx = null, masterGain = null, musicTimer = null, nextNoteTime = 0, noteIndex = 0, musicOn = false;
+      const BEAT = 0.42;
+      const MELODY = [
+        [329.63,1],[329.63,1],[329.63,2],[329.63,1],[329.63,1],[329.63,2],
+        [329.63,1],[392.00,1],[261.63,1.5],[293.66,0.5],[329.63,4],
+        [349.23,1],[349.23,1],[349.23,1.5],[349.23,0.5],[349.23,1],[329.63,1],[329.63,1],[329.63,0.5],[329.63,0.5],
+        [329.63,1],[293.66,1],[293.66,1],[329.63,1],[293.66,2],[392.00,2],
+        [329.63,1],[329.63,1],[329.63,2],[329.63,1],[329.63,1],[329.63,2],
+        [329.63,1],[392.00,1],[261.63,1.5],[293.66,0.5],[329.63,4],
+        [349.23,1],[349.23,1],[349.23,1.5],[349.23,0.5],[349.23,1],[329.63,1],[329.63,1],[329.63,0.5],[329.63,0.5],
+        [392.00,1],[392.00,1],[349.23,1],[293.66,1],[261.63,4]
+      ];
+      function bell(freq, time) {
+        const osc = audioCtx.createOscillator();
+        const osc2 = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = "sine"; osc.frequency.value = freq;
+        osc2.type = "sine"; osc2.frequency.value = freq * 3.01;
+        const gain2 = audioCtx.createGain(); gain2.gain.value = 0.18;
+        gain.gain.setValueAtTime(0.0001, time);
+        gain.gain.exponentialRampToValueAtTime(0.5, time + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.0001, time + 1.4);
+        osc.connect(gain); osc2.connect(gain2); gain2.connect(gain); gain.connect(masterGain);
+        osc.start(time); osc2.start(time); osc.stop(time + 1.5); osc2.stop(time + 1.5);
+      }
+      function scheduleMusic() {
+        while (nextNoteTime < audioCtx.currentTime + 0.35) {
+          const [freq, beats] = MELODY[noteIndex % MELODY.length];
+          bell(freq, nextNoteTime);
+          nextNoteTime += beats * BEAT;
+          noteIndex++;
+        }
+      }
+      async function toggleMusic() {
+        if (!audioCtx) {
+          audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+          masterGain = audioCtx.createGain();
+          masterGain.gain.value = 0.22;
+          masterGain.connect(audioCtx.destination);
+        }
+        if (!musicOn) {
+          await audioCtx.resume();
+          noteIndex = 0;
+          nextNoteTime = audioCtx.currentTime + 0.06;
+          scheduleMusic();
+          musicTimer = setInterval(scheduleMusic, 120);
+          musicOn = true;
+          soundBtn.textContent = "关闭声音";
+          soundBtn.setAttribute("aria-pressed", "true");
+        } else {
+          clearInterval(musicTimer); musicTimer = null;
+          await audioCtx.suspend();
+          musicOn = false;
+          soundBtn.textContent = "开启声音";
+          soundBtn.setAttribute("aria-pressed", "false");
+        }
+      }
+      soundBtn.addEventListener("click", toggleMusic);
     })();
   </script>
 </body>
