@@ -140,7 +140,22 @@
       backdrop-filter: blur(10px);
     }
     button:hover { background: rgba(30, 58, 95, .9); }
-    .customizer {
+    .tools-link {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top));
+      left: 16px;
+      z-index: 6;
+      padding: 8px 12px;
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      color: #fff;
+      background: rgba(8, 18, 38, .72);
+      font-size: 13px;
+      text-decoration: none;
+      backdrop-filter: blur(10px);
+    }
+    .tools-link:hover { background: rgba(30, 58, 95, .9); }
+    .customizer, .tutorial {
       position: fixed;
       inset: 0;
       z-index: 10;
@@ -149,8 +164,9 @@
       padding: 18px;
       background: rgba(0,0,0,.52);
     }
-    .customizer.open { display: grid; }
-    .form {
+    .tutorial { z-index: 11; }
+    .customizer.open, .tutorial.open { display: grid; }
+    .form, .tutorial-card {
       width: min(94vw, 520px);
       max-height: 92vh;
       overflow: auto;
@@ -161,7 +177,25 @@
       color: #fff;
       box-shadow: 0 24px 80px rgba(0,0,0,.5);
     }
-    .form h2 { margin: 0 0 14px; font-size: 22px; }
+    .tutorial-card { width: min(94vw, 680px); line-height: 1.7; }
+    .form h2, .tutorial-card h2 { margin: 0 0 14px; font-size: 22px; }
+    .tutorial-card h3 { margin: 20px 0 6px; color: var(--gold); font-size: 17px; }
+    .tutorial-card p, .tutorial-card li { color: rgba(255,255,255,.88); font-size: 14px; }
+    .tutorial-card ol, .tutorial-card ul { margin: 6px 0; padding-left: 22px; }
+    .tutorial-card code {
+      display: block;
+      margin: 8px 0;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      background: rgba(255,255,255,.06);
+      color: #b7f7d4;
+      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      overflow-wrap: anywhere;
+      white-space: normal;
+    }
+    .tutorial-card a { color: #7dd3fc; }
+    .tutorial-close { margin-top: 18px; }
     label { display: block; margin: 12px 0 6px; color: rgba(255,255,255,.82); font-size: 14px; }
     input, textarea, select {
       width: 100%;
@@ -175,9 +209,10 @@
     textarea { min-height: 82px; resize: vertical; }
     .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
     .hint { color: rgba(255,255,255,.62); font-size: 12px; line-height: 1.6; }
-    body.record .controls, body.record .customizer { display: none !important; }
-    body.ui-hidden .controls { display: none; }
+    body.record .controls, body.record .customizer, body.record .tutorial, body.record .tools-link { display: none !important; }
+    body.ui-hidden .controls, body.ui-hidden .tools-link { display: none; }
     @media (max-width: 560px) {
+      .tools-link { left: 10px; padding: 7px 10px; font-size: 12px; }
       .code-panel { top: 104px; left: 12px; font-size: 11px; }
       .card { bottom: 14px; padding: 12px 14px; gap: 12px; }
       .photo { width: 62px; height: 62px; flex-basis: 62px; }
@@ -189,6 +224,7 @@
 <body>
   <canvas id="scene" aria-label="粒子圣诞树动画"></canvas>
   <div class="vignette"></div>
+  <a class="tools-link" href="https://mfxgj.com/" target="_blank" rel="noopener">免费小工具网站</a>
 
   <header class="title-wrap">
     <div class="eyebrow">MERRY CHRISTMAS</div>
@@ -215,6 +251,7 @@
     <button id="fireworkBtn" type="button">放烟花</button>
     <button id="replayBtn" type="button">重播</button>
     <button id="customBtn" type="button">定制</button>
+    <button id="tutorialBtn" type="button">使用教程</button>
     <button id="hideBtn" type="button">隐藏按钮</button>
   </nav>
 
@@ -245,6 +282,47 @@
     </div>
   </div>
 
+  <div class="tutorial" id="tutorial" role="dialog" aria-modal="true" aria-labelledby="tutorialTitle">
+    <article class="tutorial-card">
+      <h2 id="tutorialTitle">圣诞树使用教程</h2>
+
+      <h3>1. 改名字和祝福语</h3>
+      <ol>
+        <li>点击右下角“定制”。</li>
+        <li>填写“收件人名字”“送出人名字”和“祝福语”。</li>
+        <li>点击“应用定制”，页面底部祝福卡会立即更新。</li>
+      </ol>
+
+      <h3>2. 换照片</h3>
+      <ul>
+        <li>在线分享时，在“照片地址”里填写能公开打开的图片链接。</li>
+        <li>使用本地代码包时，把照片放进与 <strong>index.html</strong> 相同的文件夹，并填写文件名，例如 <strong>photo.jpg</strong>。</li>
+        <li>只发送链接给别人时，本地文件名无法带上照片；照片必须先上传到公开网址，或把整个文件夹一起发送。</li>
+      </ul>
+
+      <h3>3. 换配色</h3>
+      <p>在“定制”里选择配色：<strong>classic</strong>（经典绿金）、<strong>pink</strong>（粉色梦幻）、<strong>gold</strong>（金色华丽）、<strong>blue</strong>（冰蓝极光），然后点击“应用定制”。</p>
+
+      <h3>4. 用链接参数定制</h3>
+      <p>也可以直接在网址后面添加参数。常用参数：<strong>name</strong> 收件人、<strong>from</strong> 送出人、<strong>message</strong> 祝福语、<strong>photo</strong> 照片、<strong>theme</strong> 配色、<strong>title</strong> 页面大标题。</p>
+      <code>https://mfxgj.com/christmas-tree/?name=小雪&amp;from=阿明&amp;message=圣诞快乐&amp;theme=pink</code>
+      <code>https://mfxgj.com/christmas-tree/?name=小雪&amp;from=阿明&amp;message=愿你冬天温暖&amp;photo=https://example.com/photo.jpg&amp;theme=blue</code>
+      <p>中文和图片链接建议用页面里的“复制分享链接”自动生成，避免手动拼接时编码出错。</p>
+
+      <h3>5. 分享链接</h3>
+      <ol>
+        <li>完成定制后，点击“定制”里的“复制分享链接”。</li>
+        <li>把链接发到微信、QQ、短信或其他聊天工具。</li>
+        <li>对方打开链接即可看到定制后的圣诞树，不需要安装软件。</li>
+      </ol>
+
+      <h3>免费小工具网站</h3>
+      <p>更多免费在线小工具：<a href="https://mfxgj.com/" target="_blank" rel="noopener">https://mfxgj.com/</a></p>
+
+      <button class="tutorial-close" id="tutorialCloseBtn" type="button">关闭教程</button>
+    </article>
+  </div>
+
   <script src="config.js"></script>
   <script>
     (() => {
@@ -273,7 +351,7 @@
         gold: ["#facc15", "#f59e0b", "#fde68a", "#fff7cc", "#fb923c", "#ffffff"],
         blue: ["#67e8f9", "#38bdf8", "#a5f3fc", "#34d399", "#e0f2fe", "#ffd66b"]
       };
-      const palette = themes[config.theme] || themes.classic;
+      let palette = themes[config.theme] || themes.classic;
 
       const $ = (id) => document.getElementById(id);
       const canvas = $("scene");
@@ -281,6 +359,7 @@
       const photo = $("photo");
 
       function applyText() {
+        palette = themes[config.theme] || themes.classic;
         $("title").textContent = config.title || "圣诞快乐";
         $("toName").textContent = config.name ? `给 ${config.name}` : "圣诞快乐";
         $("message").textContent = config.message || "";
@@ -624,6 +703,18 @@
       });
 
       const customizer = $("customizer");
+      const tutorial = $("tutorial");
+      $("tutorialBtn").addEventListener("click", () => tutorial.classList.add("open"));
+      $("tutorialCloseBtn").addEventListener("click", () => tutorial.classList.remove("open"));
+      tutorial.addEventListener("click", (event) => {
+        if (event.target === tutorial) tutorial.classList.remove("open");
+      });
+      window.addEventListener("keydown", (event) => {
+        if (event.key === "Escape") {
+          tutorial.classList.remove("open");
+          customizer.classList.remove("open");
+        }
+      });
       function fillForm() {
         $("nameInput").value = config.name || "";
         $("fromInput").value = config.from || "";
@@ -652,6 +743,7 @@
       $("applyBtn").addEventListener("click", () => {
         readForm();
         applyText();
+        buildParticles();
         history.replaceState(null, "", shareUrl());
         customizer.classList.remove("open");
         replay();
@@ -659,6 +751,7 @@
       $("copyBtn").addEventListener("click", async () => {
         readForm();
         applyText();
+        buildParticles();
         const url = shareUrl();
         history.replaceState(null, "", url);
         try {
