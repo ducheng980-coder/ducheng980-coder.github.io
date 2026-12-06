@@ -1,0 +1,675 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>代码圣诞树</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --gold: #ffd66b;
+      --panel: rgba(8, 18, 38, 0.72);
+      --line: rgba(255, 255, 255, 0.18);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+      background: #020617;
+      font-family: "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    }
+    #scene {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+    }
+    .vignette {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at 50% 42%, transparent 45%, rgba(0,0,0,.38) 100%);
+    }
+    .title-wrap {
+      position: fixed;
+      top: max(22px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(92vw, 760px);
+      text-align: center;
+      pointer-events: none;
+      text-shadow: 0 3px 18px rgba(0,0,0,.65);
+    }
+    .eyebrow {
+      color: rgba(255,255,255,.78);
+      font-size: clamp(12px, 2.6vw, 16px);
+      letter-spacing: .34em;
+      margin-bottom: 6px;
+    }
+    h1 {
+      margin: 0;
+      color: #fff7d6;
+      font-size: clamp(30px, 7vw, 58px);
+      line-height: 1.12;
+      font-weight: 800;
+    }
+    .code-panel {
+      position: fixed;
+      top: 118px;
+      left: 18px;
+      width: min(330px, 72vw);
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(2, 8, 23, .58);
+      color: #9be7c4;
+      font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      backdrop-filter: blur(8px);
+      transition: opacity .8s ease, transform .8s ease;
+      pointer-events: none;
+    }
+    .code-panel.done { opacity: 0; transform: translateY(-8px); }
+    .code-panel .dim { color: rgba(255,255,255,.58); }
+    .card {
+      position: fixed;
+      left: 50%;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      width: min(92vw, 680px);
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 14px 18px;
+      border: 1px solid var(--line);
+      border-radius: 22px;
+      background: var(--panel);
+      box-shadow: 0 18px 50px rgba(0,0,0,.35);
+      backdrop-filter: blur(14px);
+    }
+    .photo {
+      width: 78px;
+      height: 78px;
+      flex: 0 0 78px;
+      border-radius: 50%;
+      object-fit: cover;
+      border: 3px solid rgba(255,214,107,.9);
+      box-shadow: 0 0 0 5px rgba(255,214,107,.14), 0 8px 24px rgba(0,0,0,.35);
+      background: #123;
+    }
+    .photo[hidden] { display: none; }
+    .card-text { min-width: 0; color: #fff; }
+    .to-name {
+      font-size: clamp(19px, 4.6vw, 28px);
+      font-weight: 800;
+      color: var(--gold);
+      margin-bottom: 3px;
+      overflow-wrap: anywhere;
+    }
+    .message {
+      font-size: clamp(15px, 3.8vw, 21px);
+      line-height: 1.45;
+      overflow-wrap: anywhere;
+    }
+    .from-name {
+      margin-top: 5px;
+      color: rgba(255,255,255,.72);
+      font-size: 13px;
+    }
+    .controls {
+      position: fixed;
+      right: 16px;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      z-index: 5;
+    }
+    button {
+      border: 1px solid var(--line);
+      border-radius: 999px;
+      padding: 9px 14px;
+      color: #fff;
+      background: rgba(8, 18, 38, .78);
+      font: inherit;
+      font-size: 14px;
+      cursor: pointer;
+      backdrop-filter: blur(10px);
+    }
+    button:hover { background: rgba(30, 58, 95, .9); }
+    .customizer {
+      position: fixed;
+      inset: 0;
+      z-index: 10;
+      display: none;
+      place-items: center;
+      padding: 18px;
+      background: rgba(0,0,0,.52);
+    }
+    .customizer.open { display: grid; }
+    .form {
+      width: min(94vw, 520px);
+      max-height: 92vh;
+      overflow: auto;
+      padding: 20px;
+      border-radius: 22px;
+      border: 1px solid var(--line);
+      background: #081426;
+      color: #fff;
+      box-shadow: 0 24px 80px rgba(0,0,0,.5);
+    }
+    .form h2 { margin: 0 0 14px; font-size: 22px; }
+    label { display: block; margin: 12px 0 6px; color: rgba(255,255,255,.82); font-size: 14px; }
+    input, textarea, select {
+      width: 100%;
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 11px 12px;
+      color: #fff;
+      background: rgba(255,255,255,.07);
+      font: inherit;
+    }
+    textarea { min-height: 82px; resize: vertical; }
+    .form-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+    .hint { color: rgba(255,255,255,.62); font-size: 12px; line-height: 1.6; }
+    body.record .controls, body.record .customizer { display: none !important; }
+    body.ui-hidden .controls { display: none; }
+    @media (max-width: 560px) {
+      .code-panel { top: 104px; left: 12px; font-size: 11px; }
+      .card { bottom: 14px; padding: 12px 14px; gap: 12px; }
+      .photo { width: 62px; height: 62px; flex-basis: 62px; }
+      .controls { right: 10px; bottom: 118px; }
+      button { padding: 8px 11px; font-size: 13px; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="scene" aria-label="粒子圣诞树动画"></canvas>
+  <div class="vignette"></div>
+
+  <header class="title-wrap">
+    <div class="eyebrow">MERRY CHRISTMAS</div>
+    <h1 id="title">圣诞快乐</h1>
+  </header>
+
+  <div class="code-panel" id="codePanel" aria-hidden="true">
+    <div><span class="dim">01</span> const tree = createTree();</div>
+    <div><span class="dim">02</span> tree.growParticles();</div>
+    <div><span class="dim">03</span> tree.lightUp();</div>
+    <div><span class="dim">04</span> snow.start(); fireworks.ready();</div>
+  </div>
+
+  <section class="card" aria-label="祝福卡片">
+    <img class="photo" id="photo" alt="定制照片" />
+    <div class="card-text">
+      <div class="to-name" id="toName"></div>
+      <div class="message" id="message"></div>
+      <div class="from-name" id="fromName"></div>
+    </div>
+  </section>
+
+  <nav class="controls" aria-label="动画控制">
+    <button id="fireworkBtn" type="button">放烟花</button>
+    <button id="replayBtn" type="button">重播</button>
+    <button id="customBtn" type="button">定制</button>
+    <button id="hideBtn" type="button">隐藏按钮</button>
+  </nav>
+
+  <div class="customizer" id="customizer" role="dialog" aria-modal="true" aria-labelledby="customTitle">
+    <div class="form">
+      <h2 id="customTitle">定制这棵圣诞树</h2>
+      <label for="nameInput">收件人名字</label>
+      <input id="nameInput" maxlength="40" />
+      <label for="fromInput">送出人名字</label>
+      <input id="fromInput" maxlength="40" />
+      <label for="messageInput">祝福语</label>
+      <textarea id="messageInput" maxlength="160"></textarea>
+      <label for="photoInput">照片地址或同目录文件名</label>
+      <input id="photoInput" placeholder="例如 photo.jpg 或 https://example.com/photo.jpg" />
+      <label for="themeInput">配色</label>
+      <select id="themeInput">
+        <option value="classic">经典绿金</option>
+        <option value="pink">粉色梦幻</option>
+        <option value="gold">金色华丽</option>
+        <option value="blue">冰蓝极光</option>
+      </select>
+      <div class="form-actions">
+        <button id="applyBtn" type="button">应用定制</button>
+        <button id="copyBtn" type="button">复制分享链接</button>
+        <button id="closeBtn" type="button">关闭</button>
+      </div>
+      <p class="hint">本地双击打开时，照片请放在同一文件夹并填写文件名；部署到网站后，也可以使用公开图片链接。</p>
+    </div>
+  </div>
+
+  <script src="config.js"></script>
+  <script>
+    (() => {
+      "use strict";
+
+      const defaults = {
+        title: "圣诞快乐",
+        name: "小雪",
+        from: "阿明",
+        message: "愿这个冬天，有雪、有光，也有我陪你慢慢走。",
+        photo: "sample-photo.jpg",
+        theme: "classic"
+      };
+      const fileConfig = window.CHRISTMAS_CONFIG || {};
+      const params = new URLSearchParams(location.search);
+      const config = { ...defaults, ...fileConfig };
+      for (const key of ["title", "name", "from", "message", "photo", "theme"]) {
+        if (params.has(key)) config[key] = params.get(key);
+      }
+      const recordMode = params.get("record") === "1";
+      if (recordMode) document.body.classList.add("record");
+
+      const themes = {
+        classic: ["#39d98a", "#16a34a", "#a7f3d0", "#ffd66b", "#ff5d73", "#7dd3fc"],
+        pink: ["#f9a8d4", "#ec4899", "#fbcfe8", "#ffd66b", "#c084fc", "#ffffff"],
+        gold: ["#facc15", "#f59e0b", "#fde68a", "#fff7cc", "#fb923c", "#ffffff"],
+        blue: ["#67e8f9", "#38bdf8", "#a5f3fc", "#34d399", "#e0f2fe", "#ffd66b"]
+      };
+      const palette = themes[config.theme] || themes.classic;
+
+      const $ = (id) => document.getElementById(id);
+      const canvas = $("scene");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const photo = $("photo");
+
+      function applyText() {
+        $("title").textContent = config.title || "圣诞快乐";
+        $("toName").textContent = config.name ? `给 ${config.name}` : "圣诞快乐";
+        $("message").textContent = config.message || "";
+        $("fromName").textContent = config.from ? `—— ${config.from}` : "";
+        document.title = config.name ? `${config.name}，圣诞快乐` : "代码圣诞树";
+        if (config.photo) {
+          photo.hidden = false;
+          photo.src = config.photo;
+        } else {
+          photo.hidden = true;
+          photo.removeAttribute("src");
+        }
+      }
+      photo.addEventListener("error", () => { photo.hidden = true; });
+      applyText();
+
+      function mulberry32(seed) {
+        return function random() {
+          let t = seed += 0x6D2B79F5;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      const rand = mulberry32(20261225);
+      const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+      const easeOutCubic = (x) => 1 - Math.pow(1 - x, 3);
+      const easeInOut = (x) => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+
+      let width = 0;
+      let height = 0;
+      let dpr = 1;
+      let particles = [];
+      let snow = [];
+      let stars = [];
+      let rockets = [];
+      let sparks = [];
+      let startTime = performance.now();
+      let dragAngle = 0;
+      let lastX = null;
+      let autoFireworkAt = 5200;
+
+      function buildParticles() {
+        const area = width * height;
+        const count = clamp(Math.round(area / 900), 1600, 3600);
+        particles = [];
+        for (let i = 0; i < count; i++) {
+          const t = Math.pow(rand(), 0.82);
+          const tier = Math.floor(t * 9);
+          const tierProgress = t * 9 - tier;
+          const tierShape = 0.68 + 0.32 * Math.sin(tierProgress * Math.PI);
+          const radius = (0.035 + Math.pow(t, 0.92) * 1.08) * tierShape;
+          const angle = rand() * Math.PI * 2 + t * 11.5;
+          const ornament = rand() < 0.16;
+          particles.push({
+            sx: (rand() - .5) * 3.4,
+            sy: (rand() - .5) * 2.6,
+            sz: (rand() - .5) * 2.4,
+            tx: Math.cos(angle) * radius,
+            ty: -1.28 + t * 2.28,
+            tz: Math.sin(angle) * radius,
+            delay: rand() * 900,
+            size: ornament ? 2.2 + rand() * 2.8 : 1 + rand() * 2.1,
+            color: ornament ? palette[3 + Math.floor(rand() * 3)] : palette[Math.floor(rand() * 3)],
+            twinkle: rand() * Math.PI * 2,
+            ornament
+          });
+        }
+        snow = Array.from({ length: clamp(Math.round(width / 7), 90, 240) }, () => ({
+          x: rand() * width,
+          y: rand() * height,
+          r: .8 + rand() * 2.6,
+          speed: .25 + rand() * .9,
+          sway: rand() * Math.PI * 2
+        }));
+        stars = Array.from({ length: 170 }, () => ({
+          x: rand() * width,
+          y: rand() * height * .72,
+          r: .4 + rand() * 1.5,
+          phase: rand() * Math.PI * 2
+        }));
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 2);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        buildParticles();
+      }
+      window.addEventListener("resize", resize);
+      resize();
+
+      function project(x, y, z, rotation, scale, cx, cy) {
+        const cos = Math.cos(rotation);
+        const sin = Math.sin(rotation);
+        const rx = x * cos - z * sin;
+        const rz = x * sin + z * cos;
+        const camera = 3.35;
+        const factor = camera / (camera - rz);
+        return { x: cx + rx * scale * factor, y: cy + y * scale * factor, z: rz, factor };
+      }
+
+      function drawBackground(now) {
+        const gradient = ctx.createLinearGradient(0, 0, 0, height);
+        gradient.addColorStop(0, "#020617");
+        gradient.addColorStop(.48, "#071a33");
+        gradient.addColorStop(1, "#03130d");
+        ctx.fillStyle = gradient;
+        ctx.fillRect(0, 0, width, height);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "screen";
+        for (let band = 0; band < 3; band++) {
+          ctx.beginPath();
+          const baseY = height * (0.08 + band * 0.055);
+          ctx.moveTo(-40, baseY + 30);
+          for (let x = -40; x <= width + 40; x += 28) {
+            const y = baseY + Math.sin(x * .008 + now * .00035 + band) * 28 + Math.sin(x * .002 - now * .0002) * 18;
+            ctx.lineTo(x, y);
+          }
+          ctx.lineTo(width + 40, baseY + 150);
+          ctx.lineTo(-40, baseY + 150);
+          ctx.closePath();
+          const aurora = ctx.createLinearGradient(0, baseY, 0, baseY + 150);
+          aurora.addColorStop(0, band === 1 ? "rgba(192,132,252,.20)" : "rgba(52,211,153,.22)");
+          aurora.addColorStop(1, "rgba(56,189,248,0)");
+          ctx.fillStyle = aurora;
+          ctx.fill();
+        }
+        ctx.restore();
+
+        for (const star of stars) {
+          const alpha = .28 + .55 * (0.5 + 0.5 * Math.sin(now * .001 + star.phase));
+          ctx.fillStyle = `rgba(255,255,255,${alpha})`;
+          ctx.beginPath();
+          ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        const ground = ctx.createRadialGradient(width / 2, height * .79, 10, width / 2, height * .79, width * .42);
+        ground.addColorStop(0, "rgba(255,214,107,.20)");
+        ground.addColorStop(1, "rgba(255,214,107,0)");
+        ctx.fillStyle = ground;
+        ctx.beginPath();
+        ctx.ellipse(width / 2, height * .79, width * .42, height * .055, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      function drawStar(x, y, radius, now) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(Math.sin(now * .001) * .08);
+        ctx.shadowColor = "rgba(255,214,107,.95)";
+        ctx.shadowBlur = 24;
+        ctx.fillStyle = "#ffd66b";
+        ctx.beginPath();
+        for (let i = 0; i < 10; i++) {
+          const r = i % 2 === 0 ? radius : radius * .45;
+          const a = -Math.PI / 2 + i * Math.PI / 5;
+          const px = Math.cos(a) * r;
+          const py = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      function launchFirework(x = width * (0.22 + rand() * .56)) {
+        rockets.push({
+          x,
+          y: height * .86,
+          vx: (rand() - .5) * .7,
+          vy: -(height * .012 + rand() * 2.2),
+          targetY: height * (.16 + rand() * .25),
+          color: palette[Math.floor(rand() * palette.length)]
+        });
+      }
+
+      function explode(rocket) {
+        for (let i = 0; i < 86; i++) {
+          const angle = rand() * Math.PI * 2;
+          const speed = 1 + rand() * 5.2;
+          sparks.push({
+            x: rocket.x,
+            y: rocket.y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            life: 1,
+            decay: .008 + rand() * .012,
+            color: rocket.color,
+            size: 1 + rand() * 2.4
+          });
+        }
+      }
+
+      function drawFireworks() {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        rockets = rockets.filter((rocket) => {
+          rocket.x += rocket.vx;
+          rocket.y += rocket.vy;
+          rocket.vy += .035;
+          ctx.fillStyle = rocket.color;
+          ctx.beginPath();
+          ctx.arc(rocket.x, rocket.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+          if (rocket.y <= rocket.targetY || rocket.vy >= -0.4) {
+            explode(rocket);
+            return false;
+          }
+          return true;
+        });
+        sparks = sparks.filter((spark) => {
+          spark.x += spark.vx;
+          spark.y += spark.vy;
+          spark.vy += .045;
+          spark.vx *= .985;
+          spark.life -= spark.decay;
+          if (spark.life <= 0) return false;
+          ctx.globalAlpha = Math.max(0, spark.life);
+          ctx.fillStyle = spark.color;
+          ctx.beginPath();
+          ctx.arc(spark.x, spark.y, spark.size, 0, Math.PI * 2);
+          ctx.fill();
+          return true;
+        });
+        ctx.restore();
+      }
+
+      function drawSnow(now) {
+        ctx.save();
+        ctx.fillStyle = "rgba(255,255,255,.88)";
+        for (const flake of snow) {
+          flake.y += flake.speed;
+          flake.x += Math.sin(now * .001 + flake.sway) * .25;
+          if (flake.y > height + 5) {
+            flake.y = -5;
+            flake.x = rand() * width;
+          }
+          ctx.globalAlpha = .35 + flake.r * .18;
+          ctx.beginPath();
+          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawTree(now) {
+        const elapsed = now - startTime;
+        const cx = width / 2;
+        const cy = height * (width < 560 ? .47 : .5);
+        const scale = Math.min(width, height) * (width < 560 ? .38 : .34);
+        const rotation = elapsed * .00022 + dragAngle;
+        const cameraLift = Math.sin(elapsed * .00035) * .035;
+
+        ctx.save();
+        ctx.fillStyle = "#5b3418";
+        const trunkW = scale * .16;
+        const trunkH = scale * .28;
+        ctx.fillRect(cx - trunkW / 2, cy + scale * 1.02, trunkW, trunkH);
+        ctx.restore();
+
+        const rendered = particles.map((particle) => {
+          const progress = easeInOut(clamp((elapsed - particle.delay) / 3300, 0, 1));
+          const drift = Math.sin(now * .001 + particle.twinkle) * .012;
+          const x = particle.sx + (particle.tx - particle.sx) * progress;
+          const y = particle.sy + (particle.ty - particle.sy) * progress + drift + cameraLift;
+          const z = particle.sz + (particle.tz - particle.sz) * progress;
+          const point = project(x, y, z, rotation, scale, cx, cy);
+          return { ...point, particle, progress };
+        }).sort((a, b) => a.z - b.z);
+
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        for (const item of rendered) {
+          const twinkle = .72 + .28 * Math.sin(now * .004 + item.particle.twinkle);
+          const radius = item.particle.size * item.factor * twinkle;
+          ctx.globalAlpha = .24 + .76 * item.progress;
+          ctx.fillStyle = item.particle.color;
+          if (item.particle.ornament) {
+            ctx.globalAlpha *= .28;
+            ctx.beginPath();
+            ctx.arc(item.x, item.y, radius * 2.4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.globalAlpha = .24 + .76 * item.progress;
+          }
+          ctx.beginPath();
+          ctx.arc(item.x, item.y, radius, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        const top = project(0, -1.34 + cameraLift, 0, rotation, scale, cx, cy);
+        drawStar(top.x, top.y, Math.max(15, scale * .075), now);
+      }
+
+      function frame(now) {
+        drawBackground(now);
+        drawTree(now);
+        drawSnow(now);
+        drawFireworks();
+        const elapsed = now - startTime;
+        if (elapsed > autoFireworkAt) {
+          launchFirework();
+          autoFireworkAt += recordMode ? 2600 : 5200;
+        }
+        if (elapsed > 3600) $("codePanel").classList.add("done");
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+
+      function replay() {
+        startTime = performance.now();
+        autoFireworkAt = 5200;
+        rockets = [];
+        sparks = [];
+        $("codePanel").classList.remove("done");
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        lastX = event.clientX;
+        launchFirework(event.clientX);
+      });
+      canvas.addEventListener("pointermove", (event) => {
+        if (lastX === null) return;
+        dragAngle += (event.clientX - lastX) * .006;
+        lastX = event.clientX;
+      });
+      window.addEventListener("pointerup", () => { lastX = null; });
+
+      $("fireworkBtn").addEventListener("click", () => launchFirework());
+      $("replayBtn").addEventListener("click", replay);
+      $("hideBtn").addEventListener("click", () => document.body.classList.add("ui-hidden"));
+      window.addEventListener("keydown", (event) => {
+        if (event.key.toLowerCase() === "h") document.body.classList.toggle("ui-hidden");
+        if (event.key.toLowerCase() === "r") replay();
+      });
+
+      const customizer = $("customizer");
+      function fillForm() {
+        $("nameInput").value = config.name || "";
+        $("fromInput").value = config.from || "";
+        $("messageInput").value = config.message || "";
+        $("photoInput").value = config.photo || "";
+        $("themeInput").value = config.theme || "classic";
+      }
+      function readForm() {
+        config.name = $("nameInput").value.trim();
+        config.from = $("fromInput").value.trim();
+        config.message = $("messageInput").value.trim();
+        config.photo = $("photoInput").value.trim();
+        config.theme = $("themeInput").value;
+      }
+      function shareUrl() {
+        const url = new URL(location.href);
+        for (const key of ["title", "name", "from", "message", "photo", "theme"]) {
+          if (config[key]) url.searchParams.set(key, config[key]);
+          else url.searchParams.delete(key);
+        }
+        url.searchParams.delete("record");
+        return url.toString();
+      }
+      $("customBtn").addEventListener("click", () => { fillForm(); customizer.classList.add("open"); });
+      $("closeBtn").addEventListener("click", () => customizer.classList.remove("open"));
+      $("applyBtn").addEventListener("click", () => {
+        readForm();
+        applyText();
+        history.replaceState(null, "", shareUrl());
+        customizer.classList.remove("open");
+        replay();
+      });
+      $("copyBtn").addEventListener("click", async () => {
+        readForm();
+        applyText();
+        const url = shareUrl();
+        history.replaceState(null, "", url);
+        try {
+          await navigator.clipboard.writeText(url);
+          $("copyBtn").textContent = "已复制链接";
+          setTimeout(() => { $("copyBtn").textContent = "复制分享链接"; }, 1600);
+        } catch {
+          window.prompt("复制这个分享链接：", url);
+        }
+      });
+    })();
+  </script>
+</body>
+</html>
