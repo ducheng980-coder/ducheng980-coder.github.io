@@ -231,10 +231,8 @@
     <h1 id="title">圣诞快乐</h1>
   </header>
 
-  <div class="code-panel" id="codePanel" aria-hidden="true">
-    <div><span class="dim">01</span> const tree = createTree();</div>
-    <div><span class="dim">02</span> tree.growParticles();</div>
-    <div><span class="dim">03</span> tree.lightUp();</div>
+    <div><span class="dim">02</span> tree.growBranches();</div>
+    <div><span class="dim">03</span> tree.hangLights();</div>
     <div><span class="dim">04</span> snow.start(); fireworks.ready();</div>
   </div>
 
@@ -345,13 +343,6 @@
       const recordMode = params.get("record") === "1";
       if (recordMode) document.body.classList.add("record");
 
-      const themes = {
-        classic: ["#39d98a", "#16a34a", "#a7f3d0", "#ffd66b", "#ff5d73", "#7dd3fc"],
-        pink: ["#f9a8d4", "#ec4899", "#fbcfe8", "#ffd66b", "#c084fc", "#ffffff"],
-        gold: ["#facc15", "#f59e0b", "#fde68a", "#fff7cc", "#fb923c", "#ffffff"],
-        blue: ["#67e8f9", "#38bdf8", "#a5f3fc", "#34d399", "#e0f2fe", "#ffd66b"]
-      };
-      let palette = themes[config.theme] || themes.classic;
 
       const $ = (id) => document.getElementById(id);
       const canvas = $("scene");
@@ -359,7 +350,6 @@
       const photo = $("photo");
 
       function applyText() {
-        palette = themes[config.theme] || themes.classic;
         $("title").textContent = config.title || "圣诞快乐";
         $("toName").textContent = config.name ? `给 ${config.name}` : "圣诞快乐";
         $("message").textContent = config.message || "";
@@ -392,9 +382,13 @@
       let width = 0;
       let height = 0;
       let dpr = 1;
-      let particles = [];
-      let snow = [];
+      let needles = [];
+      let baubles = [];
+      let bulbs = [];
+      let snowLayers = [];
       let stars = [];
+      let bokeh = [];
+      let sparkles = [];
       let rockets = [];
       let sparks = [];
       let startTime = performance.now();
@@ -402,44 +396,153 @@
       let lastX = null;
       let autoFireworkAt = 5200;
 
-      function buildParticles() {
-        const area = width * height;
-        const count = clamp(Math.round(area / 900), 1600, 3600);
-        particles = [];
-        for (let i = 0; i < count; i++) {
-          const t = Math.pow(rand(), 0.82);
-          const tier = Math.floor(t * 9);
-          const tierProgress = t * 9 - tier;
-          const tierShape = 0.68 + 0.32 * Math.sin(tierProgress * Math.PI);
-          const radius = (0.035 + Math.pow(t, 0.92) * 1.08) * tierShape;
-          const angle = rand() * Math.PI * 2 + t * 11.5;
-          const ornament = rand() < 0.16;
-          particles.push({
-            sx: (rand() - .5) * 3.4,
-            sy: (rand() - .5) * 2.6,
-            sz: (rand() - .5) * 2.4,
-            tx: Math.cos(angle) * radius,
-            ty: -1.28 + t * 2.28,
-            tz: Math.sin(angle) * radius,
-            delay: rand() * 900,
-            size: ornament ? 2.2 + rand() * 2.8 : 1 + rand() * 2.1,
-            color: ornament ? palette[3 + Math.floor(rand() * 3)] : palette[Math.floor(rand() * 3)],
-            twinkle: rand() * Math.PI * 2,
-            ornament
+      const themeSets = {
+        classic: {
+          greens: ["#0d3b22", "#14532d", "#1b6a3a", "#23804a", "#2f9e5f"],
+          baubles: ["#c81e2b", "#e8b23a", "#d7dde6", "#b91c1c", "#f3c969"],
+          lights: ["#ffd9a0", "#ffb35c", "#fff3c4", "#ff8a5c"]
+        },
+        pink: {
+          greens: ["#173d2a", "#1d5c3d", "#27794f", "#35a06a", "#54c184"],
+          baubles: ["#f472b6", "#fbcfe8", "#e8b23a", "#ffffff", "#e879a8"],
+          lights: ["#ffe4f1", "#ffc2dd", "#fff3c4", "#ffd9a0"]
+        },
+        gold: {
+          greens: ["#12351f", "#1a4d2c", "#226639", "#2d8449", "#3da35e"],
+          baubles: ["#f3c969", "#e8b23a", "#fff3c4", "#d97706", "#fde68a"],
+          lights: ["#fff3c4", "#ffd66b", "#ffb35c", "#fff7cc"]
+        },
+        blue: {
+          greens: ["#0c3324", "#14452f", "#1c5f40", "#267a52", "#339a68"],
+          baubles: ["#38bdf8", "#d7dde6", "#7dd3fc", "#e8b23a", "#a5f3fc"],
+          lights: ["#d9f6ff", "#a5f3fc", "#fff3c4", "#ffd9a0"]
+        }
+      };
+      let themeSet = themeSets[config.theme] || themeSets.classic;
+
+      function coneRadius(y) {
+        const t = clamp((y + 1.32) / 2.42, 0, 1);
+        return 0.04 + Math.pow(t, 0.94) * 1.06;
+      }
+
+      function buildScene() {
+        themeSet = themeSets[config.theme] || themeSets.classic;
+        needles = [];
+        baubles = [];
+        bulbs = [];
+        const density = clamp(Math.round((width * height) / 260000), 1, 3);
+        const tiers = 17;
+        for (let tier = 0; tier < tiers; tier++) {
+          const tt = tier / (tiers - 1);
+          const y0 = -1.18 + tt * 2.18;
+          const branchCount = Math.round((9 + tt * 17) * (density > 1 ? 1.15 : 1));
+          const maxR = coneRadius(y0 + 0.12);
+          for (let b = 0; b < branchCount; b++) {
+            const ang = (b / branchCount) * Math.PI * 2 + tier * 0.55 + (rand() - .5) * .22;
+            const len = maxR * (0.82 + rand() * 0.3);
+            const droop = 0.16 + tt * 0.22 + rand() * 0.08;
+            const nodes = 7;
+            for (let n = 0; n < nodes; n++) {
+              const s = n / (nodes - 1);
+              const r = 0.05 + len * s;
+              const y = y0 + Math.sin(s * Math.PI * 0.62) * 0.05 + droop * s * s - (s > .8 ? (s - .8) * .18 : 0);
+              const cxp = Math.cos(ang) * r;
+              const czp = Math.sin(ang) * r;
+              const fan = 3 + Math.floor(rand() * 3);
+              for (let k = 0; k < fan; k++) {
+                const spread = (rand() - .5) * 0.9;
+                const nAng = ang + spread;
+                const nLen = (0.07 + rand() * 0.09) * (0.75 + s * 0.55);
+                const up = (rand() - .5) * 0.05 + 0.015;
+                needles.push({
+                  x1: cxp, y1: y + (rand() - .5) * .03, z1: czp,
+                  x2: cxp + Math.cos(nAng) * nLen,
+                  y2: y + up + (rand() - .5) * .03,
+                  z2: czp + Math.sin(nAng) * nLen,
+                  shade: rand(),
+                  snowTip: rand() < (0.10 + (1 - tt) * 0.10),
+                  delay: 260 + (1 - tt) * 1500 + rand() * 500,
+                  w: 0.8 + rand() * 1.1
+                });
+              }
+            }
+          }
+        }
+        const fillCount = 900 * density;
+        for (let i = 0; i < fillCount; i++) {
+          const t = Math.pow(rand(), 0.9);
+          const y = -1.2 + t * 2.25;
+          const rr = coneRadius(y) * (0.25 + rand() * 0.62);
+          const ang = rand() * Math.PI * 2;
+          const cxp = Math.cos(ang) * rr;
+          const czp = Math.sin(ang) * rr;
+          const nAng = ang + (rand() - .5) * 1.4;
+          const nLen = 0.06 + rand() * 0.08;
+          needles.push({
+            x1: cxp, y1: y, z1: czp,
+            x2: cxp + Math.cos(nAng) * nLen,
+            y2: y + (rand() - .5) * .05,
+            z2: czp + Math.sin(nAng) * nLen,
+            shade: rand() * 0.55,
+            snowTip: false,
+            delay: 260 + (1 - t) * 1500 + rand() * 500,
+            w: 0.8 + rand()
           });
         }
-        snow = Array.from({ length: clamp(Math.round(width / 7), 90, 240) }, () => ({
-          x: rand() * width,
-          y: rand() * height,
-          r: .8 + rand() * 2.6,
-          speed: .25 + rand() * .9,
-          sway: rand() * Math.PI * 2
+
+        const baubleCount = 52;
+        for (let i = 0; i < baubleCount; i++) {
+          const t = 0.08 + rand() * 0.9;
+          const y = -1.2 + t * 2.2;
+          const ang = rand() * Math.PI * 2;
+          const rr = coneRadius(y) * (0.9 + rand() * 0.14);
+          baubles.push({
+            x: Math.cos(ang) * rr, y, z: Math.sin(ang) * rr,
+            r: 0.032 + rand() * 0.03,
+            color: themeSet.baubles[Math.floor(rand() * themeSet.baubles.length)],
+            delay: 1900 + rand() * 1400
+          });
+        }
+
+        const strands = 3;
+        for (let sIdx = 0; sIdx < strands; sIdx++) {
+          const turns = 3.1;
+          const steps = 64;
+          for (let i = 0; i <= steps; i++) {
+            const t = i / steps;
+            const y = -1.22 + t * 2.3;
+            const ang = sIdx * (Math.PI * 2 / strands) + t * turns * Math.PI * 2;
+            const rr = coneRadius(y) * 1.03 + 0.012;
+            bulbs.push({
+              x: Math.cos(ang) * rr, y, z: Math.sin(ang) * rr,
+              color: themeSet.lights[Math.floor(rand() * themeSet.lights.length)],
+              phase: rand() * Math.PI * 2,
+              delay: 2400 + t * 700
+            });
+          }
+        }
+
+        snowLayers = [0, 1, 2].map((layer) => {
+          const count = [150, 90, 26][layer];
+          return Array.from({ length: count }, () => ({
+            x: rand() * width, y: rand() * height,
+            r: [1 + rand() * 1.6, 1.8 + rand() * 2.2, 5 + rand() * 7][layer],
+            speed: [.35 + rand() * .5, .7 + rand() * .8, 1.1 + rand() * 1.2][layer],
+            sway: rand() * Math.PI * 2, layer
+          }));
+        });
+        stars = Array.from({ length: 150 }, () => ({
+          x: rand() * width, y: rand() * height * .6,
+          r: .4 + rand() * 1.4, phase: rand() * Math.PI * 2
         }));
-        stars = Array.from({ length: 170 }, () => ({
-          x: rand() * width,
-          y: rand() * height * .72,
-          r: .4 + rand() * 1.5,
-          phase: rand() * Math.PI * 2
+        bokeh = Array.from({ length: 26 }, () => ({
+          x: rand() * width, y: height * .12 + rand() * height * .62,
+          r: 14 + rand() * 46,
+          warm: rand() < .6, alpha: .04 + rand() * .08,
+          drift: rand() * Math.PI * 2
+        }));
+        sparkles = Array.from({ length: 90 }, () => ({
+          x: (rand() - .5) * 1.7, z: (rand() - .5) * .5, phase: rand() * Math.PI * 2
         }));
       }
 
@@ -450,77 +553,203 @@
         canvas.width = Math.round(width * dpr);
         canvas.height = Math.round(height * dpr);
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-        buildParticles();
+        buildScene();
       }
       window.addEventListener("resize", resize);
       resize();
+
+      const glowSprites = {};
+      function glowSprite(color) {
+        if (glowSprites[color]) return glowSprites[color];
+        const c = document.createElement("canvas");
+        c.width = c.height = 64;
+        const g = c.getContext("2d");
+        const grad = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+        grad.addColorStop(0, color);
+        grad.addColorStop(.25, color + "cc");
+        grad.addColorStop(1, color + "00");
+        g.fillStyle = grad;
+        g.fillRect(0, 0, 64, 64);
+        glowSprites[color] = c;
+        return c;
+      }
 
       function project(x, y, z, rotation, scale, cx, cy) {
         const cos = Math.cos(rotation);
         const sin = Math.sin(rotation);
         const rx = x * cos - z * sin;
         const rz = x * sin + z * cos;
-        const camera = 3.35;
+        const camera = 3.6;
         const factor = camera / (camera - rz);
         return { x: cx + rx * scale * factor, y: cy + y * scale * factor, z: rz, factor };
       }
 
+      function shadeColor(hex, f) {
+        const n = parseInt(hex.slice(1), 16);
+        let r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255;
+        r = clamp(Math.round(r * f), 0, 255);
+        g = clamp(Math.round(g * f), 0, 255);
+        b = clamp(Math.round(b * f), 0, 255);
+        return `rgb(${r},${g},${b})`;
+      }
+
       function drawBackground(now) {
         const gradient = ctx.createLinearGradient(0, 0, 0, height);
-        gradient.addColorStop(0, "#020617");
-        gradient.addColorStop(.48, "#071a33");
-        gradient.addColorStop(1, "#03130d");
+        gradient.addColorStop(0, "#050d1f");
+        gradient.addColorStop(.45, "#0a1c38");
+        gradient.addColorStop(.78, "#0a2432");
+        gradient.addColorStop(1, "#06150f");
         ctx.fillStyle = gradient;
         ctx.fillRect(0, 0, width, height);
 
         ctx.save();
         ctx.globalCompositeOperation = "screen";
-        for (let band = 0; band < 3; band++) {
+        const moon = ctx.createRadialGradient(width * .84, height * .1, 4, width * .84, height * .1, width * .3);
+        moon.addColorStop(0, "rgba(220,235,255,.20)");
+        moon.addColorStop(1, "rgba(220,235,255,0)");
+        ctx.fillStyle = moon;
+        ctx.fillRect(0, 0, width, height * .5);
+        for (const b of bokeh) {
+          const bx = b.x + Math.sin(now * .0002 + b.drift) * 12;
+          const by = b.y + Math.cos(now * .00016 + b.drift) * 8;
+          const grad = ctx.createRadialGradient(bx, by, 0, bx, by, b.r);
+          const col = b.warm ? "255,205,130" : "150,200,255";
+          grad.addColorStop(0, `rgba(${col},${b.alpha})`);
+          grad.addColorStop(1, `rgba(${col},0)`);
+          ctx.fillStyle = grad;
           ctx.beginPath();
-          const baseY = height * (0.08 + band * 0.055);
-          ctx.moveTo(-40, baseY + 30);
-          for (let x = -40; x <= width + 40; x += 28) {
-            const y = baseY + Math.sin(x * .008 + now * .00035 + band) * 28 + Math.sin(x * .002 - now * .0002) * 18;
-            ctx.lineTo(x, y);
-          }
-          ctx.lineTo(width + 40, baseY + 150);
-          ctx.lineTo(-40, baseY + 150);
-          ctx.closePath();
-          const aurora = ctx.createLinearGradient(0, baseY, 0, baseY + 150);
-          aurora.addColorStop(0, band === 1 ? "rgba(192,132,252,.20)" : "rgba(52,211,153,.22)");
-          aurora.addColorStop(1, "rgba(56,189,248,0)");
-          ctx.fillStyle = aurora;
+          ctx.arc(bx, by, b.r, 0, Math.PI * 2);
           ctx.fill();
         }
+        const halo = ctx.createRadialGradient(width / 2, height * .5, 10, width / 2, height * .5, width * .55);
+        halo.addColorStop(0, "rgba(255,205,130,.13)");
+        halo.addColorStop(1, "rgba(255,205,130,0)");
+        ctx.fillStyle = halo;
+        ctx.fillRect(0, 0, width, height);
         ctx.restore();
 
         for (const star of stars) {
-          const alpha = .28 + .55 * (0.5 + 0.5 * Math.sin(now * .001 + star.phase));
+          const alpha = .22 + .5 * (0.5 + 0.5 * Math.sin(now * .001 + star.phase));
           ctx.fillStyle = `rgba(255,255,255,${alpha})`;
           ctx.beginPath();
           ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
           ctx.fill();
         }
 
-        const ground = ctx.createRadialGradient(width / 2, height * .79, 10, width / 2, height * .79, width * .42);
-        ground.addColorStop(0, "rgba(255,214,107,.20)");
-        ground.addColorStop(1, "rgba(255,214,107,0)");
-        ctx.fillStyle = ground;
+        ctx.fillStyle = "rgba(4,18,14,.85)";
+        const horizonY = height * .8;
+        for (let i = 0; i < 14; i++) {
+          const tx = (i / 13) * width + ((i * 67) % 40) - 20;
+          const th = height * (.07 + ((i * 37) % 5) * .012);
+          if (Math.abs(tx - width / 2) < width * .2) continue;
+          ctx.beginPath();
+          ctx.moveTo(tx, horizonY - th);
+          ctx.lineTo(tx - th * .28, horizonY);
+          ctx.lineTo(tx + th * .28, horizonY);
+          ctx.closePath();
+          ctx.fill();
+        }
+      }
+
+      function drawGround(now, cx, groundY, scale) {
+        ctx.save();
+        const shadow = ctx.createRadialGradient(cx, groundY, 4, cx, groundY, scale * 1.25);
+        shadow.addColorStop(0, "rgba(0,0,0,.42)");
+        shadow.addColorStop(1, "rgba(0,0,0,0)");
+        ctx.fillStyle = shadow;
         ctx.beginPath();
-        ctx.ellipse(width / 2, height * .79, width * .42, height * .055, 0, 0, Math.PI * 2);
+        ctx.ellipse(cx, groundY, scale * 1.25, scale * .17, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        const snowGrad = ctx.createRadialGradient(cx, groundY - scale * .04, 8, cx, groundY, scale * 1.5);
+        snowGrad.addColorStop(0, "#f4f9ff");
+        snowGrad.addColorStop(.55, "#dbe9f7");
+        snowGrad.addColorStop(1, "rgba(190,214,238,0)");
+        ctx.fillStyle = snowGrad;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY, scale * 1.5, scale * .21, 0, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.globalCompositeOperation = "screen";
+        const pool = ctx.createRadialGradient(cx, groundY, 2, cx, groundY, scale * .95);
+        pool.addColorStop(0, "rgba(255,205,130,.30)");
+        pool.addColorStop(1, "rgba(255,205,130,0)");
+        ctx.fillStyle = pool;
+        ctx.beginPath();
+        ctx.ellipse(cx, groundY, scale * .95, scale * .13, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.globalCompositeOperation = "source-over";
+
+        for (const sp of sparkles) {
+          const tw = .5 + .5 * Math.sin(now * .002 + sp.phase);
+          if (tw < .72) continue;
+          const sx = cx + sp.x * scale;
+          const sy = groundY + sp.z * scale * .3 + Math.abs(sp.x) * scale * .02;
+          ctx.fillStyle = `rgba(255,255,255,${(tw - .72) * 2.6})`;
+          ctx.beginPath();
+          ctx.arc(sx, sy, 1.4, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function drawGift(x, y, w, h, body, ribbon) {
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.fillStyle = shadeColor(body, .72);
+        ctx.beginPath();
+        ctx.moveTo(w * .5, -h * .22);
+        ctx.lineTo(w * .68, -h * .38);
+        ctx.lineTo(w * .68, h * .62);
+        ctx.lineTo(w * .5, h * .78);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = shadeColor(body, 1.18);
+        ctx.beginPath();
+        ctx.moveTo(-w * .5, -h * .22);
+        ctx.lineTo(-w * .32, -h * .38);
+        ctx.lineTo(w * .68, -h * .38);
+        ctx.lineTo(w * .5, -h * .22);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillStyle = body;
+        ctx.fillRect(-w * .5, -h * .22, w, h);
+        ctx.fillStyle = ribbon;
+        ctx.fillRect(-w * .07, -h * .22, w * .14, h);
+        ctx.fillRect(-w * .5, h * .18, w, h * .13);
+        ctx.strokeStyle = ribbon;
+        ctx.lineWidth = Math.max(2, w * .045);
+        ctx.beginPath();
+        ctx.ellipse(-w * .11, -h * .42, w * .13, h * .09, -.5, 0, Math.PI * 2);
+        ctx.ellipse(w * .11, -h * .42, w * .13, h * .09, .5, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawGifts(cx, groundY, scale) {
+        const base = groundY + scale * .05;
+        drawGift(cx - scale * .52, base, scale * .3, scale * .22, "#b91c1c", "#f3c969");
+        drawGift(cx + scale * .48, base + scale * .015, scale * .26, scale * .19, "#14532d", "#e8b23a");
+        drawGift(cx - scale * .2, base + scale * .05, scale * .22, scale * .16, "#1d4ed8", "#d7dde6");
+        drawGift(cx + scale * .16, base + scale * .065, scale * .2, scale * .15, "#7c2d12", "#f3c969");
       }
 
       function drawStar(x, y, radius, now) {
         ctx.save();
         ctx.translate(x, y);
-        ctx.rotate(Math.sin(now * .001) * .08);
-        ctx.shadowColor = "rgba(255,214,107,.95)";
-        ctx.shadowBlur = 24;
-        ctx.fillStyle = "#ffd66b";
+        ctx.rotate(Math.sin(now * .001) * .06);
+        const spr = glowSprite("#ffd66b");
+        ctx.globalAlpha = .55 + .2 * Math.sin(now * .002);
+        ctx.drawImage(spr, -radius * 3.2, -radius * 3.2, radius * 6.4, radius * 6.4);
+        ctx.globalAlpha = 1;
+        const grad = ctx.createLinearGradient(-radius, -radius, radius, radius);
+        grad.addColorStop(0, "#fff3c4");
+        grad.addColorStop(.5, "#ffd66b");
+        grad.addColorStop(1, "#d97706");
+        ctx.fillStyle = grad;
         ctx.beginPath();
         for (let i = 0; i < 10; i++) {
-          const r = i % 2 === 0 ? radius : radius * .45;
+          const r = i % 2 === 0 ? radius : radius * .46;
           const a = -Math.PI / 2 + i * Math.PI / 5;
           const px = Math.cos(a) * r;
           const py = Math.sin(a) * r;
@@ -528,62 +757,235 @@
         }
         ctx.closePath();
         ctx.fill();
+        ctx.strokeStyle = "rgba(255,255,255,.75)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(-radius * 1.5, 0); ctx.lineTo(radius * 1.5, 0);
+        ctx.moveTo(0, -radius * 1.5); ctx.lineTo(0, radius * 1.5);
+        ctx.stroke();
         ctx.restore();
       }
 
-      function launchFirework(x = width * (0.22 + rand() * .56)) {
+      let textParticles = [];
+      let textState = "idle";
+      let textT0 = 0;
+      let textLaunched = false;
+      let grandLaunched = false;
+
+      function launchFirework(x = width * (0.22 + rand() * .56), kind) {
         rockets.push({
           x,
-          y: height * .86,
-          vx: (rand() - .5) * .7,
-          vy: -(height * .012 + rand() * 2.2),
-          targetY: height * (.16 + rand() * .25),
-          color: palette[Math.floor(rand() * palette.length)]
+          y: height * .88,
+          vx: (rand() - .5) * .8,
+          vy: -(height * .013 + rand() * 2.4),
+          targetY: height * (.14 + rand() * .22),
+          color: themeSet.lights[Math.floor(rand() * themeSet.lights.length)],
+          kind: kind || ["sphere", "willow", "ring"][Math.floor(rand() * 3)],
+          trail: []
         });
       }
 
       function explode(rocket) {
-        for (let i = 0; i < 86; i++) {
-          const angle = rand() * Math.PI * 2;
-          const speed = 1 + rand() * 5.2;
+        const count = rocket.kind === "willow" ? 130 : 110;
+        for (let i = 0; i < count; i++) {
+          let vx, vy;
+          if (rocket.kind === "ring") {
+            const angle = (i / count) * Math.PI * 2;
+            const speed = 3.4 + rand() * .5;
+            vx = Math.cos(angle) * speed;
+            vy = Math.sin(angle) * speed * .82;
+          } else {
+            const angle = rand() * Math.PI * 2;
+            const speed = (rocket.kind === "willow" ? 1.2 : 1.6) + Math.pow(rand(), .6) * 4.6;
+            vx = Math.cos(angle) * speed;
+            vy = Math.sin(angle) * speed;
+          }
           sparks.push({
-            x: rocket.x,
-            y: rocket.y,
-            vx: Math.cos(angle) * speed,
-            vy: Math.sin(angle) * speed,
+            x: rocket.x, y: rocket.y, vx, vy,
             life: 1,
-            decay: .008 + rand() * .012,
-            color: rocket.color,
-            size: 1 + rand() * 2.4
+            decay: rocket.kind === "willow" ? .0035 + rand() * .004 : .006 + rand() * .009,
+            color: rand() < .3 ? "#fff3c4" : rocket.color,
+            size: 1.1 + rand() * 2.2,
+            trail: [],
+            flicker: rand() * Math.PI * 2
           });
+        }
+        sparks.push({
+          x: rocket.x, y: rocket.y, vx: 0, vy: 0, life: 1, decay: .05,
+          color: rocket.color, size: 26, flash: true, trail: [], flicker: 0
+        });
+      }
+
+      function buildTextTargets() {
+        const nameLine = config.name ? `${config.name}，圣诞快乐` : "圣诞快乐";
+        let msgLine = (config.message || "愿这个冬天温暖明亮").trim();
+        if (msgLine.length > 11) msgLine = msgLine.slice(0, 11);
+        const off = document.createElement("canvas");
+        const ow = Math.min(Math.round(width * .84), 860);
+        const oh = Math.round(ow * .42);
+        off.width = ow;
+        off.height = oh;
+        const g = off.getContext("2d");
+        g.fillStyle = "#fff";
+        g.textAlign = "center";
+        g.textBaseline = "middle";
+        const size1 = Math.round(ow / Math.max(6, nameLine.length) * 0.9);
+        g.font = `800 ${size1}px "PingFang SC","Microsoft YaHei",sans-serif`;
+        g.fillText(nameLine, ow / 2, oh * .3);
+        const size2 = Math.round(ow / Math.max(8, msgLine.length) * 0.86);
+        g.font = `700 ${size2}px "PingFang SC","Microsoft YaHei",sans-serif`;
+        g.fillText(msgLine, ow / 2, oh * .72);
+        const data = g.getImageData(0, 0, ow, oh).data;
+        const targets = [];
+        const step = Math.max(3, Math.round(ow / 210));
+        for (let y = 0; y < oh; y += step) {
+          for (let x = 0; x < ow; x += step) {
+            if (data[(y * ow + x) * 4 + 3] > 140) {
+              targets.push({
+                x: width / 2 - ow / 2 + x,
+                y: height * .27 - oh / 2 + y
+              });
+            }
+          }
+        }
+        return targets;
+      }
+
+      function launchTextFirework() {
+        textLaunched = true;
+        rockets.push({
+          x: width * .5, y: height * .88, vx: 0,
+          vy: -(height * .0145),
+          targetY: height * .3,
+          color: "#ffd66b", kind: "text", trail: []
+        });
+      }
+
+      function burstText(rocket) {
+        const targets = buildTextTargets();
+        const colors = ["#ffd66b", "#fff3c4", "#ffb3d9", "#a5f3fc", "#ffffff"];
+        textParticles = targets.map((t) => {
+          const angle = rand() * Math.PI * 2;
+          const speed = .6 + rand() * 3.4;
+          return {
+            x: rocket.x, y: rocket.y,
+            vx: Math.cos(angle) * speed, vy: Math.sin(angle) * speed - .6,
+            tx: t.x, ty: t.y,
+            color: colors[Math.floor(rand() * colors.length)],
+            size: 1.3 + rand() * 1.7,
+            phase: rand() * Math.PI * 2,
+            alpha: 1
+          };
+        });
+        textState = "burst";
+        textT0 = performance.now();
+        explode({ ...rocket, kind: "sphere" });
+      }
+
+      function drawTextFirework(now) {
+        if (textState === "idle" || !textParticles.length) return;
+        const t = (now - textT0) / 1000;
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        let alive = false;
+        for (const p of textParticles) {
+          if (t < .55) {
+            p.x += p.vx; p.y += p.vy;
+            p.vy += .03; p.vx *= .97; p.vy *= .97;
+          } else if (t < 1.7) {
+            const k = .085;
+            p.x += (p.tx - p.x) * k + Math.sin(now * .004 + p.phase) * .12;
+            p.y += (p.ty - p.y) * k + Math.cos(now * .004 + p.phase) * .12;
+          } else if (t < 3.6) {
+            p.x = p.tx + Math.sin(now * .003 + p.phase) * .7;
+            p.y = p.ty + Math.cos(now * .003 + p.phase) * .7;
+          } else {
+            p.vy += .05;
+            p.x += p.vx * .4 + Math.sin(now * .002 + p.phase) * .2;
+            p.y += p.vy;
+            p.alpha -= .008;
+          }
+          if (p.alpha > 0) alive = true;
+          const tw = .75 + .25 * Math.sin(now * .006 + p.phase);
+          ctx.globalAlpha = clamp(p.alpha, 0, 1) * tw;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+        if (!alive || t > 6.5) {
+          textParticles = [];
+          textState = "idle";
+          if (!grandLaunched) {
+            grandLaunched = true;
+            launchFirework(width * .3, "sphere");
+            setTimeout(() => launchFirework(width * .68, "willow"), 450);
+            setTimeout(() => launchFirework(width * .5, "ring"), 950);
+            setTimeout(() => launchFirework(width * .24, "willow"), 1500);
+            setTimeout(() => launchFirework(width * .76, "sphere"), 2050);
+          }
         }
       }
 
-      function drawFireworks() {
+      function drawFireworks(now) {
         ctx.save();
         ctx.globalCompositeOperation = "lighter";
         rockets = rockets.filter((rocket) => {
+          rocket.trail.push({ x: rocket.x, y: rocket.y });
+          if (rocket.trail.length > 14) rocket.trail.shift();
           rocket.x += rocket.vx;
           rocket.y += rocket.vy;
-          rocket.vy += .035;
-          ctx.fillStyle = rocket.color;
+          rocket.vy += .045;
+          for (let i = 0; i < rocket.trail.length; i++) {
+            const tp = rocket.trail[i];
+            ctx.globalAlpha = (i / rocket.trail.length) * .5;
+            ctx.fillStyle = rocket.color;
+            ctx.beginPath();
+            ctx.arc(tp.x, tp.y, 1.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          const spr = glowSprite(rocket.color);
+          ctx.drawImage(spr, rocket.x - 12, rocket.y - 12, 24, 24);
+          ctx.fillStyle = "#fffbe8";
           ctx.beginPath();
-          ctx.arc(rocket.x, rocket.y, 2.4, 0, Math.PI * 2);
+          ctx.arc(rocket.x, rocket.y, 2.2, 0, Math.PI * 2);
           ctx.fill();
           if (rocket.y <= rocket.targetY || rocket.vy >= -0.4) {
-            explode(rocket);
+            if (rocket.kind === "text") burstText(rocket);
+            else explode(rocket);
             return false;
           }
           return true;
         });
         sparks = sparks.filter((spark) => {
+          spark.trail.push({ x: spark.x, y: spark.y });
+          if (spark.trail.length > 7) spark.trail.shift();
           spark.x += spark.vx;
           spark.y += spark.vy;
-          spark.vy += .045;
+          spark.vy += .04;
           spark.vx *= .985;
+          spark.vy *= .992;
           spark.life -= spark.decay;
           if (spark.life <= 0) return false;
-          ctx.globalAlpha = Math.max(0, spark.life);
+          if (spark.flash) {
+            const spr = glowSprite(spark.color);
+            ctx.globalAlpha = spark.life * .8;
+            const r = spark.size * (1.6 - spark.life);
+            ctx.drawImage(spr, spark.x - r, spark.y - r, r * 2, r * 2);
+            return true;
+          }
+          const flick = spark.life < .45 ? (Math.sin(now * .03 + spark.flicker) > 0 ? 1 : .25) : 1;
+          for (let i = 0; i < spark.trail.length; i++) {
+            const tp = spark.trail[i];
+            ctx.globalAlpha = spark.life * (i / spark.trail.length) * .35 * flick;
+            ctx.fillStyle = spark.color;
+            ctx.beginPath();
+            ctx.arc(tp.x, tp.y, spark.size * .7, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = spark.life * flick;
           ctx.fillStyle = spark.color;
           ctx.beginPath();
           ctx.arc(spark.x, spark.y, spark.size, 0, Math.PI * 2);
@@ -591,22 +993,31 @@
           return true;
         });
         ctx.restore();
+        drawTextFirework(now);
       }
 
       function drawSnow(now) {
         ctx.save();
-        ctx.fillStyle = "rgba(255,255,255,.88)";
-        for (const flake of snow) {
-          flake.y += flake.speed;
-          flake.x += Math.sin(now * .001 + flake.sway) * .25;
-          if (flake.y > height + 5) {
-            flake.y = -5;
-            flake.x = rand() * width;
+        for (const layer of snowLayers) {
+          for (const flake of layer) {
+            flake.y += flake.speed;
+            flake.x += Math.sin(now * .001 + flake.sway) * .3;
+            if (flake.y > height + 8) {
+              flake.y = -8;
+              flake.x = rand() * width;
+            }
+            if (flake.layer === 2) {
+              const grad = ctx.createRadialGradient(flake.x, flake.y, 0, flake.x, flake.y, flake.r);
+              grad.addColorStop(0, "rgba(255,255,255,.28)");
+              grad.addColorStop(1, "rgba(255,255,255,0)");
+              ctx.fillStyle = grad;
+            } else {
+              ctx.fillStyle = `rgba(255,255,255,${flake.layer === 0 ? .5 : .8})`;
+            }
+            ctx.beginPath();
+            ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
+            ctx.fill();
           }
-          ctx.globalAlpha = .35 + flake.r * .18;
-          ctx.beginPath();
-          ctx.arc(flake.x, flake.y, flake.r, 0, Math.PI * 2);
-          ctx.fill();
         }
         ctx.restore();
       }
@@ -615,62 +1026,125 @@
         const elapsed = now - startTime;
         const cx = width / 2;
         const cy = height * (width < 560 ? .47 : .5);
-        const scale = Math.min(width, height) * (width < 560 ? .38 : .34);
-        const rotation = elapsed * .00022 + dragAngle;
-        const cameraLift = Math.sin(elapsed * .00035) * .035;
+        const scale = Math.min(width, height) * (width < 560 ? .355 : .33);
+        const rotation = elapsed * .00016 + dragAngle;
+        const groundY = cy + scale * 1.16;
+
+        drawGround(now, cx, groundY, scale);
 
         ctx.save();
-        ctx.fillStyle = "#5b3418";
-        const trunkW = scale * .16;
-        const trunkH = scale * .28;
-        ctx.fillRect(cx - trunkW / 2, cy + scale * 1.02, trunkW, trunkH);
+        const trunkGrad = ctx.createLinearGradient(cx - scale * .06, 0, cx + scale * .06, 0);
+        trunkGrad.addColorStop(0, "#3a2412");
+        trunkGrad.addColorStop(.5, "#6b4423");
+        trunkGrad.addColorStop(1, "#2c1a0c");
+        ctx.fillStyle = trunkGrad;
+        ctx.fillRect(cx - scale * .055, cy + scale * .92, scale * .11, scale * .26);
         ctx.restore();
 
-        const rendered = particles.map((particle) => {
-          const progress = easeInOut(clamp((elapsed - particle.delay) / 3300, 0, 1));
-          const drift = Math.sin(now * .001 + particle.twinkle) * .012;
-          const x = particle.sx + (particle.tx - particle.sx) * progress;
-          const y = particle.sy + (particle.ty - particle.sy) * progress + drift + cameraLift;
-          const z = particle.sz + (particle.tz - particle.sz) * progress;
-          const point = project(x, y, z, rotation, scale, cx, cy);
-          return { ...point, particle, progress };
-        }).sort((a, b) => a.z - b.z);
+        const items = [];
+        for (const nd of needles) {
+          const p = easeOutCubic(clamp((elapsed - nd.delay) / 900, 0, 1));
+          if (p <= 0) continue;
+          const mx = nd.x1 + (nd.x2 - nd.x1) * p;
+          const my = nd.y1 + (nd.y2 - nd.y1) * p;
+          const mz = nd.z1 + (nd.z2 - nd.z1) * p;
+          const a = project(nd.x1, nd.y1, nd.z1, rotation, scale, cx, cy);
+          const b = project(mx, my, mz, rotation, scale, cx, cy);
+          items.push({ kind: 0, z: (a.z + b.z) / 2, a, b, nd });
+        }
+        for (const bb of baubles) {
+          const p = easeOutCubic(clamp((elapsed - bb.delay) / 500, 0, 1));
+          if (p <= 0) continue;
+          const pt = project(bb.x, bb.y, bb.z, rotation, scale, cx, cy);
+          items.push({ kind: 1, z: pt.z, pt, bb, p });
+        }
+        for (const bl of bulbs) {
+          const p = clamp((elapsed - bl.delay) / 600, 0, 1);
+          if (p <= 0) continue;
+          const pt = project(bl.x, bl.y, bl.z, rotation, scale, cx, cy);
+          items.push({ kind: 2, z: pt.z, pt, bl, p });
+        }
+        items.sort((u, v) => u.z - v.z);
 
         ctx.save();
-        ctx.globalCompositeOperation = "lighter";
-        for (const item of rendered) {
-          const twinkle = .72 + .28 * Math.sin(now * .004 + item.particle.twinkle);
-          const radius = item.particle.size * item.factor * twinkle;
-          ctx.globalAlpha = .24 + .76 * item.progress;
-          ctx.fillStyle = item.particle.color;
-          if (item.particle.ornament) {
-            ctx.globalAlpha *= .28;
+        ctx.lineCap = "round";
+        for (const item of items) {
+          if (item.kind === 0) {
+            const depthLight = clamp(.55 + item.z * .5, .3, 1.25);
+            const base = themeSet.greens[Math.min(themeSet.greens.length - 1, Math.floor(item.nd.shade * themeSet.greens.length))];
+            ctx.strokeStyle = shadeColor(base, depthLight);
+            ctx.lineWidth = Math.max(.7, item.nd.w * item.a.factor * (scale / 320));
             ctx.beginPath();
-            ctx.arc(item.x, item.y, radius * 2.4, 0, Math.PI * 2);
+            ctx.moveTo(item.a.x, item.a.y);
+            ctx.lineTo(item.b.x, item.b.y);
+            ctx.stroke();
+            if (item.nd.snowTip && item.z > 0) {
+              ctx.strokeStyle = "rgba(240,248,255,.85)";
+              ctx.lineWidth = Math.max(.6, item.nd.w * .6 * item.a.factor * (scale / 320));
+              ctx.beginPath();
+              ctx.moveTo(item.b.x - (item.b.x - item.a.x) * .35, item.b.y - (item.b.y - item.a.y) * .35);
+              ctx.lineTo(item.b.x, item.b.y);
+              ctx.stroke();
+            }
+          } else if (item.kind === 1) {
+            const r = item.bb.r * scale * item.pt.factor * item.p;
+            const grad = ctx.createRadialGradient(
+              item.pt.x - r * .35, item.pt.y - r * .4, r * .1,
+              item.pt.x, item.pt.y, r
+            );
+            grad.addColorStop(0, "#ffffff");
+            grad.addColorStop(.25, shadeColor(item.bb.color, 1.25));
+            grad.addColorStop(.7, item.bb.color);
+            grad.addColorStop(1, shadeColor(item.bb.color, .45));
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.arc(item.pt.x, item.pt.y, r, 0, Math.PI * 2);
             ctx.fill();
-            ctx.globalAlpha = .24 + .76 * item.progress;
+            ctx.fillStyle = "rgba(255,255,255,.9)";
+            ctx.beginPath();
+            ctx.arc(item.pt.x - r * .35, item.pt.y - r * .42, Math.max(1, r * .16), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = "#c9a227";
+            ctx.fillRect(item.pt.x - r * .18, item.pt.y - r * 1.12, r * .36, r * .22);
+          } else {
+            const tw = .72 + .28 * Math.sin(now * .0035 + item.bl.phase);
+            const glowR = scale * .045 * item.pt.factor * tw * item.p;
+            const spr = glowSprite(item.bl.color);
+            ctx.save();
+            ctx.globalCompositeOperation = "lighter";
+            ctx.globalAlpha = .5 * item.p * tw;
+            ctx.drawImage(spr, item.pt.x - glowR, item.pt.y - glowR, glowR * 2, glowR * 2);
+            ctx.globalAlpha = item.p;
+            ctx.fillStyle = "#fffbe8";
+            ctx.beginPath();
+            ctx.arc(item.pt.x, item.pt.y, Math.max(1.2, scale * .006 * item.pt.factor), 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
           }
-          ctx.beginPath();
-          ctx.arc(item.x, item.y, radius, 0, Math.PI * 2);
-          ctx.fill();
         }
         ctx.restore();
 
-        const top = project(0, -1.34 + cameraLift, 0, rotation, scale, cx, cy);
-        drawStar(top.x, top.y, Math.max(15, scale * .075), now);
+        drawGifts(cx, groundY, scale);
+
+        const starP = easeOutCubic(clamp((elapsed - 1700) / 700, 0, 1));
+        if (starP > 0) {
+          const top = project(0, -1.4, 0, rotation, scale, cx, cy);
+          drawStar(top.x, top.y, Math.max(15, scale * .08) * starP, now);
+        }
       }
 
       function frame(now) {
         drawBackground(now);
         drawTree(now);
         drawSnow(now);
-        drawFireworks();
+        drawFireworks(now);
         const elapsed = now - startTime;
-        if (elapsed > autoFireworkAt) {
+        if (!textLaunched && elapsed > 3600) launchTextFirework();
+        if (grandLaunched && elapsed > autoFireworkAt) {
           launchFirework();
-          autoFireworkAt += recordMode ? 2600 : 5200;
+          autoFireworkAt = elapsed + (recordMode ? 2400 : 5200);
         }
-        if (elapsed > 3600) $("codePanel").classList.add("done");
+        
         requestAnimationFrame(frame);
       }
       requestAnimationFrame(frame);
@@ -680,7 +1154,11 @@
         autoFireworkAt = 5200;
         rockets = [];
         sparks = [];
-        $("codePanel").classList.remove("done");
+        textParticles = [];
+        textState = "idle";
+        textLaunched = false;
+        grandLaunched = false;
+        
       }
 
       canvas.addEventListener("pointerdown", (event) => {
@@ -743,7 +1221,7 @@
       $("applyBtn").addEventListener("click", () => {
         readForm();
         applyText();
-        buildParticles();
+        buildScene();
         history.replaceState(null, "", shareUrl());
         customizer.classList.remove("open");
         replay();
@@ -751,7 +1229,7 @@
       $("copyBtn").addEventListener("click", async () => {
         readForm();
         applyText();
-        buildParticles();
+        buildScene();
         const url = shareUrl();
         history.replaceState(null, "", url);
         try {
