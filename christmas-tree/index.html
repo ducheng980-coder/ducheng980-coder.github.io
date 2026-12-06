@@ -57,23 +57,6 @@
       line-height: 1.12;
       font-weight: 800;
     }
-    .code-panel {
-      position: fixed;
-      top: 118px;
-      left: 18px;
-      width: min(330px, 72vw);
-      padding: 12px 14px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      background: rgba(2, 8, 23, .58);
-      color: #9be7c4;
-      font: 12px/1.65 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      backdrop-filter: blur(8px);
-      transition: opacity .8s ease, transform .8s ease;
-      pointer-events: none;
-    }
-    .code-panel.done { opacity: 0; transform: translateY(-8px); }
-    .code-panel .dim { color: rgba(255,255,255,.58); }
     .card {
       position: fixed;
       left: 50%;
@@ -217,7 +200,6 @@
     body.ui-hidden .controls, body.ui-hidden .tools-link { display: none; }
     @media (max-width: 560px) {
       .tools-link { left: 10px; padding: 7px 10px; font-size: 12px; }
-      .code-panel { top: 104px; left: 12px; font-size: 11px; }
       .card { bottom: 14px; padding: 12px 14px; gap: 12px; }
       .photo { width: 62px; height: 62px; flex-basis: 62px; }
       .controls { right: 10px; bottom: 118px; }
@@ -236,10 +218,6 @@
     <h1 id="title">圣诞快乐</h1>
   </header>
 
-    <div><span class="dim">02</span> tree.growBranches();</div>
-    <div><span class="dim">03</span> tree.hangLights();</div>
-    <div><span class="dim">04</span> snow.start(); fireworks.ready();</div>
-  </div>
 
   <section class="card" aria-label="祝福卡片">
     <img class="photo" id="photo" alt="定制照片" />
