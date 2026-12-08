@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>read clipboard</title>
+</head>
+<body>
+<button id="b" style="font-size:20px;padding:14px">点我读取剪贴板</button>
+<pre id="out" style="font-size:14px;white-space:pre-wrap;word-break:break-all;border:1px solid #999;padding:10px;min-height:200px"></pre>
+<script>
+document.getElementById('b').onclick = async () => {
+  try {
+    const t = await navigator.clipboard.readText();
+    document.getElementById('out').textContent = t ? t : '(empty)';
+  } catch (e) {
+    document.getElementById('out').textContent = 'ERROR: ' + (e && e.message ? e.message : e);
+  }
+};
+</script>
+</body>
+</html>
