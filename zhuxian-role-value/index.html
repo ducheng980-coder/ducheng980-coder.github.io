@@ -75,7 +75,7 @@
   </div>
   <button id="s-fetch">抓取</button>
 </div>
-<div class="querying" id="querying" style="display:none"><span class="spin"></span>系统正在抓取属性，请稍等几分钟（剩余 <span class="cnt" id="querying-count">3:00</span>）</div>
+<div class="querying" id="querying" style="display:none"><span class="spin"></span><span id="querying-text">系统正在抓取属性，请稍等几分钟</span>（剩余 <span class="cnt" id="querying-count">3:00</span>）</div>
 <div class="err" id="err"></div>
 <div class="remind-banner" id="remind-banner" style="display:none"></div>
 <div class="cards" id="cards" style="display:none">
@@ -240,6 +240,8 @@ function rowHtml(r){
 }
 /* 服务器目录（servers.json）纯逻辑：大区 -> 服，默认服 */
 var WAIT_MS=180000; /* 点“抓取”后等待 3 分钟再显示结果：让用户在页面上等着看广告（店主定“等几分钟”） */
+/* 本地抓取服务 API（Cloudflare Tunnel 临时地址，上线前改固定域名） */
+var API_BASE='https://aug-hero-instantly-nevada.trycloudflare.com';
 /* 职业下拉固定列表：取自 2027 夜羽凰踪在售快照里的 23 个职业（真实数据，非编造）；其他服若有新增职业，后续数据落地后再补 */
 var ALL_PROFS=['万毒','九黎','天华','天音','太昊','归云','惊岚','昭冥','涅羽','炼血','烈山','牵机','画影','百灵','破军','英招','逐霜','释罗','长生','青云','青罗','鬼王','鬼道'];
 /* 剩余等待时间格式化为 分:秒，如 180000 -> "3:00"，119000 -> "1:59" */
@@ -311,7 +313,7 @@ document.addEventListener('DOMContentLoaded',function(){
   var DATA=null;
   var CATALOG=null;
   var els={};
-  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-fetch','querying','querying-count','pagination','remind-banner'].forEach(function(id){els[id]=document.getElementById(id);});
+  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-fetch','querying','querying-count','querying-text','pagination','remind-banner'].forEach(function(id){els[id]=document.getElementById(id);});
   function numOrNull(v){if(v==null||v==='')return null;var n=Number(v);return isNaN(n)?null:n;}
   function readFilters(){
     return {prof:els['f-prof'].value||'',pmin:numOrNull(els['f-pmin'].value),pmax:numOrNull(els['f-pmax'].value),
@@ -384,11 +386,12 @@ document.addEventListener('DOMContentLoaded',function(){
     });
     if(preselectArea) els['s-area'].value=preselectArea;
   }
-  /* 当前查询（可取消）：关闭/离开页面或点第二次查询时断开 */
-  var cur=null; /* {controller, timer, ticker} */
+  /* 当前查询（可取消）：关闭/离开页面或点第二次查询时停止轮询；服务端任务继续跑（不删），回来可重挂 */
+  var cur=null; /* {job, ticker, abort} */
   function abortCurrent(){
     if(!cur) return;
-    try{cur.controller.abort();}catch(e){}
+    if(cur.abort){ try{cur.abort();}catch(e){} }
+    if(cur.controller){ try{cur.controller.abort();}catch(e){} }
     if(cur.timer) clearTimeout(cur.timer);
     if(cur.ticker) clearInterval(cur.ticker);
     cur=null;
@@ -403,7 +406,26 @@ document.addEventListener('DOMContentLoaded',function(){
     els['cards'].style.display='none';els['wrap'].style.display='none';
     els['count'].textContent='';
   }
-  /* 用户点“抓取”才开始：不自动抓，等待几分钟（WAIT_MS）后显示结果；等待中离线/切走即断开 */
+  /* 新抓取流程（本地服务 + Tunnel）：调 /api/job 拿 jobId，每 3 秒轮询 /api/status。
+     显示三态：排队中（第 N 位）/ 抓取中（已抓 X / 共 N）/ 完成。
+     每次请求 15 秒超时；单次轮询失败不中断，连续失败 10 次才报“数据加载失败”。
+     切后台再回来继续轮询同一 jobId，不重建任务。结果 0 个显示“数据加载失败”，不渲染空表。
+     广告等待保留：结果只在任务完成且点抓取满 WAIT_MS（3 分钟）后显示。 */
+  var POLL_MS=3000;
+  var POLL_TIMEOUT_MS=15000;
+  var POLL_MAX_FAILS=10;
+  function fetchJsonTimeout(url, timeoutMs){
+    var controller=new AbortController();
+    var timer=setTimeout(function(){controller.abort();}, timeoutMs||POLL_TIMEOUT_MS);
+    return fetch(url, {signal: controller.signal}).then(function(resp){
+      clearTimeout(timer);
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      return resp.json();
+    }).catch(function(e){
+      clearTimeout(timer);
+      throw e;
+    });
+  }
   function startFetch(){
     var sid=els['s-server'].value;
     if(!sid){showError('请先选服务器，再点抓取。');return;}
@@ -413,64 +435,107 @@ document.addEventListener('DOMContentLoaded',function(){
     hideResults();
     DATA=null;
     els['fetched'].textContent='正在抓取 '+(info?info.area+'·'+info.name:'')+' 属性…';
-    /* 等待态：倒计时 WAIT_MS（3 分钟），让用户在页面上等着看广告 */
+    var startMs=Date.now();
     var remain=WAIT_MS;
     els['querying-count'].textContent=fmtCountdown(remain);
     els['querying'].style.display='block';
-    var controller=new AbortController();
+    els['querying-text'].textContent='系统正在抓取属性，请稍等几分钟';
     var ticker=setInterval(function(){
       remain-=1000;
       if(remain<=0){clearInterval(ticker);return;}
       els['querying-count'].textContent=fmtCountdown(remain);
     },1000);
-    var timer=null;
-    var waitPromise=new Promise(function(resolve){timer=setTimeout(resolve, WAIT_MS);});
-    var fetchPromise=fetch('https://zhuxian-realtime-api.vercel.app/api/fetch?server='+sid, {signal: controller.signal}).then(function(resp){
-      if(!resp.ok) throw new Error('数据加载失败（HTTP '+resp.status+'）');
-      return resp.json();
-    });
-    cur={controller:controller, timer:timer, ticker:ticker};
-    Promise.all([fetchPromise, waitPromise]).then(function(parts){
-      if(controller.signal.aborted) return; /* 已断开，不显示结果 */
-      var d=parts[0];
-      if(!d || !Array.isArray(d.results) || d.results.length===0) throw new Error('服务器未返回角色数据');
+    var job={jobId:null, fails:0, pollTimer:null, done:false};
+    function updateQueryText(st){
+      var p=st.progress||{};
+      if(st.status==='queued'){ els['querying-text'].textContent='排队中（第 '+(st.queuePos||1)+' 位）'; }
+      else if(st.status==='running'){
+        els['querying-text'].textContent = p.total ? ('抓取中（已抓 '+(p.done||0)+' / 共 '+p.total+'）') : ('抓取中（已抓 '+(p.done||0)+'）');
+      }
+    }
+    function showDone(st){
+      if(job.done) return;
+      job.done=true;
+      if(!st.results || !st.results.length){ failJob(); return; }
       cur=null;
       els['querying'].style.display='none';
+      var d={results: st.results, fetched_at: st.fetchedAt || st.cachedAt || ''};
       DATA=d;
-      /* 提醒用：数据抓取时刻（毫秒），在售角色的出售结束时间 = 该时刻 + 出售剩余时间 */
       (function(){
         var t=new Date(String(d.fetched_at||'').replace(' CST',''));
         fetchedAtMs=isNaN(t.getTime())?null:t.getTime();
       })();
-      clearAllReminders(); /* 换服/重抓后旧提醒失效 */
+      clearAllReminders();
       els['fetched'].textContent='数据更新于 '+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
-      /* 用户抓取前设好的筛选保留（不重置），只从第 1 页开始显示该服全量 */
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
       fillCards();render();
-    }).catch(function(e){
-      if(controller.signal.aborted) return; /* 用户离开/重抓，不报错不显示 */
+    }
+    function finishJob(st){
+      els['querying-text'].textContent='抓取完成，正在整理结果…';
+      var waitLeft=WAIT_MS-(Date.now()-startMs);
+      if(waitLeft>0){ setTimeout(function(){ if(cur && cur.job===job) showDone(st); }, waitLeft); }
+      else showDone(st);
+    }
+    function failJob(){
+      if(job.done) return;
+      job.done=true;
       cur=null;
       els['querying'].style.display='none';
       els['fetched'].textContent='数据加载失败';
-      showError('数据暂时加载失败：'+e.message+'。请稍后再试。');
-    });
+      showError('数据暂时加载失败，请稍后再试。');
+    }
+    function pollOnce(){
+      if(job.done) return;
+      fetchJsonTimeout(API_BASE+'/api/status?jobId='+encodeURIComponent(job.jobId)).then(function(st){
+        if(job.done) return;
+        job.fails=0;
+        if(st.status==='done'){ finishJob(st); return; }
+        if(st.status==='failed'){ failJob(); return; }
+        updateQueryText(st);
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      }).catch(function(){
+        if(job.done) return;
+        job.fails++;
+        if(job.fails>=POLL_MAX_FAILS){ failJob(); return; }
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      });
+    }
+    function createJob(){
+      if(job.done) return;
+      fetchJsonTimeout(API_BASE+'/api/job?server='+encodeURIComponent(sid)).then(function(j){
+        if(job.done) return;
+        job.fails=0;
+        if(j.status==='done'){ finishJob(j); return; }
+        if(!j.jobId) throw new Error('未返回任务编号');
+        job.jobId=j.jobId;
+        updateQueryText(j);
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      }).catch(function(){
+        if(job.done) return;
+        job.fails++;
+        if(job.fails>=POLL_MAX_FAILS){ failJob(); return; }
+        job.pollTimer=setTimeout(createJob, POLL_MS);
+      });
+    }
+    cur={job:job, ticker:ticker, abort:function(){
+      job.done=true;
+      if(job.pollTimer) clearTimeout(job.pollTimer);
+      if(ticker) clearInterval(ticker);
+    }};
+    createJob();
   }
   els['s-fetch'].addEventListener('click', startFetch);
   els['s-area'].addEventListener('change', function(){
     fillServerOptions(els['s-area'].value, null);
   });
-  /* 关闭/离开页面：断开进行中的抓取，结果不显示；提醒也随页面关闭而消失 */
+  /* 关闭/离开页面：停止轮询，结果不显示；提醒也随页面关闭而消失 */
   window.addEventListener('pagehide', abortCurrent);
   window.addEventListener('beforeunload', abortCurrent);
   window.addEventListener('pagehide', clearAllReminders);
   window.addEventListener('beforeunload', clearAllReminders);
-  /* 断网：断开进行中的抓取，结果不显示 */
-  window.addEventListener('offline', abortCurrent);
-  /* 缩小/切走网页（页面不可见）：断开进行中的抓取，结果不显示 */
-  document.addEventListener('visibilitychange', function(){
-    if(document.hidden) abortCurrent();
-  });
+  /* 切后台再回来：继续轮询同一 jobId，不重建任务（不 abort；浏览器节流定时器，回来后继续）。
+     断网：不断开，轮询失败计数处理（连续失败 10 次才报“数据加载失败”）。 */
   els['f-apply'].addEventListener('click',function(){curPage=1;render();});
   els['f-reset'].addEventListener('click',function(){resetFilters();curPage=1;render();});
   /* 分页翻页：上一页 / 下一页 / 页码（委托绑定，翻页后重新渲染当前页） */
