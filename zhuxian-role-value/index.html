@@ -442,7 +442,7 @@ document.addEventListener('DOMContentLoaded',function(){
         fetchedAtMs=isNaN(t.getTime())?null:t.getTime();
       })();
       clearAllReminders(); /* 换服/重抓后旧提醒失效 */
-      els['fetched'].textContent='数据更新于 '+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）'+((d.failed&&d.failed.length)?' · '+d.failed.length+' 个角色未能加载，可重抓一次':'');
+      els['fetched'].textContent='数据更新于 '+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
       /* 用户抓取前设好的筛选保留（不重置），只从第 1 页开始显示该服全量 */
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
