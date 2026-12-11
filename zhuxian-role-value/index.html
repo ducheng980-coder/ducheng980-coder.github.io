@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>诛仙角色价值查询 — 夜羽凰踪在售角色库存 | 免费小工具</title>
+<meta name="description" content="诛仙寻宝天行夜羽凰踪在售角色价值查询：聚宝盆、飞天神符、天龙魔血、仙豆、银票、金币、凝灵石可交易/不可交易数量，宠物星级刻誓，法宝，精炼，血祭，时装，三星，覆天印。数据每小时更新。">
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;background:#f5f6f8;color:#222;margin:0;padding:24px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:#888;font-size:13px;margin-bottom:20px;line-height:1.7}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+  .card{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card .k{font-size:12px;color:#888}
+  .card .v{font-size:20px;font-weight:700;margin-top:4px}
+  .card .v small{font-size:12px;color:#888;font-weight:400}
+  .filters{background:#fff;border-radius:10px;padding:16px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+  .filters label{font-size:13px;color:#555;display:block;margin-bottom:5px}
+  .filters select,.filters input[type=number]{font-size:14px;padding:7px 9px;border:1px solid #ddd;border-radius:8px;background:#fff;min-width:110px}
+  .filters .range input{width:96px;min-width:0}
+  .filters .check{display:flex;align-items:center;gap:6px;font-size:14px;padding-bottom:8px}
+  .filters .check input{width:16px;height:16px}
+  .filters button{font-size:14px;padding:8px 16px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .filters button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff}
+  .count{font-size:13px;color:#666;margin:0 0 10px}
+  .wrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  th,td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left}
+  th{background:#fafafa;position:sticky;top:0;z-index:1}
+  .num{text-align:right}
+  .mut{color:#999;font-size:11px}
+  .sub2{color:#888;font-size:11px;display:block}
+  .yes{color:#0a7d2c;font-weight:700}
+  .no{color:#999}
+  .note{background:#fff;border-radius:10px;padding:16px 18px;margin-top:20px;font-size:13px;line-height:1.8;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .note h2{font-size:15px;margin:0 0 8px}
+  a{color:#1a73e8;text-decoration:none}
+  .err{background:#fff3f3;border:1px solid #f0b4b4;color:#a00;border-radius:10px;padding:16px 18px;margin-bottom:20px;display:none}
+  .loading{color:#888;font-size:14px;padding:30px;text-align:center}
+</style>
+</head>
+<body>
+<h1>诛仙角色价值查询</h1>
+<div class="sub">服务器：炎天战区·夜羽凰踪（寻宝天行在售角色）· 数据来源：寻宝天行公开在售信息 · <span id="fetched">加载中…</span> · 每小时更新一次</div>
+<div class="err" id="err"></div>
+<div class="cards" id="cards" style="display:none">
+  <div class="card"><div class="k">在售角色</div><div class="v" id="c-count">-</div></div>
+  <div class="card"><div class="k">凝灵石合计</div><div class="v" id="c-nl">-</div></div>
+  <div class="card"><div class="k">仙豆合计</div><div class="v" id="c-xd">-</div></div>
+  <div class="card"><div class="k">银票合计</div><div class="v" id="c-yp">-</div></div>
+  <div class="card"><div class="k">金币合计</div><div class="v" id="c-gold">-</div></div>
+  <div class="card"><div class="k">售价合计</div><div class="v" id="c-price">-</div></div>
+  <div class="card"><div class="k">血祭满四件血十</div><div class="v" id="c-xueji">-</div></div>
+  <div class="card"><div class="k">覆天印合计</div><div class="v" id="c-futian">-</div></div>
+</div>
+
+<div class="filters" id="filters" style="display:none">
+  <div>
+    <label for="f-prof">职业</label>
+    <select id="f-prof"><option value="">全部职业</option></select>
+  </div>
+  <div class="range">
+    <label>售价区间（元）</label>
+    <input type="number" id="f-pmin" placeholder="最低价" min="0"> – <input type="number" id="f-pmax" placeholder="最高价" min="0">
+  </div>
+  <div>
+    <label for="f-nlmin">凝灵石最少（个）</label>
+    <input type="number" id="f-nlmin" placeholder="0" min="0">
+  </div>
+  <div>
+    <label for="f-sort">排序</label>
+    <select id="f-sort">
+      <option value="price-desc">售价从高到低</option>
+      <option value="price-asc">售价从低到高</option>
+      <option value="nl-desc">凝灵石从多到少</option>
+      <option value="level-desc">等级从高到低</option>
+    </select>
+  </div>
+  <label class="check"><input type="checkbox" id="f-xueji"> 仅血祭满四件血十</label>
+  <label class="check"><input type="checkbox" id="f-tiandao"> 天道玄妙★★★</label>
+  <label class="check"><input type="checkbox" id="f-wuchang"> 无常空相★★★</label>
+  <label class="check"><input type="checkbox" id="f-xuanling"> 玄灵战罡★★★</label>
+  <button class="primary" id="f-apply">筛选</button>
+  <button id="f-reset">重置</button>
+</div>
+
+<p class="count" id="count"></p>
+<div class="wrap" id="wrap" style="display:none">
+<table>
+<thead><tr>
+<th>角色</th><th>等级</th><th>售价</th><th>公示期</th><th>剩余时间</th>
+<th>聚宝盆</th><th>飞天神符</th><th>天龙魔血</th><th>仙豆</th><th>银票</th><th>金币</th><th>凝灵石</th>
+<th>宠物（星·刻誓）</th><th>法宝</th>
+<th>精炼·武器</th><th>精炼·头</th><th>精炼·衣服</th><th>精炼·脚</th><th>精炼·腰带</th><th>精炼·袖甲</th>
+<th>血祭满四件血十</th><th>时装</th><th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th>金精铁玉≥10级</th><th>覆天印</th>
+</tr></thead>
+<tbody id="tbody"><tr><td colspan="27" class="loading">加载中…</td></tr></tbody>
+</table>
+</div>
+
+<div class="note"><h2>口径说明（不猜的部分都写明了）</h2>
+<ul>
+<li><b>可交易 / 绑定</b>：每件物品按位置分开显示，只显示有数量的位置，每个位置后面标可交易或绑定。判定规则（店主定）：<b>乾坤袋里的物品一律不可交易</b>，不管描述里有没有绑定标记；<b>仓库/包裹里的物品</b>，有绑定标记（绑定/已绑定/无法交易/装备后绑定）→不可交易，没有绑定标记→可交易。金币是包裹/仓库余额，无绑定概念，按可交易计；本次快照里金币未拆分袋（只显示合计），以后每小时刷新会按包裹/仓库分开显示。注意：凝灵石大部分在乾坤袋里，只有包裹/仓库里的少量算可交易；同一位置里若可交易与绑定混杂，会同时写出两数（如天龙魔血在包裹里）。</li>
+<li><b>公示期</b>：以详情页“出售剩余时间/公示剩余时间”文字判定；公示期角色不在本表（另见寻宝天行公示列表）。</li>
+<li><b>精炼等级</b>：取装备栏物品的 level 属性。武器/头/衣服/脚/腰带分别对应装备栏位置 0/1/2/3/30；“无装备”=该位置空着。</li>
+<li><b>袖甲</b>：装备栏里没有出现护腕/袖甲/护手类装备，详情页全文也无“护腕”二字，故本列全部标“未取得”。可能原因：该版本装备栏无独立袖甲部位，或无人穿戴。</li>
+<li><b>血祭满四件血十</b>：武器/头/衣服/脚 4 件的描述含“（ 血祭 ）”且器魄石为“十方”系列才算一件血十；4 件全满标“是”。</li>
+<li><b>宠物刻誓</b>：取宠物数据里的结誓状态 status：2→已结誓，0→未结誓。<b>这是推断</b>：详情页无“已结誓”文字可供直接核对，status=2 的含义是按 0=未结誓反推的，待核实。</li>
+<li><b>法宝</b>：取装备栏 15 号位。</li>
+<li><b>时装</b>：取外观栏已收集时装套数与名字；悬停可见全名。</li>
+<li><b>天道玄妙/无常空相/玄灵战罡</b>：物品名含“★★★”即算三星。</li>
+<li><b>金精铁玉</b>：物品名“金精铁玉（N级）”按 N≥10 求和。</li>
+<li><b>覆天印</b>：物品名以“覆天印”开头的个数；风云印/乾坤印不算。</li>
+<li><b>价格口径</b>：售价是寻宝天行的挂牌价，不是成交价。物品价值按重置成本算，不是变现价（批量转卖通常卖不到重置成本）。</li>
+</ul></div>
+
+<script>
+/* 纯逻辑函数（可在 Node 里单测，见 tests/zhuxian-role-value.test.ts） */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function fmt(n){return Number(n||0).toLocaleString('en-US');}
+var BAG_LABELS={qiankun_bag:'乾坤袋',role_bag:'包裹',role_storage:'仓库'};
+var BAG_ORDER=['qiankun_bag','role_bag','role_storage'];
+function fmtBagLine(label,bag){
+  if(!bag||!bag.count) return '';
+  if(bag.bound===0) return label+' '+fmt(bag.count)+'（可交易）';
+  if(bag.tradable===0) return label+' '+fmt(bag.count)+'（绑定）';
+  return label+' '+fmt(bag.count)+'（可交易 '+fmt(bag.tradable)+' / 绑定 '+fmt(bag.bound)+'）';
+}
+function fmtItemBags(it){
+  if(!it||!it.by_bag) return null;
+  var parts=[];
+  BAG_ORDER.forEach(function(k){var l=fmtBagLine(BAG_LABELS[k],it.by_bag[k]);if(l)parts.push(l);});
+  Object.keys(it.by_bag).forEach(function(k){
+    if(BAG_ORDER.indexOf(k)<0){var l=fmtBagLine(k,it.by_bag[k]);if(l)parts.push(l);}
+  });
+  return parts.length?parts.join(' / '):null;
+}
+function fmtItem(it){
+  if(!it||!it.total) return '0';
+  var bags=fmtItemBags(it);
+  if(bags) return fmt(it.total)+'<span class="sub2">'+bags+'</span>';
+  return fmt(it.total)+'<span class="sub2">可交易 '+fmt(it.tradable)+' / 不可交易 '+fmt(it.bound)+'</span>';
+}
+function fmtGold(it){
+  if(!it||!it.total) return '0';
+  var bags=fmtItemBags(it);
+  if(bags) return fmt(it.total)+'<span class="sub2">'+bags+'</span>';
+  return fmt(it.total)+'<span class="sub2">可交易</span>';
+}
+function applyFilters(rows,f){
+  return rows.filter(function(r){
+    if(f.prof && r.profession!==f.prof) return false;
+    if(f.pmin!=null && (r.price==null||r.price<f.pmin)) return false;
+    if(f.pmax!=null && (r.price==null||r.price>f.pmax)) return false;
+    if(f.nlmin!=null && r.items.ninglingshi.total<f.nlmin) return false;
+    if(f.xueji && !r.xueji_full4) return false;
+    if(f.tiandao && !r.tiandao) return false;
+    if(f.wuchang && !r.wuchang) return false;
+    if(f.xuanling && !r.xuanling) return false;
+    return true;
+  });
+}
+function applySort(rows,key){
+  var a=rows.slice();
+  if(key==='price-asc') a.sort(function(x,y){return (x.price||0)-(y.price||0);});
+  else if(key==='nl-desc') a.sort(function(x,y){return y.items.ninglingshi.total-x.items.ninglingshi.total;});
+  else if(key==='level-desc') a.sort(function(x,y){return (y.level||0)-(x.level||0);});
+  else a.sort(function(x,y){return (y.price||0)-(x.price||0);}); /* price-desc 默认 */
+  return a;
+}
+function rowHtml(r){
+  var pets=r.pets&&r.pets.length?r.pets.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无宠物';
+  var fash=r.fashion_sets||[];
+  var fashCell=fash.length?fash.length+'套':'0套';
+  var fashTitle=esc(fash.join('、'));
+  var ref=r.refine||{};
+  var xue=r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）';
+  var gong=r.gongshi?'是':'否';
+  return '<tr>'
+    +'<td><a href="http://www.xunbao178.com/zx/buyDetail.gsp?commid='+esc(r.commid)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a><br><span class="mut">'+esc(r.commid)+'</span></td>'
+    +'<td>'+esc(r.level==null?'':r.level)+'</td>'
+    +'<td class="num">¥'+(r.price==null?'未取得':fmt(r.price))+'</td>'
+    +'<td>'+gong+'</td><td>'+esc(r.remain||'')+'</td>'
+    +'<td class="num">'+fmtItem(r.items.jubaopen)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.feitian)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.tianlong)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.xiandou)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.yinpiao)+'</td>'
+    +'<td class="num">'+fmtGold(r.items.jinbi)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.ninglingshi)+'</td>'
+    +'<td>'+pets+'</td><td>'+esc(r.fabao||'')+'</td>'
+    +'<td class="num">'+esc(ref.weapon)+'</td><td class="num">'+esc(ref.head)+'</td><td class="num">'+esc(ref.clothes)+'</td><td class="num">'+esc(ref.feet)+'</td><td class="num">'+esc(ref.belt)+'</td><td class="num">'+esc(ref.xiujia)+'</td>'
+    +'<td>'+xue+'</td>'
+    +'<td title="'+fashTitle+'">'+fashCell+'</td>'
+    +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td class="num">'+fmt(r.jinjing_ge10)+'</td>'
+    +'<td class="num">'+fmt(r.futian)+'</td>'
+    +'</tr>';
+}
+/* 供 Node 单测导出（浏览器里 module 未定义，不执行） */
+if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml};}
+
+/* 页面启动（仅浏览器） */
+if(typeof document!=='undefined'){
+document.addEventListener('DOMContentLoaded',function(){
+  var DATA=null;
+  var els={};
+  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap'].forEach(function(id){els[id]=document.getElementById(id);});
+  function numOrNull(v){if(v==null||v==='')return null;var n=Number(v);return isNaN(n)?null:n;}
+  function readFilters(){
+    return {prof:els['f-prof'].value||'',pmin:numOrNull(els['f-pmin'].value),pmax:numOrNull(els['f-pmax'].value),
+      nlmin:numOrNull(els['f-nlmin'].value),xueji:els['f-xueji'].checked,tiandao:els['f-tiandao'].checked,
+      wuchang:els['f-wuchang'].checked,xuanling:els['f-xuanling'].checked,sort:els['f-sort'].value};
+  }
+  function render(){
+    if(!DATA)return;
+    var f=readFilters();
+    var rows=applySort(applyFilters(DATA.results,f),f.sort);
+    els['tbody'].innerHTML=rows.length?rows.map(rowHtml).join(''):'<tr><td colspan="27" class="loading">没有符合条件的角色，换个筛选条件试试。</td></tr>';
+    els['count'].textContent='共 '+rows.length+' 个角色（在售 '+DATA.results.length+' 个）· 默认按售价从高到低';
+  }
+  function fillCards(){
+    var R=DATA.results;
+    function tot(k){return R.reduce(function(s,r){return s+r.items[k].total;},0);}
+    function totT(k){return R.reduce(function(s,r){return s+r.items[k].tradable;},0);}
+    function totB(k){return R.reduce(function(s,r){return s+r.items[k].bound;},0);}
+    document.getElementById('c-count').textContent=R.length;
+    document.getElementById('c-nl').innerHTML=fmt(tot('ninglingshi'))+'<br><small>可交易 '+fmt(totT('ninglingshi'))+' / 不可交易 '+fmt(totB('ninglingshi'))+'</small>';
+    document.getElementById('c-xd').innerHTML=fmt(tot('xiandou'))+'<br><small>可交易 '+fmt(totT('xiandou'))+' / 不可交易 '+fmt(totB('xiandou'))+'</small>';
+    document.getElementById('c-yp').textContent=fmt(tot('yinpiao'))+' 张';
+    document.getElementById('c-gold').textContent=fmt(tot('jinbi'))+' 金';
+    document.getElementById('c-price').textContent='¥'+fmt(R.reduce(function(s,r){return s+(r.price||0);},0));
+    document.getElementById('c-xueji').textContent=R.filter(function(r){return r.xueji_full4;}).length+' 个';
+    document.getElementById('c-futian').textContent=fmt(R.reduce(function(s,r){return s+(r.futian||0);},0))+' 个';
+  }
+  fetch('./data.json').then(function(resp){
+    if(!resp.ok) throw new Error('数据加载失败（HTTP '+resp.status+'）');
+    return resp.json();
+  }).then(function(d){
+    DATA=d;
+    els['fetched'].textContent='数据更新于 '+d.fetched_at;
+    var profs=[];d.results.forEach(function(r){if(r.profession&&profs.indexOf(r.profession)<0)profs.push(r.profession);});
+    profs.sort().forEach(function(p){var o=document.createElement('option');o.value=p;o.textContent=p;els['f-prof'].appendChild(o);});
+    els['cards'].style.display='';els['filters'].style.display='';els['wrap'].style.display='';
+    fillCards();render();
+  }).catch(function(e){
+    els['err'].style.display='block';
+    els['err'].textContent='数据暂时加载失败：'+e.message+'。请稍后再试。';
+    els['fetched'].textContent='数据加载失败';
+  });
+  els['f-apply'].addEventListener('click',render);
+  els['f-reset'].addEventListener('click',function(){
+    els['f-prof'].value='';els['f-pmin'].value='';els['f-pmax'].value='';els['f-nlmin'].value='';
+    els['f-sort'].value='price-desc';els['f-xueji'].checked=false;els['f-tiandao'].checked=false;
+    els['f-wuchang'].checked=false;els['f-xuanling'].checked=false;render();
+  });
+});
+}
+</script>
+</body>
+</html>
