@@ -433,6 +433,7 @@ document.addEventListener('DOMContentLoaded',function(){
     Promise.all([fetchPromise, waitPromise]).then(function(parts){
       if(controller.signal.aborted) return; /* 已断开，不显示结果 */
       var d=parts[0];
+      if(!d || !Array.isArray(d.results) || d.results.length===0) throw new Error('服务器未返回角色数据');
       cur=null;
       els['querying'].style.display='none';
       DATA=d;
