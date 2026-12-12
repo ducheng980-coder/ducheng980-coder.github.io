@@ -205,7 +205,8 @@ function applySort(rows,key){
   return a;
 }
 function rowHtml(r){
-  var pets=r.pets&&r.pets.length?r.pets.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无宠物';
+  var petsList=(r.pets||[]).filter(function(p){return parseInt(p.stars,10)>=12;});
+  var pets=petsList.length?petsList.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无12星以上宠物';
   var fash=r.fashion_sets||[];
   var fashCell=fash.length?fash.length+'套':'0套';
   var fashTitle=esc(fash.join('、'));
