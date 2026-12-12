@@ -459,14 +459,14 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!st.results || !st.results.length){ failJob(); return; }
       cur=null;
       els['querying'].style.display='none';
-      var d={results: st.results, fetched_at: st.fetchedAt || st.cachedAt || ''};
+      var d={results: st.results, fetched_at: st.cachedAt || st.fetchedAt || ''};
       DATA=d;
       (function(){
         var t=new Date(String(d.fetched_at||'').replace(' CST',''));
         fetchedAtMs=isNaN(t.getTime())?null:t.getTime();
       })();
       clearAllReminders();
-      els['fetched'].textContent='数据更新于 '+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
+      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
       fillCards();render();
