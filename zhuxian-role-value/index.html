@@ -236,7 +236,7 @@ function rowHtml(r){
     +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
     +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
     +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
-    +'<td>'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'—')+'</td>'
+    +'<td>'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</td>'
     +'<td><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></td>'
     +'</tr>';
 }
