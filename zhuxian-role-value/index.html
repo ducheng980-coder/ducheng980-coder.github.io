@@ -450,7 +450,7 @@ document.addEventListener('DOMContentLoaded',function(){
       var p=st.progress||{};
       if(st.status==='queued'){ els['querying-text'].textContent='排队中（第 '+(st.queuePos||1)+' 位）'; }
       else if(st.status==='running'){
-        els['querying-text'].textContent = p.total ? ('抓取中（已抓 '+(p.done||0)+' / 共 '+p.total+'）') : ('抓取中（已抓 '+(p.done||0)+'）');
+        els['querying-text'].textContent = p.total ? ('抓取中（已就绪 '+(p.ready||0)+' / 共 '+p.total+'）') : ('抓取中（已就绪 '+(p.ready||0)+'）');
       }
     }
     function showDone(st){
@@ -459,12 +459,11 @@ document.addEventListener('DOMContentLoaded',function(){
       if(!st.results || !st.results.length){ failJob(); return; }
       cur=null;
       els['querying'].style.display='none';
-      var d={results: st.results, fetched_at: st.cachedAt || st.fetchedAt || ''};
+      var d={results: st.results, fetched_at: st.updatedAt || st.cachedAt || st.fetchedAt || ''};
       DATA=d;
-      (function(){
-        var t=new Date(String(d.fetched_at||'').replace(' CST',''));
-        fetchedAtMs=isNaN(t.getTime())?null:t.getTime();
-      })();
+      // 提醒的基准时间用收到结果的时刻（列表剩余时间是本次拉列表时测的，收到结果时最新）；
+      // 展示用的“更新时间”取 updatedAt（详情的最晚抓取完成时间）。
+      fetchedAtMs=Date.now();
       clearAllReminders();
       els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
       curPage=1;
