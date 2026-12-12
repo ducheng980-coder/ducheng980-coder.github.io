@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>诛仙角色价值查询 — 全服在售角色库存 | 免费小工具</title>
-<meta name="description" content="诛仙寻宝天行全服在售角色价值查询：先选大区再选服，点查询查看该服角色的聚宝盆、飞天神符、天龙魔血、仙豆、银票、金币、凝灵石、月德符可交易/不可交易数量，宠物星级刻誓，法宝，精炼，血祭，时装，三星，覆天印。数据每小时更新。">
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7972535588019220" crossorigin="anonymous"></script>
+<meta name="description" content="诛仙寻宝天行全服在售角色价值查询：先选大区再选服，点查询查看该服角色的聚宝盆、飞天神符、天龙魔血、仙豆、银票、金币、凝灵石、月德符可交易/不可交易数量，宠物星级刻誓，法宝，精炼，血祭，时装，三星，覆天印。点抓取实时抓取该服数据。">
 <style>
   *{box-sizing:border-box}
   body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;background:#f5f6f8;color:#222;margin:0;padding:24px}
@@ -63,7 +64,7 @@
 </head>
 <body>
 <h1>诛仙角色价值查询</h1>
-<div class="sub">数据来源：寻宝天行公开在售信息 · 每小时更新一次 · 先选大区、再选服务器、设好筛选，点“抓取”后系统抓取属性，稍等几分钟显示该服角色（结果为该服在售角色全量）· <span id="fetched">请选择服务器、设好筛选后点抓取</span></div>
+<div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区、再选服务器、设好筛选，点“抓取”后系统抓取属性，稍等几分钟显示该服角色（结果为该服在售角色全量）· <span id="fetched">请选择服务器、设好筛选后点抓取</span></div>
 <div class="server-picker" id="server-picker">
   <div>
     <label for="s-area">大区</label>
@@ -135,7 +136,7 @@
 
 <div class="note"><h2>口径说明（不猜的部分都写明了）</h2>
 <ul>
-<li><b>可交易 / 绑定</b>：每件物品按位置分开显示，只显示有数量的位置，每个位置后面标可交易或绑定。判定规则（店主定）：<b>乾坤袋里的物品一律不可交易</b>，不管描述里有没有绑定标记；<b>仓库/包裹里的物品</b>，有绑定标记（绑定/已绑定/无法交易/装备后绑定）→不可交易，没有绑定标记→可交易。金币是包裹/仓库余额，无绑定概念，按可交易计；本次快照里金币未拆分袋（只显示合计），以后每小时刷新会按包裹/仓库分开显示。注意：凝灵石大部分在乾坤袋里，只有包裹/仓库里的少量算可交易；同一位置里若可交易与绑定混杂，会同时写出两数（如天龙魔血在包裹里）。</li>
+<li><b>可交易 / 绑定</b>：每件物品按位置分开显示，只显示有数量的位置，每个位置后面标可交易或绑定。判定规则（店主定）：<b>乾坤袋里的物品一律不可交易</b>，不管描述里有没有绑定标记；<b>仓库/包裹里的物品</b>，有绑定标记（绑定/已绑定/无法交易/装备后绑定）→不可交易，没有绑定标记→可交易。金币是包裹/仓库余额，无绑定概念，按可交易计；本次快照里金币未拆分袋（只显示合计），实时抓取会按包裹/仓库分开显示。注意：凝灵石大部分在乾坤袋里，只有包裹/仓库里的少量算可交易；同一位置里若可交易与绑定混杂，会同时写出两数（如天龙魔血在包裹里）。</li>
 <li><b>公示期</b>：以详情页“出售剩余时间/公示剩余时间”文字判定；公示期角色也在本表，公示期列标“是”，价格取详情页 hiddenPrice（公示结束后的预计可交易价），公示结束时间由抓取时刻加公示剩余时间换算。</li>
 <li><b>精炼等级</b>：取装备栏物品的 level 属性。武器/头/衣服/脚/腰带分别对应装备栏位置 0/1/2/3/30；“无装备”=该位置空着。</li>
 <li><b>袖甲</b>：装备栏里没有出现护腕/袖甲/护手类装备，详情页全文也无“护腕”二字，故本列全部标“未取得”。可能原因：该版本装备栏无独立袖甲部位，或无人穿戴。</li>
@@ -240,8 +241,8 @@ function rowHtml(r){
 }
 /* 服务器目录（servers.json）纯逻辑：大区 -> 服，默认服 */
 var WAIT_MS=180000; /* 点“抓取”后等待 3 分钟再显示结果：让用户在页面上等着看广告（店主定“等几分钟”） */
-/* 本地抓取服务 API（Cloudflare Tunnel 临时地址，上线前改固定域名） */
-var API_BASE='https://assume-normally-lil-clip.trycloudflare.com';
+/* 本地抓取服务 API（Cloudflare Named Tunnel 固定域名） */
+var API_BASE='https://zhuxian.mfxgj.com';
 /* 职业下拉固定列表：取自 2027 夜羽凰踪在售快照里的 23 个职业（真实数据，非编造）；其他服若有新增职业，后续数据落地后再补 */
 var ALL_PROFS=['万毒','九黎','天华','天音','太昊','归云','惊岚','昭冥','涅羽','炼血','烈山','牵机','画影','百灵','破军','英招','逐霜','释罗','长生','青云','青罗','鬼王','鬼道'];
 /* 剩余等待时间格式化为 分:秒，如 180000 -> "3:00"，119000 -> "1:59" */
@@ -426,8 +427,22 @@ document.addEventListener('DOMContentLoaded',function(){
       throw e;
     });
   }
-  function startFetch(){
-    var sid=els['s-server'].value;
+  /* 刷新恢复：任务编号存 sessionStorage，刷新后继续轮询同一任务，不重建、不重复抓取。
+     关闭浏览器不影响后台任务（服务端继续跑）；同服再点抓取也会挂到同一任务。 */
+  var JOB_KEY='zhuxian-job';
+  function saveJob(jobId, sid, startMs){
+    try{ sessionStorage.setItem(JOB_KEY, JSON.stringify({jobId:jobId, serverId:String(sid), startMs:startMs})); }catch(e){}
+    try{ document.body.dataset.jobId=jobId||''; }catch(e){}
+  }
+  function clearSavedJob(){
+    try{ sessionStorage.removeItem(JOB_KEY); }catch(e){}
+    try{ document.body.dataset.jobId=''; }catch(e){}
+  }
+  function loadSavedJob(){
+    try{ var v=sessionStorage.getItem(JOB_KEY); return v?JSON.parse(v):null; }catch(e){ return null; }
+  }
+  function startFetch(resume){
+    var sid=(resume&&resume.serverId)?String(resume.serverId):els['s-server'].value;
     if(!sid){showError('请先选服务器，再点抓取。');return;}
     var info=findServer(CATALOG, sid);
     abortCurrent();
@@ -435,7 +450,7 @@ document.addEventListener('DOMContentLoaded',function(){
     hideResults();
     DATA=null;
     els['fetched'].textContent='正在抓取 '+(info?info.area+'·'+info.name:'')+' 属性…';
-    var startMs=Date.now();
+    var startMs=(resume&&resume.startMs)?resume.startMs:Date.now();
     var remain=WAIT_MS;
     els['querying-count'].textContent=fmtCountdown(remain);
     els['querying'].style.display='block';
@@ -445,7 +460,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(remain<=0){clearInterval(ticker);return;}
       els['querying-count'].textContent=fmtCountdown(remain);
     },1000);
-    var job={jobId:null, fails:0, pollTimer:null, done:false};
+    var job={jobId:(resume&&resume.jobId)?resume.jobId:null, fails:0, pollTimer:null, done:false};
     function updateQueryText(st){
       var p=st.progress||{};
       if(st.status==='queued'){ els['querying-text'].textContent='排队中（第 '+(st.queuePos||1)+' 位）'; }
@@ -465,7 +480,14 @@ document.addEventListener('DOMContentLoaded',function(){
       // 展示用的“更新时间”取 updatedAt（详情的最晚抓取完成时间）。
       fetchedAtMs=Date.now();
       clearAllReminders();
-      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）';
+      clearSavedJob();
+      var missN=st.failedCount!=null?st.failedCount:(st.failedAfterRetries||0);
+      var missTxt='';
+      if(missN>0){
+        missTxt=' · 另有 '+missN+' 个角色详情抓取失败，未展示';
+        if(st.complete===false) missTxt+='（失败超过 3 个，本次结果不完整）';
+      }
+      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）'+missTxt;
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
       fillCards();render();
@@ -480,6 +502,7 @@ document.addEventListener('DOMContentLoaded',function(){
       if(job.done) return;
       job.done=true;
       cur=null;
+      clearSavedJob();
       els['querying'].style.display='none';
       els['fetched'].textContent='数据加载失败';
       showError('数据暂时加载失败，请稍后再试。');
@@ -502,12 +525,14 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     function createJob(){
       if(job.done) return;
+      if(job.jobId){ saveJob(job.jobId, sid, startMs); pollOnce(); return; }
       fetchJsonTimeout(API_BASE+'/api/job?server='+encodeURIComponent(sid)).then(function(j){
         if(job.done) return;
         job.fails=0;
         if(j.status==='done'){ finishJob(j); return; }
         if(!j.jobId) throw new Error('未返回任务编号');
         job.jobId=j.jobId;
+        saveJob(job.jobId, sid, startMs);
         updateQueryText(j);
         job.pollTimer=setTimeout(pollOnce, POLL_MS);
       }).catch(function(){
@@ -524,7 +549,7 @@ document.addEventListener('DOMContentLoaded',function(){
     }};
     createJob();
   }
-  els['s-fetch'].addEventListener('click', startFetch);
+  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); startFetch(); });
   els['s-area'].addEventListener('change', function(){
     fillServerOptions(els['s-area'].value, null);
   });
@@ -644,6 +669,12 @@ document.addEventListener('DOMContentLoaded',function(){
     var defArea=def?def.area:(areaNames(cat)[0]||'');
     fillAreaOptions(defArea);
     fillServerOptions(defArea, defId);
+    var saved=loadSavedJob();
+    if(saved&&saved.jobId&&saved.serverId){
+      var sInfo=findServer(CATALOG, saved.serverId);
+      if(sInfo){ fillAreaOptions(sInfo.area); fillServerOptions(sInfo.area, saved.serverId); }
+      startFetch(saved);
+    }
   }).catch(function(e){
     els['s-area'].innerHTML='<option value="">服务器目录加载失败</option>';
     els['s-server'].innerHTML='<option value="">服务器目录加载失败</option>';
