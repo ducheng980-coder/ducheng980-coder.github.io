@@ -127,7 +127,7 @@
 <th class="num">聚宝盆</th><th class="num">飞天神符</th><th class="num">天龙魔血</th><th class="num">仙豆</th><th class="num">银票</th><th class="num">金币</th><th class="num">凝灵石</th><th class="num">月德符</th>
 <th>宠物（星·刻誓）</th><th>法宝</th>
 <th class="num">精炼·武器</th><th class="num">精炼·头</th><th class="num">精炼·衣服</th><th class="num">精炼·脚</th><th class="num">精炼·腰带</th><th class="num">精炼·袖甲</th>
-<th>时装</th><th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th class="num">金精铁玉≥10级</th><th>提醒</th>
+<th>时装</th><th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th>金精铁玉</th><th>提醒</th>
 </tr></thead>
 <tbody id="tbody"><tr><td colspan="30" class="loading">加载中…</td></tr></tbody>
 </table>
@@ -145,7 +145,7 @@
 <li><b>法宝</b>：取装备栏 15 号位。</li>
 <li><b>时装</b>：取外观栏已收集时装套数与名字；悬停可见全名。</li>
 <li><b>天道玄妙/无常空相/玄灵战罡</b>：物品名含“★★★”即算三星。</li>
-<li><b>金精铁玉</b>：物品名“金精铁玉（N级）”按 N≥10 求和。</li>
+<li><b>金精铁玉</b>：物品名“金精铁玉（N级）”按等级分开显示（10级起）。</li>
 <li><b>覆天印</b>：物品名以“覆天印”开头的个数；风云印/乾坤印不算。</li>
 <li><b>价格口径</b>：售价是寻宝天行的挂牌价，不是成交价。物品价值按重置成本算，不是变现价（批量转卖通常卖不到重置成本）。</li>
 </ul></div>
@@ -236,7 +236,7 @@ function rowHtml(r){
     +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
     +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
     +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
-    +'<td class="num">'+fmt(r.jinjing_ge10)+'</td>'
+    +'<td>'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'—')+'</td>'
     +'<td><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></td>'
     +'</tr>';
 }
