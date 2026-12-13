@@ -61,9 +61,19 @@
   .querying .spin{display:inline-block;width:18px;height:18px;border:3px solid #ddd;border-top-color:#1a73e8;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
   @keyframes spin{to{transform:rotate(360deg)}}
   .querying .cnt{color:#1a73e8;font-weight:700}
+  .home-btn{display:inline-block;background:#c00;color:#fff!important;padding:9px 18px;border-radius:8px;font-size:15px;font-weight:700;margin-bottom:14px}
+  .role-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .role-card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:14px;line-height:1.7}
+  .role-card .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .role-card .price{color:#c00;font-size:20px;font-weight:700;white-space:nowrap}
+  .role-card .grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:6px}
+  .role-card details{margin-top:8px;border-top:1px solid #eee;padding-top:6px}
+  .role-card summary{cursor:pointer;color:#1a73e8}
+  @media(max-width:640px){body{padding:14px}.role-cards{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
+<a class="home-btn" href="https://mfxgj.com/">← 返回首页</a>
 <h1>诛仙物品查询</h1>
 <div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区和服务器，再选公示期或出售中，设好筛选，点“抓取”后系统只抓所选状态的角色属性，稍等几分钟显示 · <span id="fetched">请选择服务器和状态、设好筛选后点抓取</span></div>
 <div class="server-picker" id="server-picker">
@@ -127,20 +137,8 @@
 </div>
 
 <p class="count" id="count"></p>
-<div class="wrap" id="wrap" style="display:none">
-<table>
-<thead><tr>
-<th>角色</th><th>等级</th><th class="num">售价</th>
-<th class="num">精炼·武器</th><th class="num">精炼·头</th><th class="num">精炼·衣服</th><th class="num">精炼·脚</th><th class="num">精炼·腰带</th><th class="num">精炼·袖甲</th>
-<th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th>法宝</th>
-<th class="num">凝灵石</th><th class="num">仙豆</th><th class="num">银票</th><th class="num">月德符</th><th class="num">金币</th>
-<th>血祭满四件血十</th><th class="num">覆天印</th>
-<th class="num">聚宝盆</th><th class="num">飞天神符</th><th class="num">天龙魔血</th>
-<th>宠物（12星以上）</th><th>时装</th><th>金精铁玉</th><th>提醒</th>
-<th>公示期</th><th>出售剩余时间</th><th>公示结束时间</th>
-</tr></thead>
-<tbody id="tbody"><tr><td colspan="30" class="loading">加载中…</td></tr></tbody>
-</table>
+<div id="wrap" style="display:none">
+<div class="role-cards" id="tbody"></div>
 <div id="pagination" class="pagination"></div>
 </div>
 
@@ -256,6 +254,34 @@ function rowHtml(r){
     +'<td>'+(r.gongshi?esc(r.show_end||'-'):'-')+'</td>'
     +'</tr>';
 }
+
+function cardHtml(r){
+  var petsList=(r.pets||[]).filter(function(p){return petStars(p)>=12;});
+  var pets=petsList.length?petsList.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无12星以上宠物';
+  var ref=r.refine||{};
+  var fash=r.fashion_sets||[];
+  function yn(v){return v?'<span class="yes">是</span>':'<span class="no">否</span>';}
+  return '<div class="role-card">'
+    +'<div class="head"><b><a href="http://www.xunbao178.com/zx/buyDetail.gsp?commid='+esc(r.commid)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a> '+esc(r.level==null?'':r.level)+'级</b><span class="price">¥'+(r.price==null?'未取得':fmt(r.price))+'</span></div>'
+    +'<div class="mut">'+esc(r.profession||'')+' · '+esc(r.commid)+'</div>'
+    +'<div class="grid">'
+    +'<span>精炼：武器'+esc(ref.weapon)+' 头'+esc(ref.head)+' 衣'+esc(ref.clothes)+'</span><span>精炼：脚'+esc(ref.feet)+' 腰带'+esc(ref.belt)+' 袖甲'+esc(ref.xiujia)+'</span>'
+    +'<span>天道玄妙★★★：'+yn(r.tiandao)+'</span><span>无常空相★★★：'+yn(r.wuchang)+'</span>'
+    +'<span>玄灵战罡★★★：'+yn(r.xuanling)+'</span><span>法宝：'+esc(r.fabao||'')+'</span>'
+    +'<span>凝灵石：'+fmtItem(r.items.ninglingshi)+'</span><span>仙豆：'+fmtItem(r.items.xiandou)+'</span>'
+    +'<span>银票：'+fmtItem(r.items.yinpiao)+'</span><span>月德符：'+fmtItem(r.items.yuedefu)+'</span>'
+    +'<span>金币：'+fmtGold(r.items.jinbi)+'</span><span>宠物（12星以上）：'+pets+'</span>'
+    +'</div>'
+    +'<details><summary>展开全部属性</summary><div class="grid">'
+    +'<span>血祭满四件血十：'+(r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）')+'</span><span>覆天印：'+fmt(r.futian)+'</span>'
+    +'<span>聚宝盆：'+fmtItem(r.items.jubaopen)+'</span><span>飞天神符：'+fmtItem(r.items.feitian)+'</span>'
+    +'<span>天龙魔血：'+fmtItem(r.items.tianlong)+'</span><span>时装：'+fash.length+'套</span>'
+    +'<span>金精铁玉：'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</span>'
+    +'<span><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></span>'
+    +'<span>公示期：'+(r.gongshi?'是':'否')+'</span><span>出售剩余时间：'+(r.gongshi?'-':esc(r.sell_remain||r.remain||'-'))+'</span>'
+    +'<span>公示结束时间：'+(r.gongshi?esc(r.show_end||'-'):'-')+'</span>'
+    +'</div></details></div>';
+}
 /* 服务器目录（servers.json）纯逻辑：大区 -> 服，默认服 */
 var WAIT_MS=180000; /* 点“抓取”后等待 3 分钟再显示结果：让用户在页面上等着看广告（店主定“等几分钟”） */
 /* 本地抓取服务 API（Cloudflare Named Tunnel 固定域名） */
@@ -290,8 +316,8 @@ function findServer(catalog,serverId){
   return found;
 }
 function dataUrlForServer(serverId){return './data-'+serverId+'.json';}
-/* 分页：每页 20 个角色，让用户翻页看完全部结果（延长停留时间）；筛选后同样按 20 个一页 */
-var PAGE_SIZE=20;
+/* 分页：每页 15 个角色，让用户翻页看完全部结果（延长停留时间）；筛选后同样按 15 个一页 */
+var PAGE_SIZE=15;
 function totalPages(total, pageSize){
   var n=Math.ceil((total||0)/(pageSize||PAGE_SIZE));
   return n<1?1:n;
@@ -323,7 +349,7 @@ function roleEndMs(role, fetchedAtMs){
   return fetchedAtMs+mins*60000;
 }
 /* 供 Node 单测导出（浏览器里 module 未定义，不执行） */
-if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
+if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,cardHtml:cardHtml,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
 
 /* 页面启动（仅浏览器） */
 if(typeof document!=='undefined'){
@@ -338,7 +364,7 @@ document.addEventListener('DOMContentLoaded',function(){
       nlmin:numOrNull(els['f-nlmin'].value),xueji:els['f-xueji'].checked,tiandao:els['f-tiandao'].checked,
       wuchang:els['f-wuchang'].checked,xuanling:els['f-xuanling'].checked,sort:els['f-sort'].value};
   }
-  var curPage=1; /* 当前页：每页 20 个，翻页看完全部结果 */
+  var curPage=1; /* 当前页：每页 15 个，翻页看完全部结果 */
   function render(){
     if(!DATA)return;
     var f=readFilters();
@@ -346,7 +372,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var pages=totalPages(rows.length, PAGE_SIZE);
     if(curPage>pages) curPage=pages;
     var pageRows=paginate(rows, curPage, PAGE_SIZE);
-    els['tbody'].innerHTML=pageRows.length?pageRows.map(rowHtml).join(''):'<tr><td colspan="30" class="loading">没有符合条件的角色，换个筛选条件试试。</td></tr>';
+    els['tbody'].innerHTML=pageRows.length?pageRows.map(cardHtml).join(''):'<div class="loading">没有符合条件的角色，换个筛选条件试试。</div>';
     els['count'].textContent='共 '+rows.length+' 个角色（本状态共 '+DATA.results.length+' 个）· 默认按售价从高到低 · 第 '+curPage+' / '+pages+' 页';
     renderPagination(pages);
     refreshRemindButtons();
@@ -592,6 +618,8 @@ document.addEventListener('DOMContentLoaded',function(){
     else if(v==='next'){curPage++;}
     else{curPage=Number(v)||1;}
     render();
+    try{ if(window.adsbygoogle) (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
+    window.scrollTo({top:0,behavior:'smooth'});
   });
   /* 定时提醒：给某个角色设提醒（出售/公示结束前多少分钟），到时间网页响一声（浏览器内置提示音，无外链音频）。
      提醒只存在内存里，页面关了就没了（跟关闭断开一致）。 */
@@ -662,7 +690,7 @@ document.addEventListener('DOMContentLoaded',function(){
       b.textContent='⏰ 提醒：'+label+'，提前 '+beforeMin+' 分钟到！';
       b.style.display='block';
       var btn=document.querySelector('button[data-commid="'+commid+'"]');
-      if(btn&&btn.closest){var tr=btn.closest('tr');if(tr)tr.classList.add('remind-hit');}
+      if(btn&&btn.closest){var tr=btn.closest('.role-card')||btn.closest('tr');if(tr)tr.classList.add('remind-hit');}
     }, delay);
     reminders[commid]={label:label, timer:timer, beforeMin:beforeMin};
     refreshRemindButtons();
