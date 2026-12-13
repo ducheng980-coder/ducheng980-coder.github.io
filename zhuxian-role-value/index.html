@@ -33,10 +33,10 @@
   .pagination button.cur{background:#c00;color:#fff;border-color:#c00}
   .pagination .pinfo{margin-left:auto;font-size:13px;color:#666}
   table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
-  th,td{padding:8px 10px;border-bottom:1px solid #eee;border-right:1px solid #eee;text-align:left}
+  th,td{padding:8px 10px;border-bottom:1px solid #eee;border-right:1px solid #eee;text-align:center}
   th:last-child,td:last-child{border-right:none}
   th{background:#fafafa;position:sticky;top:0;z-index:1}
-  .num{text-align:right}
+  .num{text-align:center}
   .remind-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;white-space:nowrap}
   .remind-btn:hover{border-color:#c00;color:#c00}
   .remind-btn.set{background:#fff3f3;border-color:#c00;color:#c00}
@@ -53,7 +53,8 @@
   .loading{color:#888;font-size:14px;padding:30px;text-align:center}
   .server-picker{background:#fff;border-radius:10px;padding:16px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
   .server-picker label{font-size:13px;color:#555;display:block;margin-bottom:5px}
-  .server-picker select{font-size:14px;padding:7px 9px;border:1px solid #ddd;border-radius:8px;background:#fff;min-width:160px}
+  .server-picker>div{flex:1 1 140px;min-width:0}
+  .server-picker select{font-size:14px;padding:7px 9px;border:1px solid #ddd;border-radius:8px;background:#fff;width:100%;min-width:0}
   .server-picker button{font-size:14px;padding:8px 20px;border-radius:8px;border:1px solid #1a73e8;background:#1a73e8;color:#fff;cursor:pointer}
   .server-picker button:disabled{background:#ccc;border-color:#ccc;cursor:not-allowed}
   .querying{background:#fff;border-radius:10px;padding:30px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-align:center;font-size:15px;color:#333}
@@ -64,7 +65,7 @@
 </head>
 <body>
 <h1>诛仙物品查询</h1>
-<div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区、再选服务器、设好筛选，点“抓取”后系统抓取属性，稍等几分钟显示该服角色（结果为该服在售角色全量）· <span id="fetched">请选择服务器、设好筛选后点抓取</span></div>
+<div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区和服务器，再选公示期或出售中，设好筛选，点“抓取”后系统只抓所选状态的角色属性，稍等几分钟显示 · <span id="fetched">请选择服务器和状态、设好筛选后点抓取</span></div>
 <div class="server-picker" id="server-picker">
   <div>
     <label for="s-area">大区</label>
@@ -74,13 +75,20 @@
     <label for="s-server">服务器</label>
     <select id="s-server" disabled><option value="">请先选大区</option></select>
   </div>
+  <div>
+    <label for="s-status">状态</label>
+    <select id="s-status">
+      <option value="buy">出售中</option>
+      <option value="show">公示期</option>
+    </select>
+  </div>
   <button id="s-fetch">抓取</button>
 </div>
 <div class="querying" id="querying" style="display:none"><span class="spin"></span><span id="querying-text">系统正在抓取属性，请稍等几分钟</span>（剩余 <span class="cnt" id="querying-count">3:00</span>）</div>
 <div class="err" id="err"></div>
 <div class="remind-banner" id="remind-banner" style="display:none"></div>
 <div class="cards" id="cards" style="display:none">
-  <div class="card"><div class="k">在售角色</div><div class="v" id="c-count">-</div></div>
+  <div class="card"><div class="k">角色数</div><div class="v" id="c-count">-</div></div>
   <div class="card"><div class="k">凝灵石合计</div><div class="v" id="c-nl">-</div></div>
   <div class="card"><div class="k">仙豆合计</div><div class="v" id="c-xd">-</div></div>
   <div class="card"><div class="k">银票合计</div><div class="v" id="c-yp">-</div></div>
@@ -122,12 +130,14 @@
 <div class="wrap" id="wrap" style="display:none">
 <table>
 <thead><tr>
-<th>角色</th><th>等级</th><th class="num">售价</th><th>公示期</th><th>出售剩余时间</th><th>公示结束时间</th>
-<th>血祭满四件血十</th><th class="num">覆天印</th>
-<th class="num">聚宝盆</th><th class="num">飞天神符</th><th class="num">天龙魔血</th><th class="num">仙豆</th><th class="num">银票</th><th class="num">金币</th><th class="num">凝灵石</th><th class="num">月德符</th>
-<th>宠物（星·刻誓）</th><th>法宝</th>
+<th>角色</th><th>等级</th><th class="num">售价</th>
 <th class="num">精炼·武器</th><th class="num">精炼·头</th><th class="num">精炼·衣服</th><th class="num">精炼·脚</th><th class="num">精炼·腰带</th><th class="num">精炼·袖甲</th>
-<th>时装</th><th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th>金精铁玉</th><th>提醒</th>
+<th>天道玄妙★★★</th><th>无常空相★★★</th><th>玄灵战罡★★★</th><th>法宝</th>
+<th class="num">凝灵石</th><th class="num">仙豆</th><th class="num">银票</th><th class="num">月德符</th><th class="num">金币</th>
+<th>血祭满四件血十</th><th class="num">覆天印</th>
+<th class="num">聚宝盆</th><th class="num">飞天神符</th><th class="num">天龙魔血</th>
+<th>宠物（12星以上）</th><th>时装</th><th>金精铁玉</th><th>提醒</th>
+<th>公示期</th><th>出售剩余时间</th><th>公示结束时间</th>
 </tr></thead>
 <tbody id="tbody"><tr><td colspan="30" class="loading">加载中…</td></tr></tbody>
 </table>
@@ -137,7 +147,8 @@
 <div class="note"><h2>口径说明（不猜的部分都写明了）</h2>
 <ul>
 <li><b>可交易 / 绑定</b>：每件物品按位置分开显示，只显示有数量的位置，每个位置后面标可交易或绑定。判定规则（店主定）：<b>乾坤袋里的物品一律不可交易</b>，不管描述里有没有绑定标记；<b>仓库/包裹里的物品</b>，有绑定标记（绑定/已绑定/无法交易/装备后绑定）→不可交易，没有绑定标记→可交易。金币是包裹/仓库余额，无绑定概念，按可交易计；本次快照里金币未拆分袋（只显示合计），实时抓取会按包裹/仓库分开显示。注意：凝灵石大部分在乾坤袋里，只有包裹/仓库里的少量算可交易；同一位置里若可交易与绑定混杂，会同时写出两数（如天龙魔血在包裹里）。</li>
-<li><b>公示期</b>：以详情页“出售剩余时间/公示剩余时间”文字判定；公示期角色也在本表，公示期列标“是”，价格取详情页 hiddenPrice（公示结束后的预计可交易价），公示结束时间由抓取时刻加公示剩余时间换算。</li>
+<li><b>公示期/出售中</b>：抓取前先选状态，只抓所选状态的角色。公示期价格取详情页 hiddenPrice（公示结束后的预计可交易价），公示结束时间由抓取时刻加公示剩余时间换算。</li>
+<li><b>宠物</b>：只显示 12 星以上的宠物，12 星以下不显示。</li>
 <li><b>精炼等级</b>：取装备栏物品的 level 属性。武器/头/衣服/脚/腰带分别对应装备栏位置 0/1/2/3/30；“无装备”=该位置空着。</li>
 <li><b>袖甲</b>：装备栏里没有出现护腕/袖甲/护手类装备，详情页全文也无“护腕”二字，故本列全部标“未取得”。可能原因：该版本装备栏无独立袖甲部位，或无人穿戴。</li>
 <li><b>血祭满四件血十</b>：武器/头/衣服/脚 4 件的描述含“（ 血祭 ）”且器魄石为“十方”系列才算一件血十；4 件全满标“是”。</li>
@@ -204,8 +215,12 @@ function applySort(rows,key){
   else a.sort(function(x,y){return (y.price||0)-(x.price||0);}); /* price-desc 默认 */
   return a;
 }
+function petStars(p){
+  var m=String((p&&p.stars)||'').match(/\d+/);
+  return m?parseInt(m[0],10):0;
+}
 function rowHtml(r){
-  var petsList=(r.pets||[]).filter(function(p){return parseInt(p.stars,10)>=12;});
+  var petsList=(r.pets||[]).filter(function(p){return petStars(p)>=12;});
   var pets=petsList.length?petsList.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无12星以上宠物';
   var fash=r.fashion_sets||[];
   var fashCell=fash.length?fash.length+'套':'0套';
@@ -217,27 +232,28 @@ function rowHtml(r){
     +'<td><a href="http://www.xunbao178.com/zx/buyDetail.gsp?commid='+esc(r.commid)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a><br><span class="mut">'+esc(r.commid)+'</span></td>'
     +'<td>'+esc(r.level==null?'':r.level)+'</td>'
     +'<td class="num">¥'+(r.price==null?'未取得':fmt(r.price))+'</td>'
-    +'<td>'+gong+'</td>'
-    +'<td>'+(r.gongshi?'-':esc(r.sell_remain||r.remain||'-'))+'</td>'
-    +'<td>'+(r.gongshi?esc(r.show_end||'-'):'-')+'</td>'
+    +'<td class="num">'+esc(ref.weapon)+'</td><td class="num">'+esc(ref.head)+'</td><td class="num">'+esc(ref.clothes)+'</td><td class="num">'+esc(ref.feet)+'</td><td class="num">'+esc(ref.belt)+'</td><td class="num">'+esc(ref.xiujia)+'</td>'
+    +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+esc(r.fabao||'')+'</td>'
+    +'<td class="num">'+fmtItem(r.items.ninglingshi)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.xiandou)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.yinpiao)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.yuedefu)+'</td>'
+    +'<td class="num">'+fmtGold(r.items.jinbi)+'</td>'
     +'<td>'+xue+'</td>'
     +'<td class="num">'+fmt(r.futian)+'</td>'
     +'<td class="num">'+fmtItem(r.items.jubaopen)+'</td>'
     +'<td class="num">'+fmtItem(r.items.feitian)+'</td>'
     +'<td class="num">'+fmtItem(r.items.tianlong)+'</td>'
-    +'<td class="num">'+fmtItem(r.items.xiandou)+'</td>'
-    +'<td class="num">'+fmtItem(r.items.yinpiao)+'</td>'
-    +'<td class="num">'+fmtGold(r.items.jinbi)+'</td>'
-    +'<td class="num">'+fmtItem(r.items.ninglingshi)+'</td>'
-    +'<td class="num">'+fmtItem(r.items.yuedefu)+'</td>'
-    +'<td>'+pets+'</td><td>'+esc(r.fabao||'')+'</td>'
-    +'<td class="num">'+esc(ref.weapon)+'</td><td class="num">'+esc(ref.head)+'</td><td class="num">'+esc(ref.clothes)+'</td><td class="num">'+esc(ref.feet)+'</td><td class="num">'+esc(ref.belt)+'</td><td class="num">'+esc(ref.xiujia)+'</td>'
+    +'<td>'+pets+'</td>'
     +'<td title="'+fashTitle+'">'+fashCell+'</td>'
-    +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
-    +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
-    +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
     +'<td>'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</td>'
     +'<td><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></td>'
+    +'<td>'+gong+'</td>'
+    +'<td>'+(r.gongshi?'-':esc(r.sell_remain||r.remain||'-'))+'</td>'
+    +'<td>'+(r.gongshi?esc(r.show_end||'-'):'-')+'</td>'
     +'</tr>';
 }
 /* 服务器目录（servers.json）纯逻辑：大区 -> 服，默认服 */
@@ -307,7 +323,7 @@ function roleEndMs(role, fetchedAtMs){
   return fetchedAtMs+mins*60000;
 }
 /* 供 Node 单测导出（浏览器里 module 未定义，不执行） */
-if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
+if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
 
 /* 页面启动（仅浏览器） */
 if(typeof document!=='undefined'){
@@ -315,7 +331,7 @@ document.addEventListener('DOMContentLoaded',function(){
   var DATA=null;
   var CATALOG=null;
   var els={};
-  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-fetch','querying','querying-count','querying-text','pagination','remind-banner'].forEach(function(id){els[id]=document.getElementById(id);});
+  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-status','s-fetch','querying','querying-count','querying-text','pagination','remind-banner'].forEach(function(id){els[id]=document.getElementById(id);});
   function numOrNull(v){if(v==null||v==='')return null;var n=Number(v);return isNaN(n)?null:n;}
   function readFilters(){
     return {prof:els['f-prof'].value||'',pmin:numOrNull(els['f-pmin'].value),pmax:numOrNull(els['f-pmax'].value),
@@ -331,7 +347,7 @@ document.addEventListener('DOMContentLoaded',function(){
     if(curPage>pages) curPage=pages;
     var pageRows=paginate(rows, curPage, PAGE_SIZE);
     els['tbody'].innerHTML=pageRows.length?pageRows.map(rowHtml).join(''):'<tr><td colspan="30" class="loading">没有符合条件的角色，换个筛选条件试试。</td></tr>';
-    els['count'].textContent='共 '+rows.length+' 个角色（在售 '+DATA.results.length+' 个）· 默认按售价从高到低 · 第 '+curPage+' / '+pages+' 页';
+    els['count'].textContent='共 '+rows.length+' 个角色（本状态共 '+DATA.results.length+' 个）· 默认按售价从高到低 · 第 '+curPage+' / '+pages+' 页';
     renderPagination(pages);
     refreshRemindButtons();
   }
@@ -431,8 +447,8 @@ document.addEventListener('DOMContentLoaded',function(){
   /* 刷新恢复：任务编号存 sessionStorage，刷新后继续轮询同一任务，不重建、不重复抓取。
      关闭浏览器不影响后台任务（服务端继续跑）；同服再点抓取也会挂到同一任务。 */
   var JOB_KEY='zhuxian-job';
-  function saveJob(jobId, sid, startMs){
-    try{ sessionStorage.setItem(JOB_KEY, JSON.stringify({jobId:jobId, serverId:String(sid), startMs:startMs})); }catch(e){}
+  function saveJob(jobId, sid, startMs, status){
+    try{ sessionStorage.setItem(JOB_KEY, JSON.stringify({jobId:jobId, serverId:String(sid), startMs:startMs, status:status})); }catch(e){}
     try{ document.body.dataset.jobId=jobId||''; }catch(e){}
   }
   function clearSavedJob(){
@@ -444,13 +460,17 @@ document.addEventListener('DOMContentLoaded',function(){
   }
   function startFetch(resume){
     var sid=(resume&&resume.serverId)?String(resume.serverId):els['s-server'].value;
+    var status=(resume&&resume.status)?resume.status:(els['s-status'].value||'buy');
+    if(status!=='show') status='buy';
+    els['s-status'].value=status;
+    var statusLabel=status==='show'?'公示期':'出售中';
     if(!sid){showError('请先选服务器，再点抓取。');return;}
     var info=findServer(CATALOG, sid);
     abortCurrent();
     els['err'].style.display='none';
     hideResults();
     DATA=null;
-    els['fetched'].textContent='正在抓取 '+(info?info.area+'·'+info.name:'')+' 属性…';
+    els['fetched'].textContent='正在抓取 '+(info?info.area+'·'+info.name:'')+'（'+statusLabel+'）属性…';
     var startMs=(resume&&resume.startMs)?resume.startMs:Date.now();
     var remain=WAIT_MS;
     els['querying-count'].textContent=fmtCountdown(remain);
@@ -488,7 +508,7 @@ document.addEventListener('DOMContentLoaded',function(){
         missTxt=' · 另有 '+missN+' 个角色详情抓取失败，未展示';
         if(st.complete===false) missTxt+='（失败超过 3 个，本次结果不完整）';
       }
-      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'）'+missTxt;
+      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'·'+statusLabel+'）'+missTxt;
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
       fillCards();render();
@@ -526,14 +546,14 @@ document.addEventListener('DOMContentLoaded',function(){
     }
     function createJob(){
       if(job.done) return;
-      if(job.jobId){ saveJob(job.jobId, sid, startMs); pollOnce(); return; }
-      fetchJsonTimeout(API_BASE+'/api/job?server='+encodeURIComponent(sid)).then(function(j){
+      if(job.jobId){ saveJob(job.jobId, sid, startMs, status); pollOnce(); return; }
+      fetchJsonTimeout(API_BASE+'/api/job?server='+encodeURIComponent(sid)+'&status='+encodeURIComponent(status)).then(function(j){
         if(job.done) return;
         job.fails=0;
         if(j.status==='done'){ finishJob(j); return; }
         if(!j.jobId) throw new Error('未返回任务编号');
         job.jobId=j.jobId;
-        saveJob(job.jobId, sid, startMs);
+        saveJob(job.jobId, sid, startMs, status);
         updateQueryText(j);
         job.pollTimer=setTimeout(pollOnce, POLL_MS);
       }).catch(function(){
