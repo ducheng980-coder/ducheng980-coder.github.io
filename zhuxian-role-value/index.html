@@ -1,8 +1,10 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://mfxgj.com/zhuxian-role-value/">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>诛仙物品查询 — 全服在售角色库存 | 免费小工具</title>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7972535588019220" crossorigin="anonymous"></script>
 <meta name="description" content="诛仙寻宝天行全服在售角色价值查询：先选大区再选服，点查询查看该服角色的聚宝盆、飞天神符、天龙魔血、仙豆、银票、金币、凝灵石、月德符可交易/不可交易数量，宠物星级刻誓，法宝，精炼，血祭，时装，三星，覆天印。点抓取实时抓取该服数据。">
@@ -85,7 +87,7 @@
 </style>
 </head>
 <body>
-<a class="home-btn" href="https://mfxgj.com/">← 返回首页</a>
+<a class="home-btn" href="https://mfxgj.com/">← 返回首页</a> <a class="home-btn" href="https://mfxgj.com/privacy-policy/">隐私政策</a> <a class="home-btn" href="https://mfxgj.com/zh/">中文工具</a> <a class="home-btn" href="https://mfxgj.com/" hreflang="en">EN</a>
 <h1>诛仙物品查询</h1>
 <div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区和服务器，再选公示期或出售中，设好筛选，点“抓取”后系统只抓所选状态的角色属性，稍等几分钟显示 · <span id="fetched">请选择服务器和状态、设好筛选后点抓取</span></div>
 <div class="server-picker" id="server-picker">
@@ -187,7 +189,7 @@
 
 <script>
 /* 纯逻辑函数（可在 Node 里单测，见 tests/zhuxian-role-value.test.ts） */
-function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
 function fmt(n){return Number(n||0).toLocaleString('en-US');}
 var BAG_LABELS={qiankun_bag:'乾坤袋',role_bag:'包裹',role_storage:'仓库'};
 var BAG_ORDER=['qiankun_bag','role_bag','role_storage'];
@@ -792,5 +794,8 @@ document.addEventListener('DOMContentLoaded',function(){
 });
 }
 </script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});try{if(localStorage.getItem('calcmira-consent')==='granted')gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-M4LQ191N0D"></script>
+<script>gtag('js',new Date());gtag('config','G-M4LQ191N0D');</script>
 </body>
 </html>
