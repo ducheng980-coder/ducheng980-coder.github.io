@@ -438,6 +438,7 @@ document.addEventListener('DOMContentLoaded',function(){
     els['count'].textContent='共 '+rows.length+' 个角色（本状态共 '+DATA.results.length+' 个）· 默认按售价从高到低 · 第 '+curPage+' / '+pages+' 页';
     renderPagination(pages);
     refreshRemindButtons();
+    saveResultCache();
   }
   function renderPagination(pages){
     var el=els['pagination'];
@@ -546,6 +547,58 @@ document.addEventListener('DOMContentLoaded',function(){
   function loadSavedJob(){
     try{ var v=sessionStorage.getItem(JOB_KEY); return v?JSON.parse(v):null; }catch(e){ return null; }
   }
+  /* 返回保留结果：抓取完成的结果+筛选/页码/滚动位置存本机（2小时），点角色去详情再返回、
+     或误点返回首页再回来，直接恢复刚才结果，不重新抓取、不再等3分钟。点“抓取”才清旧结果重抓。 */
+  var RESULT_KEY='zhuxian-result-v1';
+  var RESULT_TTL_MS=2*60*60*1000;
+  var lastResultMeta=null; /* {serverId,status,fetchedText} */
+  function snapshotFilters(){
+    return {prof:els['f-prof'].value,pmin:els['f-pmin'].value,pmax:els['f-pmax'].value,
+      nlmin:els['f-nlmin'].value,sort:els['f-sort'].value,xueji:els['f-xueji'].checked,
+      tiandao:els['f-tiandao'].checked,wuchang:els['f-wuchang'].checked,xuanling:els['f-xuanling'].checked};
+  }
+  function applySnapshotFilters(f){
+    if(!f) return;
+    els['f-prof'].value=f.prof||'';els['f-pmin'].value=f.pmin||'';els['f-pmax'].value=f.pmax||'';
+    els['f-nlmin'].value=f.nlmin||'';els['f-sort'].value=f.sort||'price-desc';
+    els['f-xueji'].checked=!!f.xueji;els['f-tiandao'].checked=!!f.tiandao;
+    els['f-wuchang'].checked=!!f.wuchang;els['f-xuanling'].checked=!!f.xuanling;
+  }
+  function saveResultCache(){
+    if(!DATA||!lastResultMeta) return;
+    try{ localStorage.setItem(RESULT_KEY, JSON.stringify({
+      savedAt:Date.now(), serverId:lastResultMeta.serverId, status:lastResultMeta.status,
+      fetchedText:lastResultMeta.fetchedText, fetchedAtMs:fetchedAtMs,
+      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0
+    })); }catch(e){}
+  }
+  function clearResultCache(){ try{ localStorage.removeItem(RESULT_KEY); }catch(e){} }
+  function loadResultCache(){
+    try{
+      var v=localStorage.getItem(RESULT_KEY); if(!v) return null;
+      var c=JSON.parse(v);
+      if(!c||!c.data||!c.data.results||!c.data.results.length||Date.now()-c.savedAt>RESULT_TTL_MS){
+        clearResultCache(); return null;
+      }
+      return c;
+    }catch(e){ return null; }
+  }
+  function restoreResultCache(c){
+    var info=findServer(CATALOG, c.serverId);
+    if(!info) return false;
+    fillAreaOptions(info.area); fillServerOptions(info.area, c.serverId);
+    els['s-status'].value=(c.status==='show'?'show':'buy');
+    applySnapshotFilters(c.filters);
+    DATA=c.data; fetchedAtMs=c.fetchedAtMs||c.savedAt;
+    lastResultMeta={serverId:String(c.serverId),status:els['s-status'].value,fetchedText:c.fetchedText||''};
+    curPage=c.curPage||1;
+    els['err'].style.display='none'; els['querying'].style.display='none';
+    els['fetched'].textContent=(c.fetchedText||'')+' · 已恢复刚才抓取结果，无需重新抓取（要最新数据再点抓取）';
+    els['cards'].style.display=''; els['wrap'].style.display='';
+    fillCards(); render();
+    if(c.scrollY) setTimeout(function(){ window.scrollTo(0,c.scrollY); },0);
+    return true;
+  }
   function startFetch(resume){
     var sid=(resume&&resume.serverId)?String(resume.serverId):els['s-server'].value;
     var status=(resume&&resume.status)?resume.status:(els['s-status'].value||'buy');
@@ -597,9 +650,10 @@ document.addEventListener('DOMContentLoaded',function(){
         if(st.complete===false) missTxt+='（失败超过 3 个，本次结果不完整）';
       }
       els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'·'+statusLabel+'）'+missTxt;
+      lastResultMeta={serverId:String(sid),status:status,fetchedText:els['fetched'].textContent};
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
-      fillCards();render();
+      fillCards();render();saveResultCache();
     }
     function finishJob(st){
       els['querying-text'].textContent='抓取完成，正在整理结果…';
@@ -658,11 +712,20 @@ document.addEventListener('DOMContentLoaded',function(){
     }};
     createJob();
   }
-  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); startFetch(); });
+  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); clearResultCache(); lastResultMeta=null; startFetch(); });
   els['s-area'].addEventListener('change', function(){
     fillServerOptions(els['s-area'].value, null);
   });
   /* 关闭/离开页面：停止轮询，结果不显示；提醒也随页面关闭而消失 */
+  window.addEventListener('pagehide', saveResultCache);
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+    if(a) saveResultCache();
+  },true);
+  window.addEventListener('pageshow',function(e){
+    if(DATA){ render(); return; } /* bfcache 返回：结果还在内存，直接显示不重抓 */
+    if(e.persisted&&CATALOG){ var c=loadResultCache(); if(c) restoreResultCache(c); }
+  });
   window.addEventListener('pagehide', abortCurrent);
   window.addEventListener('beforeunload', abortCurrent);
   window.addEventListener('pagehide', clearAllReminders);
@@ -785,6 +848,9 @@ document.addEventListener('DOMContentLoaded',function(){
       var sInfo=findServer(CATALOG, saved.serverId);
       if(sInfo){ fillAreaOptions(sInfo.area); fillServerOptions(sInfo.area, saved.serverId); }
       startFetch(saved);
+    }else{
+      var cached=loadResultCache();
+      if(cached) restoreResultCache(cached);
     }
   }).catch(function(e){
     els['s-area'].innerHTML='<option value="">服务器目录加载失败</option>';
