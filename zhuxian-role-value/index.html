@@ -82,6 +82,9 @@
   .view-toggle button:first-of-type{border-radius:8px 0 0 8px}
   .view-toggle button:last-of-type{border-radius:0 8px 8px 0;border-left:none}
   .view-toggle button.cur{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
+  .history-picker{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+  .history-picker label{color:#555;white-space:nowrap;margin:0}
+  .history-picker select{font-size:14px;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fff;max-width:260px;min-width:0}
   .role-table{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
   @media(max-width:640px){body{padding:14px}.role-cards{grid-template-columns:1fr}}
 </style>
@@ -157,6 +160,10 @@
       <span class="vt-label">展示方式：</span>
       <button type="button" id="view-card" data-view="card">卡片式</button>
       <button type="button" id="view-table" data-view="table">表格</button>
+    </div>
+    <div class="history-picker">
+      <label for="history-select">历史记录：</label>
+      <select id="history-select"><option value="">暂无历史抓取</option></select>
     </div>
     <div class="f-actions">
       <button class="primary" id="f-apply">筛选</button>
@@ -393,7 +400,7 @@ document.addEventListener('DOMContentLoaded',function(){
   var DATA=null;
   var CATALOG=null;
   var els={};
-  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-status','s-fetch','querying','querying-count','querying-text','pagination','remind-banner','view-card','view-table'].forEach(function(id){els[id]=document.getElementById(id);});
+  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-status','s-fetch','querying','querying-count','querying-text','pagination','remind-banner','view-card','view-table','history-select'].forEach(function(id){els[id]=document.getElementById(id);});
   function numOrNull(v){if(v==null||v==='')return null;var n=Number(v);return isNaN(n)?null:n;}
   function readFilters(){
     return {prof:els['f-prof'].value||'',pmin:numOrNull(els['f-pmin'].value),pmax:numOrNull(els['f-pmax'].value),
@@ -552,6 +559,76 @@ document.addEventListener('DOMContentLoaded',function(){
   var RESULT_KEY='zhuxian-result-v1';
   var RESULT_TTL_MS=2*60*60*1000;
   var lastResultMeta=null; /* {serverId,status,fetchedText} */
+  /* 历史记录：最近 5 次抓取结果存本机（24小时），在展示方式右边下拉选择，点选直接恢复不重抓。 */
+  var HISTORY_KEY='zhuxian-history-v1';
+  var HISTORY_MAX=5;
+  var HISTORY_TTL_MS=24*60*60*1000;
+  var currentHistoryId=null;
+  function loadHistory(){
+    try{
+      var v=localStorage.getItem(HISTORY_KEY); if(!v) return [];
+      var list=JSON.parse(v);
+      if(!Array.isArray(list)) return [];
+      return list.filter(function(h){return h&&h.id&&h.data&&h.data.results&&h.data.results.length&&Date.now()-h.savedAt<=HISTORY_TTL_MS;}).slice(0,HISTORY_MAX);
+    }catch(e){ return []; }
+  }
+  function saveHistory(list){
+    var trimmed=list.slice(0,HISTORY_MAX);
+    while(trimmed.length){
+      try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed)); return trimmed; }
+      catch(e){ trimmed=trimmed.slice(0,trimmed.length-1); }
+    }
+    try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+    return [];
+  }
+  function historyLabel(h){
+    var d=new Date(h.savedAt);
+    function pad(n){return (n<10?'0':'')+n;}
+    var info=CATALOG?findServer(CATALOG,h.serverId):null;
+    var server=info?(info.area+'·'+info.name):('服务器'+h.serverId);
+    return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' '+server+'·'+(h.status==='show'?'公示期':'出售中')+'·'+h.data.results.length+'个';
+  }
+  function refreshHistoryOptions(){
+    var sel=els['history-select']; if(!sel) return;
+    var list=loadHistory();
+    sel.innerHTML='';
+    var o0=document.createElement('option'); o0.value='';
+    o0.textContent=list.length?'选择历史抓取':'暂无历史抓取';
+    sel.appendChild(o0);
+    list.forEach(function(h){
+      var o=document.createElement('option'); o.value=String(h.id); o.textContent=historyLabel(h); sel.appendChild(o);
+    });
+    sel.disabled=!list.length;
+    sel.value=currentHistoryId?String(currentHistoryId):'';
+    if(sel.value!==String(currentHistoryId||'')) sel.value='';
+  }
+  function recordHistory(){
+    if(!DATA||!lastResultMeta) return;
+    var now=Date.now();
+    var entry={id:String(now)+'-'+lastResultMeta.serverId+'-'+lastResultMeta.status,
+      savedAt:now, serverId:lastResultMeta.serverId, status:lastResultMeta.status,
+      fetchedText:lastResultMeta.fetchedText, fetchedAtMs:fetchedAtMs,
+      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0};
+    var list=loadHistory().filter(function(h){
+      return !(String(h.serverId)===String(entry.serverId)&&h.status===entry.status&&h.data&&entry.data&&h.data.fetched_at&&h.data.fetched_at===entry.data.fetched_at);
+    });
+    list.unshift(entry);
+    list=saveHistory(list);
+    currentHistoryId=list.length?list[0].id:null;
+    refreshHistoryOptions();
+  }
+  function updateCurrentHistory(){
+    if(!currentHistoryId||!DATA||!lastResultMeta) return;
+    var list=loadHistory();
+    var changed=false;
+    list.forEach(function(h){
+      if(String(h.id)===String(currentHistoryId)){
+        h.data=DATA; h.filters=snapshotFilters(); h.curPage=curPage; h.scrollY=window.scrollY||0;
+        h.fetchedText=lastResultMeta.fetchedText; h.fetchedAtMs=fetchedAtMs; changed=true;
+      }
+    });
+    if(changed) saveHistory(list);
+  }
   function snapshotFilters(){
     return {prof:els['f-prof'].value,pmin:els['f-pmin'].value,pmax:els['f-pmax'].value,
       nlmin:els['f-nlmin'].value,sort:els['f-sort'].value,xueji:els['f-xueji'].checked,
@@ -569,8 +646,9 @@ document.addEventListener('DOMContentLoaded',function(){
     try{ localStorage.setItem(RESULT_KEY, JSON.stringify({
       savedAt:Date.now(), serverId:lastResultMeta.serverId, status:lastResultMeta.status,
       fetchedText:lastResultMeta.fetchedText, fetchedAtMs:fetchedAtMs,
-      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0
+      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0, historyId:currentHistoryId
     })); }catch(e){}
+    updateCurrentHistory();
   }
   function clearResultCache(){ try{ localStorage.removeItem(RESULT_KEY); }catch(e){} }
   function loadResultCache(){
@@ -592,8 +670,10 @@ document.addEventListener('DOMContentLoaded',function(){
     DATA=c.data; fetchedAtMs=c.fetchedAtMs||c.savedAt;
     lastResultMeta={serverId:String(c.serverId),status:els['s-status'].value,fetchedText:c.fetchedText||''};
     curPage=c.curPage||1;
+    currentHistoryId=c.historyId||c.id||null;
     els['err'].style.display='none'; els['querying'].style.display='none';
     els['fetched'].textContent=(c.fetchedText||'')+' · 已恢复刚才抓取结果，无需重新抓取（要最新数据再点抓取）';
+    refreshHistoryOptions();
     els['cards'].style.display=''; els['wrap'].style.display='';
     fillCards(); render();
     if(c.scrollY) setTimeout(function(){ window.scrollTo(0,c.scrollY); },0);
@@ -653,7 +733,7 @@ document.addEventListener('DOMContentLoaded',function(){
       lastResultMeta={serverId:String(sid),status:status,fetchedText:els['fetched'].textContent};
       curPage=1;
       els['cards'].style.display='';els['wrap'].style.display='';
-      fillCards();render();saveResultCache();
+      fillCards();render();recordHistory();saveResultCache();
     }
     function finishJob(st){
       els['querying-text'].textContent='抓取完成，正在整理结果…';
@@ -712,7 +792,15 @@ document.addEventListener('DOMContentLoaded',function(){
     }};
     createJob();
   }
-  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); clearResultCache(); lastResultMeta=null; startFetch(); });
+  els['history-select'].addEventListener('change', function(){
+    var id=els['history-select'].value; if(!id) return;
+    var entry=null;
+    loadHistory().forEach(function(h){ if(String(h.id)===String(id)) entry=h; });
+    if(!entry){ refreshHistoryOptions(); return; }
+    abortCurrent(); clearSavedJob();
+    if(!restoreResultCache(entry)){ showError('这条历史记录已失效，请重新抓取。'); refreshHistoryOptions(); }
+  });
+  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); currentHistoryId=null; refreshHistoryOptions(); lastResultMeta=null; startFetch(); });
   els['s-area'].addEventListener('change', function(){
     fillServerOptions(els['s-area'].value, null);
   });
@@ -843,6 +931,7 @@ document.addEventListener('DOMContentLoaded',function(){
     var defArea=def?def.area:(areaNames(cat)[0]||'');
     fillAreaOptions(defArea);
     fillServerOptions(defArea, defId);
+    refreshHistoryOptions();
     var saved=loadSavedJob();
     if(saved&&saved.jobId&&saved.serverId){
       var sInfo=findServer(CATALOG, saved.serverId);
@@ -850,7 +939,19 @@ document.addEventListener('DOMContentLoaded',function(){
       startFetch(saved);
     }else{
       var cached=loadResultCache();
-      if(cached) restoreResultCache(cached);
+      if(cached){
+        if(!cached.historyId){
+          var hist=loadHistory();
+          var exists=hist.some(function(h){return h.savedAt===cached.savedAt&&String(h.serverId)===String(cached.serverId)&&h.status===cached.status;});
+          if(!exists){
+            var migrated={id:String(cached.savedAt)+'-'+cached.serverId+'-'+cached.status,savedAt:cached.savedAt,
+              serverId:cached.serverId,status:cached.status,fetchedText:cached.fetchedText,fetchedAtMs:cached.fetchedAtMs,
+              data:cached.data,filters:cached.filters,curPage:cached.curPage,scrollY:cached.scrollY};
+            hist.unshift(migrated); saveHistory(hist); cached.historyId=migrated.id;
+          }
+        }
+        restoreResultCache(cached);
+      }
     }
   }).catch(function(e){
     els['s-area'].innerHTML='<option value="">服务器目录加载失败</option>';
