@@ -441,6 +441,11 @@
 <priority>0.9</priority>
 </url>
 <url>
+<loc>https://mfxgj.com/attendance-checker/</loc>
+<changefreq>monthly</changefreq>
+<priority>0.9</priority>
+</url>
+<url>
 <loc>https://mfxgj.com/keyboard-shortcuts/</loc>
 <changefreq>weekly</changefreq>
 <priority>0.9</priority>
@@ -852,6 +857,11 @@
 </url>
 <url>
 <loc>https://mfxgj.com/zh/document-converter/</loc>
+<changefreq>monthly</changefreq>
+<priority>0.9</priority>
+</url>
+<url>
+<loc>https://mfxgj.com/zh/attendance-checker/</loc>
 <changefreq>monthly</changefreq>
 <priority>0.9</priority>
 </url>
