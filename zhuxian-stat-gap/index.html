@@ -1,50 +1,35 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"/>
+<!doctype html><html lang="en"><head><meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
-<meta name="color-scheme" content="light dark"/><link rel="icon" href="data:,"/>
-<title>诛仙属性差多少</title>
+<meta name="color-scheme" content="light dark"/><title>诛仙属性差多少</title>
 <style>
 :root{--bg:#eceff2;--panel:#fff;--panel2:#f5f7f9;--ink:#1b2027;--muted:#66707c;--line:#d8dee5;--guai:#cf3f36;--baoji:#d98300;--baoshang:#7156c9;--ok:#1e8a52;--warn:#c26a00}
 @media(prefers-color-scheme:dark){:root{--bg:#12151a;--panel:#1b1f26;--panel2:#22272f;--ink:#e9edf2;--muted:#98a2ae;--line:#30363f;--guai:#e85d54;--baoji:#eda63a;--baoshang:#a18ae0;--ok:#3cb97c;--warn:#eda63a}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-button,input{font:inherit;color:inherit}.wrap{max-width:880px;margin:0 auto;padding:18px 14px 40px}
-h1{font-size:1.45rem;margin:2px 0 4px}.sub{color:var(--muted);font-size:.92rem;line-height:1.6;margin:0 0 14px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif}
+button,input{font:inherit;color:inherit}.wrap{max-width:880px;margin:0 auto;padding:18px 14px 110px}
+h1{font-size:1.45rem;margin:2px 0 4px}.sub{color:var(--muted);line-height:1.65;margin:0 0 14px}
 .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:14px}
-.inputs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.field label{display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:6px}.dot{width:9px;height:9px;border-radius:50%;background:var(--c)}
-.field .lim{color:var(--muted);font-size:.78rem;font-weight:400}
-.field input{width:100%;min-height:3rem;padding:10px;border:2px solid var(--c);border-radius:10px;background:var(--panel2);font-size:1.15rem;font-variant-numeric:tabular-nums}
-#statBtn{width:100%;min-height:3.2rem;margin-top:12px;border:0;border-radius:12px;background:#2563eb;color:#fff;font-size:1.1rem;font-weight:800;cursor:pointer}
-.sumgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.sum{border:1px solid var(--line);border-top:4px solid var(--c);border-radius:12px;padding:12px;background:var(--panel2)}
-.sum .n{font-weight:800}.sum .gap{font-size:1.45rem;font-weight:800;color:var(--c);margin:6px 0 2px}.sum .d{color:var(--muted);font-size:.85rem;line-height:1.55}
-.bar{height:7px;background:var(--panel);border:1px solid var(--line);border-radius:4px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%;background:var(--c)}
-.status{font-weight:800}.status.bad{color:var(--warn)}.status.good{color:var(--ok)}
-h2{font-size:1.08rem;margin:0 0 6px}h2 .c{color:var(--c)}.count{color:var(--muted);font-size:.88rem;line-height:1.6;margin:0 0 8px}
-ul{list-style:none;margin:0;padding:0}li{border-top:1px solid var(--line)}li label{display:flex;align-items:center;gap:11px;padding:11px 4px;min-height:48px;cursor:pointer}
-li input{width:21px;height:21px;accent-color:var(--c);flex:none}.iname{flex:1;line-height:1.4}.ival{font-weight:700;color:var(--c);font-variant-numeric:tabular-nums}
-li.done .iname{color:var(--muted);text-decoration:line-through}li.done .ival{color:var(--muted)}
-.copy{border:0;background:var(--c);color:#fff;font-weight:700;border-radius:10px;padding:0 16px;min-height:2.5rem;margin-top:12px;cursor:pointer}
-.notes{color:var(--muted);font-size:.82rem;line-height:1.7}.tab{border:2px solid var(--line);background:var(--panel2);border-radius:12px;min-height:3rem;font-weight:800;cursor:pointer}.tab[aria-selected="true"]{border-color:var(--c);color:var(--c);background:var(--panel)}
-@media(max-width:640px){.inputs,.sumgrid{grid-template-columns:1fr}.field input{font-size:1.2rem}}
-</style></head><body>
-<div style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui"><a href="/zh/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a></div>
-<main class="wrap">
+.tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tab{border:2px solid var(--line);background:var(--panel2);border-radius:12px;min-height:3.2rem;font-weight:800;cursor:pointer}
+.tab[aria-selected="true"]{border-color:var(--c);color:var(--c);background:var(--panel)}
+h2{margin:0 0 6px}.count{color:var(--muted);line-height:1.6}
+ul{list-style:none;margin:0;padding:0}li{display:flex;align-items:center;gap:10px;border-top:1px solid var(--line);padding:10px 2px;min-height:58px}
+li input[type=checkbox]{width:24px;height:24px;accent-color:var(--c);flex:none}
+.iname{flex:1;line-height:1.4}.max{color:var(--muted);font-size:.85rem;white-space:nowrap}
+li input[type=number]{width:92px;min-height:2.8rem;padding:8px;border:2px solid var(--line);border-radius:10px;background:var(--panel2);font-size:1.05rem;text-align:right}
+li.on input[type=number]{border-color:var(--c)}li.full .iname{color:var(--ok);font-weight:700}li.part .iname{color:var(--warn);font-weight:700}
+#statBtn{position:fixed;left:14px;right:14px;bottom:calc(14px + env(safe-area-inset-bottom));max-width:852px;margin:auto;min-height:3.4rem;border:0;border-radius:14px;background:#2563eb;color:#fff;font-size:1.15rem;font-weight:800;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.25)}
+.gap{font-size:1.6rem;font-weight:800;color:var(--c)}.good{color:var(--ok);font-weight:800}.bad{color:var(--warn);font-weight:800}
+.res li{justify-content:space-between}.notes{color:var(--muted);font-size:.85rem;line-height:1.7}
+</style></head><body><main class="wrap">
 <h1>诛仙属性差多少</h1>
-<p class="sub">把你面板上现有的三种属性填进去，点「统计」，下面就显示每种还差多少、哪个没做满。填完再在下面勾你已经有的，没勾的就是还没做的。</p>
-<section class="panel" aria-label="填写已有属性">
-<div class="inputs" id="inputs"></div>
-<button id="statBtn" type="button">统计</button>
-</section>
-<section class="panel" id="summary" hidden aria-live="polite">
-<h2>统计结果</h2><div class="sumgrid" id="sumgrid"></div>
-<p class="count" id="sumNote" style="margin-top:10px"></p>
-</section>
-<div class="panel" style="padding:10px"><div class="inputs" id="tabs" role="tablist" aria-label="选择属性栏"></div></div><div id="sections"></div>
-<div class="notes"><p>数据按极限表录入：对怪增伤极限 61.7、暴击极限 438.39、爆伤极限 2527.8。只填合计只能算总差距；具体哪项没做，要在下面勾掉你已有的，没勾的即还没做。</p></div>
-</main>
+<p class="sub">先选一栏（对怪增伤 / 暴击 / 爆伤），只显示这一栏。你有的就勾上，勾上会自动填满格数值，你实际有多少就改成多少；没勾的就是没有。勾完点最下面「统计」，就显示哪些没做满、哪些做满了。</p>
+<div class="panel" style="padding:10px"><div class="tabs" id="tabs"></div></div>
+<div id="section"></div>
+<section class="panel" id="result" hidden aria-live="polite"></section>
+<p class="notes">极限：对怪增伤 61.7、暴击 438.39、爆伤 2527.8。输入不能超过该项满格数值，超了自动按满格算。</p>
+</main><button id="statBtn" type="button">统计</button>
 <script>
-var DATA = [
+var DATA=[
   { key:"guai", name:"对怪增伤", short:"怪增", limit:61.7, color:"var(--guai)", items:[
     ["彰武武器神机第三条红",8],["武器天缘10天命10",6],["积分项链",1],
     ["元婴冥光蚀骨·曜空",3],["覆天印·弑绝千军",6],["重华选怪增暴伤",16],
@@ -83,48 +68,36 @@ var DATA = [
     ["仙佛阵营（魔0）",15]
   ]}
 ];
-DATA.forEach(function(a){a.items=a.items.map(function(it){return{name:it[0],value:it[1],done:false}}).sort(function(x,y){return y.value-x.value});a.panelValue="";});
-var statted=false,active=1;
-function fmt(n){var r=Math.round(n*100)/100;return r%1===0?String(r):String(r).replace(/0+$/,"").replace(/\.$/,"")}
+DATA.forEach(function(a){a.items=a.items.map(function(it){return{name:it[0],max:it[1],on:false,val:""}}).sort(function(x,y){return y.max-x.max})});
+var active=1;
+function fmt(n){var r=Math.round(n*100)/100;return String(r)}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
-function sumDone(a){return a.items.reduce(function(s,it){return s+(it.done?it.value:0)},0)}
-function panel(a){var v=Number(a.panelValue);return a.panelValue.trim()===""||isNaN(v)?0:v}
-document.getElementById("inputs").innerHTML=DATA.map(function(a,i){
- return '<div class="field" style="--c:'+a.color+'"><label for="in'+i+'"><span class="dot"></span>'+a.name+'已有 <span class="lim">极限 '+fmt(a.limit)+'</span></label>'
- +'<input id="in'+i+'" type="number" inputmode="decimal" step="any" min="0" placeholder="填你现有的'+a.short+'"/>'
- +'<div class="lim" style="margin-top:5px">没有就填 0</div></div>'}).join("");
-DATA.forEach(function(a,i){document.getElementById("in"+i).addEventListener("input",function(e){a.panelValue=e.target.value;if(statted)renderSummary();renderSections()})});
-function renderSummary(){
- document.getElementById("summary").hidden=false;
- document.getElementById("sumgrid").innerHTML=DATA.map(function(a){
-  var pv=panel(a),gap=a.limit-pv,pct=Math.max(0,Math.min(100,pv/a.limit*100));
-  var todo=a.items.filter(function(it){return!it.done});
-  var todoSum=todo.reduce(function(s,it){return s+it.value},0);
-  var st=gap>0.005?'<span class="status bad">没做满</span>':gap<-0.005?'<span class="status bad">超过极限，检查填写</span>':'<span class="status good">已做满</span>';
-  return '<div class="sum" style="--c:'+a.color+'"><div class="n">'+a.name+' '+st+'</div>'
-  +'<div class="gap">还差 '+fmt(Math.max(0,gap))+'</div>'
-  +'<div class="d">已有 '+fmt(pv)+' / 极限 '+fmt(a.limit)+'，完成 '+fmt(pct)+'%<br>下面没勾 '+todo.length+' 项，合计 '+fmt(todoSum)+'</div>'
-  +'<div class="bar"><i style="width:'+pct+'%"></i></div></div>'}).join("");
- document.getElementById("sumNote").textContent="具体哪项没做看下面选中的那一栏：勾掉你已经有的，剩下的就是还没做的，按数值大到小排。点上面对怪增伤/暴击/爆伤切换，只显示那一栏。勾选合计和你填的数对不上时，说明还有已有的没勾或勾错了。";
+function val(it){if(!it.on)return 0;var v=Number(it.val);if(isNaN(v)||v<0)v=0;return Math.min(v,it.max)}
+function render(){
+ document.getElementById("tabs").innerHTML=DATA.map(function(a,i){return '<button type="button" class="tab" aria-selected="'+(i===active)+'" data-tab="'+i+'" style="--c:'+a.color+'">'+a.name+'</button>'}).join("");
+ document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){active=+b.dataset.tab;document.getElementById("result").hidden=true;render()}});
+ var a=DATA[active];
+ document.getElementById("section").innerHTML='<section class="panel" style="--c:'+a.color+'"><h2>'+a.name+' · 极限 '+fmt(a.limit)+'</h2>'
+ +'<p class="count">共 '+a.items.length+' 项。有的勾上，再填你实际有多少（右边是满格）。</p><ul>'
+ +a.items.map(function(it,i){var v=val(it),cls=!it.on?"":(v>=it.max-0.005?"on full":"on part");
+   return '<li class="'+cls+'"><input type="checkbox" data-c="'+i+'"'+(it.on?" checked":"")+' aria-label="我有'+esc(it.name)+'"/>'
+   +'<span class="iname">'+esc(it.name)+'</span><span class="max">满格 +'+fmt(it.max)+'</span>'
+   +'<input type="number" inputmode="decimal" step="any" min="0" max="'+it.max+'" data-v="'+i+'" value="'+it.val+'" placeholder="0" '+(it.on?"":"disabled")+' aria-label="'+esc(it.name)+'已有多少"/></li>'}).join("")
+ +'</ul></section>';
+ document.querySelectorAll("[data-c]").forEach(function(b){b.onchange=function(){var it=a.items[+b.dataset.c];it.on=b.checked;it.val=b.checked?fmt(it.max):"";render()}});
+ document.querySelectorAll("[data-v]").forEach(function(inp){inp.oninput=function(){a.items[+inp.dataset.v].val=inp.value}});
+ document.querySelectorAll("[data-v]").forEach(function(inp){inp.onchange=function(){var it=a.items[+inp.dataset.v];it.val=fmt(val(it));render()}});
 }
-function renderSections(){
- document.getElementById("tabs").innerHTML=DATA.map(function(a,i){return '<button type="button" class="tab" role="tab" aria-selected="'+(i===active)+'" data-tab="'+i+'" style="--c:'+a.color+'">'+a.name+'</button>'}).join("");
- Array.prototype.forEach.call(document.querySelectorAll('[data-tab]'),function(b){b.addEventListener("click",function(){active=+b.dataset.tab;renderSections()})});
- document.getElementById("sections").innerHTML=[DATA[active]].map(function(a){var ai=active;
-  var have=sumDone(a),todo=a.items.filter(function(it){return!it.done});
-  var pv=panel(a),diff=Math.round((pv-have)*100)/100;
-  var note=!statted?"":diff===0?"勾选和填写对上了。":diff>0?"你填的比勾选多 "+fmt(diff)+"，还有已有的没勾。":"勾选比你填的多 "+fmt(-diff)+"，可能勾错了。";
-  return '<section class="panel" style="--c:'+a.color+'"><h2><span class="c">'+a.name+'</span> · 极限 '+fmt(a.limit)+'</h2>'
-  +'<p class="count">已勾 '+fmt(have)+'（'+(a.items.length-todo.length)+' 项）· 还没做 '+todo.length+' 项，合计 '+fmt(todo.reduce(function(s,it){return s+it.value},0))+(note?" · "+note:"")+'</p>'
-  +'<ul>'+a.items.map(function(it,idx){return '<li class="'+(it.done?"done":"")+'"><label><input type="checkbox" data-a="'+ai+'" data-i="'+idx+'"'+(it.done?" checked":"")+'/><span class="iname">'+esc(it.name)+(it.done?"":"（还没做）")+'</span><span class="ival">+'+fmt(it.value)+'</span></label></li>'}).join("")+'</ul>'
-  +'<button type="button" class="copy" data-copy="'+ai+'">复制'+a.name+'还没做的清单</button></section>'}).join("");
- Array.prototype.forEach.call(document.querySelectorAll('input[type=checkbox]'),function(b){b.addEventListener("change",function(){DATA[+b.dataset.a].items[+b.dataset.i].done=b.checked;renderSections();if(statted)renderSummary()})});
- Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'),function(btn){btn.addEventListener("click",function(){
-  var a=DATA[+btn.dataset.copy],todo=a.items.filter(function(it){return!it.done});
-  var text=a.name+"：已有 "+fmt(panel(a))+" / 极限 "+fmt(a.limit)+"，还差 "+fmt(Math.max(0,a.limit-panel(a)))+"，还没做 "+todo.length+" 项：\n"+todo.map(function(it,i){return(i+1)+". "+it.name+" +"+fmt(it.value)}).join("\n");
-  if(navigator.clipboard)navigator.clipboard.writeText(text).then(function(){btn.textContent="已复制，去粘贴就行"});
- })});
-}
-document.getElementById("statBtn").addEventListener("click",function(){statted=true;renderSummary();renderSections();document.getElementById("summary").scrollIntoView({behavior:"smooth",block:"start"})});
-renderSections();
+document.getElementById("statBtn").onclick=function(){
+ var a=DATA[active],have=a.items.reduce(function(s,it){return s+val(it)},0),gap=Math.max(0,a.limit-have);
+ var full=a.items.filter(function(it){return val(it)>=it.max-0.005});
+ var notFull=a.items.filter(function(it){return val(it)<it.max-0.005});
+ var r=document.getElementById("result");r.hidden=false;r.style.setProperty("--c",a.color);
+ r.innerHTML='<h2>'+a.name+'统计结果</h2><div class="gap">还差 '+fmt(gap)+'</div>'
+ +'<p class="count">已有 '+fmt(have)+' / 极限 '+fmt(a.limit)+'，完成 '+fmt(have/a.limit*100)+'% · '+(gap<=0.005?'<span class="good">已做满</span>':'<span class="bad">没做满</span>')+'</p>'
+ +'<h3 class="bad">没做满 '+notFull.length+' 项</h3><ul class="res">'+(notFull.length?notFull.map(function(it){return '<li><span>'+esc(it.name)+'</span><span>已有 '+fmt(val(it))+' / 满格 '+fmt(it.max)+'，差 '+fmt(it.max-val(it))+'</span></li>'}).join(""):'<li>没有，全部做满了</li>')+'</ul>'
+ +'<h3 class="good">已做满 '+full.length+' 项</h3><ul class="res">'+(full.length?full.map(function(it){return '<li><span>'+esc(it.name)+'</span><span>+'+fmt(it.max)+'</span></li>'}).join(""):'<li>还没有做满的项</li>')+'</ul>';
+ r.scrollIntoView({behavior:"smooth"});
+};
+render();
 </script></body></html>
