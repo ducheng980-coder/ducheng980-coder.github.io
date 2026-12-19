@@ -26,19 +26,19 @@ li.on input[type=number]{border-color:var(--c)}li.full .iname{color:var(--ok);fo
 <div class="panel" style="padding:10px"><div class="tabs" id="tabs"></div></div>
 <div id="section"></div>
 <section class="panel" id="result" hidden aria-live="polite"></section>
-<p class="notes">极限：对怪增伤 61.7、暴击 438.39、爆伤 2527.8。输入不能超过该项满格数值，超了自动按满格算。</p>
+<p class="notes">初始属性默认勾上：对怪增伤 0、暴击 2、爆伤 150。天书、被动原表没给满格，自己有多少填多少，计入已有合计。极限：对怪增伤 61.7、暴击 438.39、爆伤 2527.8。输入不能超过该项满格数值，超了自动按满格算。</p>
 </main><button id="statBtn" type="button">统计</button>
 <script>
 var DATA=[
   { key:"guai", name:"对怪增伤", short:"怪增", limit:61.7, color:"var(--guai)", items:[
-    ["彰武武器神机第三条红",8],["武器天缘10天命10",6],["积分项链",1],
+    ["初始属性",0],["天书属性",null],["被动属性",null],["彰武武器神机第三条红",8],["武器天缘10天命10",6],["积分项链",1],
     ["元婴冥光蚀骨·曜空",3],["覆天印·弑绝千军",6],["重华选怪增暴伤",16],
     ["30星宠物御宝",3],["打本阵灵",4.8],["阵灵集",0.5],["V8勋章",1.2],
     ["打本周天",5],["帮派4套时装",1.2],["韵翎装",1],["2025圣诞装衣服",0.5],
     ["贺岁吉服2024",1],["仙府供奉",1],["不知然3点（少衣服0.5怪增，净算）",2.5]
   ]},
   { key:"baoji", name:"暴击", short:"暴击", limit:438.39, color:"var(--baoji)", items:[
-    ["基础属性",2],["造化通用",10],["元神神通",5],["混虚彰武武器",36],
+    ["初始属性",2],["天书属性",null],["被动属性",null],["造化通用",10],["元神神通",5],["混虚彰武武器",36],
     ["武器神机第二条红",6],["武器天缘10天命0",7],["混虚彰武帽子",13],
     ["混虚彰武腰带",7],["腰带神机第一条红",3],["鞋子血祭百",24],
     ["首饰镶嵌宝石3暴击",10.8],["元婴25级",14.7],["元婴冥光蚀骨·曜空",3],
@@ -52,7 +52,7 @@ var DATA=[
     ["各职业被动（按10算）",10],["仙阵营（魔2佛0）",4]
   ]},
   { key:"baoshang", name:"爆伤", short:"爆伤", limit:2527.8, color:"var(--baoshang)", items:[
-    ["基础属性",150],["造化通用",60],["元神神通",50],["混虚彰武武器",41],
+    ["初始属性",150],["天书属性",null],["被动属性",null],["造化通用",60],["元神神通",50],["混虚彰武武器",41],
     ["混虚彰武衣服",120],["衣服镶嵌崩云连",18],["帽子血祭百",125],
     ["彰武袖甲",10],["袖甲神机第一条红",9],["鞋子天缘10",18],["积分项链",68],
     ["首饰镶嵌宝石6暴伤",60],["元婴25级",94.5],["天戮戒指两个",18],
@@ -68,34 +68,36 @@ var DATA=[
     ["仙佛阵营（魔0）",15]
   ]}
 ];
-DATA.forEach(function(a){a.items=a.items.map(function(it){return{name:it[0],max:it[1],on:false,val:""}}).sort(function(x,y){return y.max-x.max})});
+var PIN={"初始属性":0,"天书属性":1,"被动属性":2};DATA.forEach(function(a){a.items=a.items.map(function(it){var init=it[0]==="初始属性";return{name:it[0],max:it[1],free:it[1]===null,on:init,val:init?String(it[1]):""}}).sort(function(x,y){var px=PIN[x.name],py=PIN[y.name];if(px!==undefined||py!==undefined)return (px===undefined?9:px)-(py===undefined?9:py);return y.max-x.max})});
 var active=1;
 function fmt(n){var r=Math.round(n*100)/100;return String(r)}
 function esc(s){return s.replace(/&/g,"&amp;").replace(/</g,"&lt;")}
-function val(it){if(!it.on)return 0;var v=Number(it.val);if(isNaN(v)||v<0)v=0;return Math.min(v,it.max)}
+function val(it){if(!it.on)return 0;var v=Number(it.val);if(isNaN(v)||v<0)v=0;return it.free?v:Math.min(v,it.max)}
 function render(){
  document.getElementById("tabs").innerHTML=DATA.map(function(a,i){return '<button type="button" class="tab" aria-selected="'+(i===active)+'" data-tab="'+i+'" style="--c:'+a.color+'">'+a.name+'</button>'}).join("");
  document.querySelectorAll("[data-tab]").forEach(function(b){b.onclick=function(){active=+b.dataset.tab;document.getElementById("result").hidden=true;render()}});
  var a=DATA[active];
  document.getElementById("section").innerHTML='<section class="panel" style="--c:'+a.color+'"><h2>'+a.name+' · 极限 '+fmt(a.limit)+'</h2>'
  +'<p class="count">共 '+a.items.length+' 项。有的勾上，再填你实际有多少（右边是满格）。</p><ul>'
- +a.items.map(function(it,i){var v=val(it),cls=!it.on?"":(v>=it.max-0.005?"on full":"on part");
+ +a.items.map(function(it,i){var v=val(it),cls=!it.on?"":((it.free?v>0:v>=it.max-0.005)?"on full":"on part");
    return '<li class="'+cls+'"><input type="checkbox" data-c="'+i+'"'+(it.on?" checked":"")+' aria-label="我有'+esc(it.name)+'"/>'
-   +'<span class="iname">'+esc(it.name)+'</span><span class="max">满格 +'+fmt(it.max)+'</span>'
-   +'<input type="number" inputmode="decimal" step="any" min="0" max="'+it.max+'" data-v="'+i+'" value="'+it.val+'" placeholder="0" '+(it.on?"":"disabled")+' aria-label="'+esc(it.name)+'已有多少"/></li>'}).join("")
+   +'<span class="iname">'+esc(it.name)+'</span><span class="max">'+(it.free?"自填":"满格 +"+fmt(it.max))+'</span>'
+   +'<input type="number" inputmode="decimal" step="any" min="0"'+(it.free?"":' max="'+it.max+'"')+' data-v="'+i+'" value="'+it.val+'" placeholder="0" '+(it.on?"":"disabled")+' aria-label="'+esc(it.name)+'已有多少"/></li>'}).join("")
  +'</ul></section>';
- document.querySelectorAll("[data-c]").forEach(function(b){b.onchange=function(){var it=a.items[+b.dataset.c];it.on=b.checked;it.val=b.checked?fmt(it.max):"";render()}});
+ document.querySelectorAll("[data-c]").forEach(function(b){b.onchange=function(){var it=a.items[+b.dataset.c];it.on=b.checked;it.val=b.checked?(it.free?"":fmt(it.max)):"";render()}});
  document.querySelectorAll("[data-v]").forEach(function(inp){inp.oninput=function(){a.items[+inp.dataset.v].val=inp.value}});
  document.querySelectorAll("[data-v]").forEach(function(inp){inp.onchange=function(){var it=a.items[+inp.dataset.v];it.val=fmt(val(it));render()}});
 }
 document.getElementById("statBtn").onclick=function(){
  var a=DATA[active],have=a.items.reduce(function(s,it){return s+val(it)},0),gap=Math.max(0,a.limit-have);
- var full=a.items.filter(function(it){return val(it)>=it.max-0.005});
- var notFull=a.items.filter(function(it){return val(it)<it.max-0.005});
+ var full=a.items.filter(function(it){return !it.free&&val(it)>=it.max-0.005});
+ var notFull=a.items.filter(function(it){return !it.free&&val(it)<it.max-0.005});
+ var freeOn=a.items.filter(function(it){return it.free&&it.on});
  var r=document.getElementById("result");r.hidden=false;r.style.setProperty("--c",a.color);
  r.innerHTML='<h2>'+a.name+'统计结果</h2><div class="gap">还差 '+fmt(gap)+'</div>'
  +'<p class="count">已有 '+fmt(have)+' / 极限 '+fmt(a.limit)+'，完成 '+fmt(have/a.limit*100)+'% · '+(gap<=0.005?'<span class="good">已做满</span>':'<span class="bad">没做满</span>')+'</p>'
  +'<h3 class="bad">没做满 '+notFull.length+' 项</h3><ul class="res">'+(notFull.length?notFull.map(function(it){return '<li><span>'+esc(it.name)+'</span><span>已有 '+fmt(val(it))+' / 满格 '+fmt(it.max)+'，差 '+fmt(it.max-val(it))+'</span></li>'}).join(""):'<li>没有，全部做满了</li>')+'</ul>'
+ +(freeOn.length?'<h3>天书 / 被动自填</h3><ul class="res">'+freeOn.map(function(it){return '<li><span>'+esc(it.name)+'</span><span>+'+fmt(val(it))+'</span></li>'}).join("")+'</ul>':"")
  +'<h3 class="good">已做满 '+full.length+' 项</h3><ul class="res">'+(full.length?full.map(function(it){return '<li><span>'+esc(it.name)+'</span><span>+'+fmt(it.max)+'</span></li>'}).join(""):'<li>还没有做满的项</li>')+'</ul>';
  r.scrollIntoView({behavior:"smooth"});
 };
