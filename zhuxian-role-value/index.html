@@ -222,6 +222,11 @@ function fmtItem(it){
   if(bags) return fmt(it.total)+'<span class="sub2">'+bags+'</span>';
   return fmt(it.total)+'<span class="sub2">可交易 '+fmt(it.tradable)+' / 不可交易 '+fmt(it.bound)+'</span>';
 }
+function fmtFutian(r){
+  var names=(r&&r.futian_names)||[];
+  if(names.length) return names.map(function(x){return esc(x.name)+'×'+fmt(x.count);}).join('；');
+  return r&&r.futian?'覆天印×'+fmt(r.futian):'0';
+}
 function fmtGold(it){
   if(!it||!it.total) return '0';
   var bags=fmtItemBags(it);
@@ -277,7 +282,7 @@ function rowHtml(r){
     +'<td class="num">'+fmtItem(r.items.yuedefu)+'</td>'
     +'<td class="num">'+fmtGold(r.items.jinbi)+'</td>'
     +'<td>'+xue+'</td>'
-    +'<td class="num">'+fmt(r.futian)+'</td>'
+    +'<td>'+fmtFutian(r)+'</td>'
     +'<td class="num">'+fmtItem(r.items.jubaopen)+'</td>'
     +'<td class="num">'+fmtItem(r.items.feitian)+'</td>'
     +'<td class="num">'+fmtItem(r.items.tianlong)+'</td>'
@@ -316,7 +321,7 @@ function cardHtml(r){
     +'<span>金币：'+fmtGold(r.items.jinbi)+'</span><span>宠物（12星以上）：'+pets+'</span>'
     +'</div>'
     +'<details><summary>展开全部属性</summary><div class="grid">'
-    +'<span>血祭满四件血十：'+(r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）')+'</span><span>覆天印：'+fmt(r.futian)+'</span>'
+    +'<span>血祭满四件血十：'+(r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）')+'</span><span>'+(r.futian?fmtFutian(r):'覆天印：0')+'</span>'
     +'<span>聚宝盆：'+fmtItem(r.items.jubaopen)+'</span><span>飞天神符：'+fmtItem(r.items.feitian)+'</span>'
     +'<span>天龙魔血：'+fmtItem(r.items.tianlong)+'</span><span>时装：'+fash.length+'套</span>'
     +'<span>金精铁玉：'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</span>'
@@ -392,7 +397,7 @@ function roleEndMs(role, fetchedAtMs){
   return fetchedAtMs+mins*60000;
 }
 /* 供 Node 单测导出（浏览器里 module 未定义，不执行） */
-if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,cardHtml:cardHtml,tableHtml:tableHtml,normalizeViewMode:normalizeViewMode,VIEW_MODE_KEY:VIEW_MODE_KEY,TABLE_HEADERS:TABLE_HEADERS,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
+if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtFutian:fmtFutian,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,cardHtml:cardHtml,tableHtml:tableHtml,normalizeViewMode:normalizeViewMode,VIEW_MODE_KEY:VIEW_MODE_KEY,TABLE_HEADERS:TABLE_HEADERS,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
 
 /* 页面启动（仅浏览器） */
 if(typeof document!=='undefined'){
