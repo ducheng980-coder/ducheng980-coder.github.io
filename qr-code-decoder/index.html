@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>二维码解析小帮手 · QR Decoder</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 4px}.sub{color:#5b6675;font-size:14px;line-height:1.6}
+.card{background:#fff;border:1px solid #e3e7ee;border-radius:14px;padding:18px;margin-top:16px}
+button{cursor:pointer;border:1px solid #c9d1dd;background:#fff;border-radius:10px;padding:10px 14px;font-size:15px}.lang{float:right}
+input[type=file]{width:100%;padding:14px;border:1.5px dashed #aeb9c9;border-radius:10px;background:#fbfcfe}
+img{max-width:100%;border-radius:10px;margin-top:12px;display:none}
+.warn{background:#fff7e6;border:1px solid #f0d9a0;border-radius:10px;padding:12px;font-size:14px;line-height:1.6;display:none;margin-top:12px}
+.result{margin-top:14px;font-size:15px;line-height:1.7;word-break:break-all;white-space:pre-wrap}
+.tag{display:inline-block;background:#eef4ff;color:#2563eb;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
+</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/zh/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a></div><main>
+<button class="lang" id="langBtn">EN</button>
+<h1 data-zh="二维码解析小帮手" data-en="QR Code Decoder">二维码解析小帮手</h1>
+<p class="sub" data-zh="选一张带二维码的图片，在本机直接读出内容，图片不会上传到任何地方。" data-en="Pick an image containing a QR code and read it right on this device. The image is never uploaded.">选一张带二维码的图片，在本机直接读出内容，图片不会上传到任何地方。</p>
+<div class="card">
+<input type="file" id="file" accept="image/*">
+<img id="preview" alt="">
+<div class="warn" id="warn"></div>
+<div class="result" id="result"></div>
+<button id="copyBtn" style="display:none" data-zh="复制原文" data-en="Copy raw content">复制原文</button>
+</div></main>
+<script src="logic.js"></script>
+<script>
+var lang='zh', rawText='';
+var $=function(id){return document.getElementById(id)};
+var T={
+ zh:{unsupported:'当前浏览器不支持内置条码识别（BarcodeDetector），这个工具没法在这里解码。请换用较新版本的 Chrome 或 Edge 打开本页再试。',
+     none:'这张图里没识别到二维码。换一张更清晰、正对拍摄的图片试试。',
+     copied:'已复制',copy:'复制原文',
+     types:{url:'网址',wifi:'WiFi',vcard:'名片',phone:'电话',text:'纯文本'},
+     labels:{url:'网址',ssid:'网络名（SSID）',security:'加密方式',password:'密码',hidden:'隐藏网络',name:'姓名',phone:'电话',email:'邮箱',org:'单位',title:'职位',text:'内容',raw:'原文'}},
+ en:{unsupported:'This browser does not support built-in barcode detection (BarcodeDetector), so decoding is not possible here. Please open this page in a recent Chrome or Edge.',
+     none:'No QR code was found in this image. Try a clearer, straight-on photo.',
+     copied:'Copied',copy:'Copy raw content',
+     types:{url:'URL',wifi:'WiFi',vcard:'Contact card',phone:'Phone',text:'Plain text'},
+     labels:{url:'URL',ssid:'Network (SSID)',security:'Security',password:'Password',hidden:'Hidden network',name:'Name',phone:'Phone',email:'Email',org:'Organization',title:'Title',text:'Content',raw:'Raw'}}
+};
+function showUnsupported(){var w=$('warn');w.style.display='block';w.textContent=T[lang].unsupported}
+if(!('BarcodeDetector' in window)) showUnsupported();
+function render(parsed){
+  var box=$('result');box.innerHTML='';
+  var tag=document.createElement('span');tag.className='tag';tag.textContent=T[lang].types[parsed.type]||parsed.type;box.appendChild(tag);
+  var lines=[];
+  Object.keys(parsed.fields).forEach(function(k){var v=parsed.fields[k];if(v!==''&&v!==false)lines.push((T[lang].labels[k]||k)+'：'+v)});
+  lines.push(T[lang].labels.raw+'：'+parsed.raw);
+  box.appendChild(document.createTextNode('\n'+lines.join('\n')));
+  $('copyBtn').style.display='inline-block';
+}
+$('file').addEventListener('change',async function(){
+  var f=this.files[0];if(!f)return;
+  $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';
+  $('result').textContent='';$('copyBtn').style.display='none';
+  if(!('BarcodeDetector' in window)){showUnsupported();return}
+  try{
+    var bmp=await createImageBitmap(f);
+    var detector=new BarcodeDetector({formats:['qr_code']});
+    var codes=await detector.detect(bmp);
+    if(!codes.length){$('result').textContent=T[lang].none;return}
+    rawText=codes[0].rawValue;
+    render(QrLogic.parseQrContent(rawText));
+  }catch(e){$('result').textContent=T[lang].none}
+});
+$('copyBtn').onclick=async function(){try{await navigator.clipboard.writeText(rawText);this.textContent=T[lang].copied}catch(e){}};
+$('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+  document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]});
+  if(!('BarcodeDetector' in window))showUnsupported();
+  if(rawText)render(QrLogic.parseQrContent(rawText))};
+</script></body></html>

@@ -1,0 +1,360 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>诛仙属性差多少</title>
+<style>
+  :root{
+    --bg:#eceff2; --panel:#ffffff; --panel2:#f5f7f9; --ink:#1b2027; --muted:#66707c;
+    --line:#d8dee5; --guai:#cf3f36; --baoji:#d98300; --baoshang:#7156c9;
+    --ok:#1e8a52; --warn:#c26a00; --shadow:0 1px 3px rgba(20,28,38,.08);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#12151a; --panel:#1b1f26; --panel2:#22272f; --ink:#e9edf2; --muted:#98a2ae;
+      --line:#30363f; --guai:#e85d54; --baoji:#eda63a; --baoshang:#a18ae0;
+      --ok:#3cb97c; --warn:#eda63a; --shadow:none;
+    }
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:"PingFang SC","Hiragino Sans GB","Microsoft YaHei",system-ui,sans-serif;
+    padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px));
+    -webkit-tap-highlight-color:transparent;
+  }
+  button,input{font:inherit;color:inherit}
+  button{min-height:2.25rem;cursor:pointer}
+  .wrap{max-width:880px;margin:0 auto;padding:18px 14px 40px}
+  h1{font-size:1.45rem;margin:2px 0 4px;letter-spacing:.01em}
+  .sub{color:var(--muted);font-size:.9rem;margin:0 0 16px;line-height:1.55}
+
+  .cards{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:14px;
+    padding:12px 12px 11px;text-align:left;box-shadow:var(--shadow);width:100%;
+  }
+  .card[aria-pressed="true"]{border-color:var(--c);box-shadow:0 0 0 1px var(--c) inset}
+  .card>span{display:block}
+  .card .name{font-weight:700;font-size:1rem;display:flex;align-items:center;gap:7px}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--c);flex:none}
+  .card .limit{color:var(--muted);font-size:.78rem;margin-top:2px}
+  .card .gap{font-size:1.5rem;font-weight:800;color:var(--c);margin-top:7px;font-variant-numeric:tabular-nums;line-height:1.1}
+  .card .gap small{font-size:.75rem;font-weight:600;color:var(--muted)}
+  .card .have{font-size:.8rem;color:var(--muted);margin-top:3px;font-variant-numeric:tabular-nums}
+  .bar{height:6px;border-radius:3px;background:var(--panel2);border:1px solid var(--line);margin-top:9px;overflow:hidden}
+  .bar i{display:block;height:100%;width:0;background:var(--c);border-radius:3px;transition:width .25s ease}
+  @media (prefers-reduced-motion:reduce){.bar i{transition:none}}
+
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);padding:14px}
+  .panel h2{font-size:1.05rem;margin:0 0 10px}
+  .panel h2 .c{color:var(--c)}
+  .calc{display:flex;flex-wrap:wrap;gap:10px;align-items:end}
+  .calc label{font-size:.82rem;color:var(--muted);display:block;margin-bottom:5px}
+  .calc input{
+    width:150px;min-height:2.5rem;padding:8px 10px;border:1px solid var(--line);
+    border-radius:9px;background:var(--panel2);font-size:1.05rem;font-variant-numeric:tabular-nums;
+  }
+  .calc .out{font-size:.95rem;line-height:1.5;padding-bottom:2px}
+  .calc .out b{color:var(--c);font-variant-numeric:tabular-nums}
+  .match{font-size:.85rem;color:var(--muted);margin:9px 0 0;line-height:1.55}
+  .match .good{color:var(--ok);font-weight:600}
+  .match .bad{color:var(--warn);font-weight:600}
+
+  .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 10px}
+  .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .seg button{border:0;background:var(--panel2);padding:0 14px;font-size:.88rem;color:var(--muted)}
+  .seg button[aria-pressed="true"]{background:var(--c);color:#fff;font-weight:700}
+  .search{flex:1 1 130px;min-height:2.25rem;padding:6px 10px;border:1px solid var(--line);border-radius:10px;background:var(--panel2);font-size:.9rem}
+  .ghost{border:1px solid var(--line);background:var(--panel2);border-radius:10px;padding:0 12px;font-size:.88rem}
+  .count{font-size:.85rem;color:var(--muted);margin:0 0 8px;font-variant-numeric:tabular-nums}
+
+  ul.items{list-style:none;margin:0;padding:0}
+  ul.items li{border-top:1px solid var(--line)}
+  ul.items li:first-child{border-top:0}
+  ul.items label{
+    display:flex;align-items:center;gap:11px;padding:11px 4px;cursor:pointer;min-height:48px;
+  }
+  ul.items input[type="checkbox"]{width:21px;height:21px;flex:none;accent-color:var(--c);margin:0}
+  .rank{color:var(--muted);font-size:.78rem;width:1.6em;text-align:right;flex:none;font-variant-numeric:tabular-nums}
+  .iname{flex:1;line-height:1.4;overflow-wrap:anywhere}
+  .ival{font-weight:700;font-variant-numeric:tabular-nums;color:var(--c);flex:none}
+  li.done .iname{color:var(--muted);text-decoration:line-through}
+  li.done .ival{color:var(--muted)}
+  .empty{color:var(--muted);text-align:center;padding:26px 0;font-size:.92rem}
+
+  .actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px;align-items:center}
+  .primary{border:0;background:var(--c);color:#fff;font-weight:700;border-radius:10px;padding:0 16px;min-height:2.5rem}
+  .hint{font-size:.8rem;color:var(--muted)}
+  .notes{color:var(--muted);font-size:.82rem;line-height:1.7;margin:16px 2px 0}
+  .notes p{margin:0 0 4px}
+  @media (max-width:560px){
+    .cards{gap:7px}
+    .card{padding:10px 9px}
+    .card .gap{font-size:1.22rem}
+    .card .name{font-size:.92rem}
+    .calc input{width:132px}
+  }
+</style>
+</head>
+<body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/zh/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a></div>
+<main class="wrap">
+  <h1>还差多少，一勾就知道</h1>
+  <p class="sub">点上面选属性，把你已经有的逐项勾上，下面自动算离极限差多少、还差哪些（按数值大到小排）。也可以直接填面板上的已有合计，先看总差距。</p>
+
+  <div class="cards" id="cards" role="group" aria-label="选择属性"></div>
+
+  <section class="panel" id="panel">
+    <h2 id="panelTitle"></h2>
+
+    <div class="calc">
+      <div>
+        <label for="panelInput" id="panelLabel">面板已有合计</label>
+        <input id="panelInput" type="number" inputmode="decimal" step="any" min="0" placeholder="比如 30" />
+      </div>
+      <div class="out" id="panelOut">填了就显示离极限差多少。</div>
+    </div>
+    <p class="match" id="matchLine"></p>
+
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="筛选">
+        <button type="button" data-filter="all" aria-pressed="true">全部</button>
+        <button type="button" data-filter="todo" aria-pressed="false">还没做</button>
+        <button type="button" data-filter="done" aria-pressed="false">已有</button>
+      </div>
+      <input class="search" id="search" type="search" placeholder="搜条目，如：宠物" aria-label="搜索条目" />
+      <button type="button" class="ghost" id="checkAll">全选</button>
+      <button type="button" class="ghost" id="clearAll">清空</button>
+    </div>
+    <p class="count" id="countLine"></p>
+    <ul class="items" id="itemList"></ul>
+    <p class="empty" id="emptyLine" hidden></p>
+
+    <div class="actions">
+      <button type="button" class="primary" id="copyBtn">复制还没做的清单</button>
+      <span class="hint" id="copyHint">勾选只在本次打开有效，关掉重开要重勾。</span>
+    </div>
+  </section>
+
+  <div class="notes">
+    <p>数据按你发的那张极限表录入：怪增极限 61.7、暴击极限 438.39、爆伤极限 2527.8，三项条目加总与极限完全对上。</p>
+    <p>表里备注照录：怪增含「不知然有 3 点，但会少衣服 0.5 怪增」，这里按净 +2.5 一项算；暴击各职业被动按 10、爆伤按 100 估算（有的多有的少）；暴击仙阵营 4（魔 2 佛 0），爆伤仙佛阵营 15（魔 0）。</p>
+  </div>
+</main>
+
+<script>
+var DATA = [
+  { key:"guai", name:"对怪增伤", short:"怪增", limit:61.7, color:"var(--guai)", items:[
+    ["彰武武器神机第三条红",8],["武器天缘10天命10",6],["积分项链",1],
+    ["元婴冥光蚀骨·曜空",3],["覆天印·弑绝千军",6],["重华选怪增暴伤",16],
+    ["30星宠物御宝",3],["打本阵灵",4.8],["阵灵集",0.5],["V8勋章",1.2],
+    ["打本周天",5],["帮派4套时装",1.2],["韵翎装",1],["2025圣诞装衣服",0.5],
+    ["贺岁吉服2024",1],["仙府供奉",1],["不知然3点（少衣服0.5怪增，净算）",2.5]
+  ]},
+  { key:"baoji", name:"暴击", short:"暴击", limit:438.39, color:"var(--baoji)", items:[
+    ["基础属性",2],["造化通用",10],["元神神通",5],["混虚彰武武器",36],
+    ["武器神机第二条红",6],["武器天缘10天命0",7],["混虚彰武帽子",13],
+    ["混虚彰武腰带",7],["腰带神机第一条红",3],["鞋子血祭百",24],
+    ["首饰镶嵌宝石3暴击",10.8],["元婴25级",14.7],["元婴冥光蚀骨·曜空",3],
+    ["法宝辅件两个+11",2],["天雨锦囊三星",5],["四灵（本元加20%瑞灵）",6.8],
+    ["四灵本元烛龙",8],["罡气+灌注",23],["炼丹满",5],["轩辕策英雄满属性",27.3],
+    ["护符灌注",5],["心法",10],["佩章襟图+15带3暴击",9.3],["帮派被动",3],
+    ["星魂+赤霄符",23],["宠物刻誓",24],["30星宠物御宝",5],["宠物凝灵契",29],
+    ["打本阵灵",16.99],["阵灵集",4.5],["V8勋章",2],["打本周天",21],
+    ["2026鲜花榜第一名称号",8],["贺岁2021帽子",2],["小白装",1],["雨神强化版",30],
+    ["仙府供奉",6],["襄助",2],["坐骑血脉5条暴击",4],
+    ["各职业被动（按10算）",10],["仙阵营（魔2佛0）",4]
+  ]},
+  { key:"baoshang", name:"爆伤", short:"爆伤", limit:2527.8, color:"var(--baoshang)", items:[
+    ["基础属性",150],["造化通用",60],["元神神通",50],["混虚彰武武器",41],
+    ["混虚彰武衣服",120],["衣服镶嵌崩云连",18],["帽子血祭百",125],
+    ["彰武袖甲",10],["袖甲神机第一条红",9],["鞋子天缘10",18],["积分项链",68],
+    ["首饰镶嵌宝石6暴伤",60],["元婴25级",94.5],["天戮戒指两个",18],
+    ["法宝辅件两个+11",30],["法宝辅件灌注合道",80],["无常空相三星",120],
+    ["覆天印·弑绝千军",80],["天雨锦囊三星",30],["四灵（本元加20%瑞灵）",28],
+    ["四灵本元夔牛",24],["罡气",75],["炼丹满",20],["轩辕策英雄满属性",123.5],
+    ["重华暴击暴伤",80],["元星图",10],["心法",40],["佩章襟图+15",20.5],
+    ["帮派被动",30],["星魂+赤霄符",75],["宠物刻誓",78],["宠物装备",12],
+    ["宠物凝灵契",100],["打本阵灵",164.8],["阵灵集",18],["V8勋章",10],
+    ["打本周天",93],["2026鲜花榜第一名称号",40],["鸡年被动",27],
+    ["2025圣诞装鞋",33],["小白装",5],["雨神强化版",70],["仙府供奉",25],
+    ["襄助",10],["坐骑血脉7条暴伤",19.5],["各职业被动（按100算）",100],
+    ["仙佛阵营（魔0）",15]
+  ]}
+];
+
+/* 每项按数值大到小排好，勾选状态记在内存里 */
+DATA.forEach(function(attr){
+  attr.items = attr.items
+    .map(function(it){ return { name:it[0], value:it[1], done:false }; })
+    .sort(function(a,b){ return b.value - a.value; });
+  attr.panelValue = "";
+});
+
+var active = 0, filter = "all", query = "";
+
+function fmt(n){
+  var r = Math.round(n * 100) / 100;
+  return (r % 1 === 0) ? String(r) : String(r).replace(/0+$/,"").replace(/\.$/,"");
+}
+function sumDone(attr){
+  return attr.items.reduce(function(s,it){ return s + (it.done ? it.value : 0); }, 0);
+}
+function esc(s){
+  return s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+var cardsEl = document.getElementById("cards");
+var panelEl = document.getElementById("panel");
+var listEl = document.getElementById("itemList");
+var inputEl = document.getElementById("panelInput");
+
+function renderCards(){
+  cardsEl.innerHTML = DATA.map(function(attr,i){
+    var have = sumDone(attr), gap = attr.limit - have;
+    var pct = Math.min(100, have / attr.limit * 100);
+    var doneCount = attr.items.filter(function(it){ return it.done; }).length;
+    return '<button type="button" class="card" data-i="'+i+'" aria-pressed="'+(i===active)+'" style="--c:'+attr.color+'">'
+      + '<span class="name"><span class="dot"></span>'+attr.name+'</span>'
+      + '<span class="limit">极限 '+fmt(attr.limit)+' · 共 '+attr.items.length+' 项</span>'
+      + '<span class="gap">'+fmt(Math.max(0,gap))+' <small>还差</small></span>'
+      + '<span class="have">已勾选 '+fmt(have)+'（'+doneCount+' 项）</span>'
+      + '<span class="bar" role="progressbar" aria-valuenow="'+Math.round(pct)+'" aria-valuemin="0" aria-valuemax="100" aria-label="'+attr.name+'完成度"><i style="width:'+pct+'%"></i></span>'
+      + '</button>';
+  }).join("");
+  Array.prototype.forEach.call(cardsEl.querySelectorAll(".card"), function(btn){
+    btn.addEventListener("click", function(){
+      active = Number(btn.getAttribute("data-i"));
+      query = ""; document.getElementById("search").value = "";
+      render();
+    });
+  });
+}
+
+function renderPanel(){
+  var attr = DATA[active];
+  panelEl.style.setProperty("--c", attr.color);
+  document.getElementById("panelTitle").innerHTML =
+    '<span class="c">'+attr.name+'</span> · 极限 '+fmt(attr.limit);
+  document.getElementById("panelLabel").textContent = "面板已有"+attr.short+"合计";
+  if (document.activeElement !== inputEl) inputEl.value = attr.panelValue;
+
+  var have = sumDone(attr), gap = attr.limit - have;
+  var todo = attr.items.filter(function(it){ return !it.done; });
+  var out = document.getElementById("panelOut");
+  var match = document.getElementById("matchLine");
+  var raw = attr.panelValue.trim();
+  var pv = raw === "" ? null : Number(raw);
+
+  if (pv === null || isNaN(pv)) {
+    out.innerHTML = "填了就显示离极限差多少。";
+    match.innerHTML = "按勾选算：已有 <b>"+fmt(have)+"</b>，离极限还差 <b>"+fmt(Math.max(0,gap))+"</b>，还没做 "+todo.length+" 项。";
+  } else if (pv > attr.limit) {
+    out.innerHTML = "填的 <b>"+fmt(pv)+"</b> 比极限 "+fmt(attr.limit)+" 还高，多了 <b>"+fmt(pv-attr.limit)+"</b>，看看是不是填错了。";
+    match.innerHTML = "";
+  } else {
+    out.innerHTML = "离极限还差 <b>"+fmt(attr.limit-pv)+"</b>（已有 "+fmt(pv)+" / 极限 "+fmt(attr.limit)+"）。";
+    var diff = Math.round((pv - have) * 100) / 100;
+    if (diff === 0) {
+      match.innerHTML = '<span class="good">和勾选合计对上了</span>，下面「还没做」就是你差的项。';
+    } else if (diff > 0) {
+      match.innerHTML = '<span class="bad">面板比勾选多 '+fmt(diff)+'</span>：还有已有的没勾上，勾完就能对上。';
+    } else {
+      match.innerHTML = '<span class="bad">勾选比面板多 '+fmt(-diff)+'</span>：可能有勾错的，或某项实际数值和表里不一样。';
+    }
+  }
+
+  document.getElementById("countLine").textContent =
+    "还没做 "+todo.length+" 项，合计 "+fmt(todo.reduce(function(s,it){return s+it.value;},0))
+    +" · 已有 "+(attr.items.length-todo.length)+" 项，合计 "+fmt(have);
+
+  var shown = attr.items.filter(function(it){
+    if (filter === "todo" && it.done) return false;
+    if (filter === "done" && !it.done) return false;
+    if (query && it.name.indexOf(query) === -1) return false;
+    return true;
+  });
+  listEl.innerHTML = shown.map(function(it){
+    var idx = attr.items.indexOf(it);
+    return '<li class="'+(it.done?"done":"")+'"><label>'
+      + '<input type="checkbox" data-idx="'+idx+'"'+(it.done?" checked":"")+' />'
+      + '<span class="rank">'+(idx+1)+'</span>'
+      + '<span class="iname">'+esc(it.name)+'</span>'
+      + '<span class="ival">+'+fmt(it.value)+'</span>'
+      + '</label></li>';
+  }).join("");
+  var empty = document.getElementById("emptyLine");
+  empty.hidden = shown.length > 0;
+  if (!shown.length) {
+    empty.textContent = query ? "没搜到带「"+query+"」的条目。"
+      : filter === "todo" ? "全勾上了，这项已经到极限。"
+      : filter === "done" ? "还没勾任何一项。"
+      : "没有条目。";
+  }
+  Array.prototype.forEach.call(listEl.querySelectorAll('input[type="checkbox"]'), function(box){
+    box.addEventListener("change", function(){
+      attr.items[Number(box.getAttribute("data-idx"))].done = box.checked;
+      render();
+    });
+  });
+}
+
+function render(){ renderCards(); renderPanel(); }
+
+inputEl.addEventListener("input", function(){
+  DATA[active].panelValue = inputEl.value;
+  renderPanel();
+});
+Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(btn){
+  btn.addEventListener("click", function(){
+    filter = btn.getAttribute("data-filter");
+    Array.prototype.forEach.call(document.querySelectorAll(".seg button"), function(b){
+      b.setAttribute("aria-pressed", String(b === btn));
+    });
+    renderPanel();
+  });
+});
+document.getElementById("search").addEventListener("input", function(e){
+  query = e.target.value.trim();
+  renderPanel();
+});
+document.getElementById("checkAll").addEventListener("click", function(){
+  DATA[active].items.forEach(function(it){ it.done = true; });
+  render();
+});
+document.getElementById("clearAll").addEventListener("click", function(){
+  DATA[active].items.forEach(function(it){ it.done = false; });
+  render();
+});
+document.getElementById("copyBtn").addEventListener("click", function(){
+  var attr = DATA[active];
+  var todo = attr.items.filter(function(it){ return !it.done; });
+  var have = sumDone(attr);
+  var lines = [attr.name+"：已有 "+fmt(have)+" / 极限 "+fmt(attr.limit)+"，还差 "+fmt(Math.max(0,attr.limit-have))+"，还没做 "+todo.length+" 项："];
+  todo.forEach(function(it,i){ lines.push((i+1)+". "+it.name+" +"+fmt(it.value)); });
+  var text = lines.join("\n");
+  var hint = document.getElementById("copyHint");
+  function done(msg){ hint.textContent = msg; }
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(
+      function(){ done("已复制 "+todo.length+" 项，去粘贴就行。"); },
+      function(){ fallback(); }
+    );
+  } else { fallback(); }
+  function fallback(){
+    var ta = document.createElement("textarea");
+    ta.value = text; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand("copy"); done("已复制 "+todo.length+" 项，去粘贴就行。"); }
+    catch(e){ done("复制没成功，长按下面列表手动抄吧。"); }
+    document.body.removeChild(ta);
+  }
+});
+
+render();
+</script>
+</body>
+</html>
