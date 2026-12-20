@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>节假日安排小帮手 · Holiday Planner</title>
+<title>Holiday Planner — Free Online | MFXGJ</title><meta name="description" content="Pick a date range to see total days, weekend days and working days."><link rel="canonical" href="https://mfxgj.com/holiday-planner/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/holiday-planner/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/holiday-planner/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/holiday-planner/">
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
 main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 4px}.sub{color:#5b6675;font-size:14px;line-height:1.6}
@@ -18,7 +18,7 @@ ul{padding-left:20px;line-height:1.8;font-size:14.5px}.err{color:#b91c1c;font-si
 .chip{display:inline-flex;gap:6px;align-items:center;background:#eef4ff;border-radius:999px;padding:4px 8px 4px 12px;margin:4px 4px 0 0;font-size:13.5px}
 .chip button{border:none;background:none;padding:0 2px;font-size:15px}
 @media(max-width:520px){.out{grid-template-columns:repeat(2,1fr)}}
-</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/zh/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a></div><main>
+</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/" style="color:#2563eb;text-decoration:none;font-size:14px">← Free Tools MFXGJ</a> <a href="https://mfxgj.com/zh/holiday-planner/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">中文版</a></div><main>
 <button class="lang" id="langBtn">EN</button>
 <h1 data-zh="节假日安排小帮手" data-en="Holiday Planner">节假日安排小帮手</h1>
 <p class="sub" data-zh="选一段日期，看看一共几天、几个周末、要上几天班。" data-en="Pick a date range to see total days, weekend days and working days.">选一段日期，看看一共几天、几个周末、要上几天班。</p>
@@ -84,4 +84,4 @@ $('addBtn').onclick=function(){
 $('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
   document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]});calc()};
 calc();
-</script></body></html>
+</script><script>document.getElementById('langBtn').click();</script></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>区号查询速查 — 免费在线工具 | MFXGJ</title><meta name="description" content="中国主要城市电话区号速查。"><link rel="canonical" href="https://mfxgj.com/zh/area-code-lookup/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/area-code-lookup/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/area-code-lookup/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/area-code-lookup/"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:900px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px}button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 12px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:10px 0;background:#fff}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tag{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 8px;font-size:12px;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.muted{color:#667085;font-size:13px}.big{font-size:20px;font-weight:700}
+@media(max-width:600px){h1{font-size:19px}.wrap{padding:12px}}</style></head>
+<body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="\/zh\/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a> <a href="https://mfxgj.com/area-code-lookup/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">English</a></div><div class="wrap"><header><div><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+<button id="langBtn" type="button">EN / 中文</button></header><input id="q" type="search"><div id="list"></div><p class="muted" id="note"></p></div>
+<script src="logic.js"></script><script>
+var lang='zh';
+var T={zh:"区号查询速查",en:"China Area Code Lookup"};
+function setLang(l){lang=l;localStorage.setItem('lang57_61',l);document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.getElementById('title').textContent=T[l];document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';render();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh')};
+function render(){var zh=lang==='zh';document.getElementById('sub').textContent=zh?'中国主要城市电话区号':'Area codes of major Chinese cities';
+document.getElementById('q').placeholder=zh?'输入城市、省份或区号，如 深圳 / 0755':'City, province or code, e.g. 0755';
+document.getElementById('note').textContent=zh?'数据为公开资料整理，以运营商公布为准。':'Compiled from public sources; carrier announcements prevail.';
+var r=AreaCode.searchAreaCode(document.getElementById('q').value);
+document.getElementById('list').innerHTML=r.length?r.map(function(a){return '<div class="card"><span class="big">'+a.city+'</span> <span class="tag">'+a.province+'</span> <span class="big mono">'+a.code+'</span></div>'}).join(''):'<p>'+(zh?'没有收录这个城市。':'Not in the list.')+'</p>';}
+document.getElementById('q').addEventListener('input',render);
+setLang(lang);
+</script></body></html>

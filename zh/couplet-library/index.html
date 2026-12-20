@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>对联宝典 — 免费在线工具 | MFXGJ</title><meta name="description" content="经典古联与原创对联，输入上联按字数推荐下联。"><link rel="canonical" href="https://mfxgj.com/zh/couplet-library/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/couplet-library/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/couplet-library/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/couplet-library/"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:900px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px}button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 12px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:10px 0;background:#fff}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tag{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 8px;font-size:12px;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.muted{color:#667085;font-size:13px}.big{font-size:20px;font-weight:700}
+@media(max-width:600px){h1{font-size:19px}.wrap{padding:12px}}</style></head>
+<body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="\/zh\/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a> <a href="https://mfxgj.com/couplet-library/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">English</a></div><div class="wrap"><header><div><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+<button id="langBtn" type="button">EN / 中文</button></header><input id="q" type="search"><input id="upper" type="text"><div id="match"></div><div id="list"></div></div>
+<script src="logic.js"></script><script>
+var lang='zh';
+var T={zh:"对联宝典",en:"Couplet Collection"};
+function setLang(l){lang=l;localStorage.setItem('lang57_61',l);document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.getElementById('title').textContent=T[l];document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';render();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh')};
+function card(c){return '<div class="card"><p class="big">'+c.upper+'</p><p class="big">'+c.lower+'</p><p class="muted">'+c.source+'</p></div>'}
+function render(){var zh=lang==='zh';document.getElementById('sub').textContent=zh?'经典古联与原创对联，输入上联按字数推荐下联':'Classic and original couplets; enter an upper line for same-length matches';
+document.getElementById('q').placeholder=zh?'搜索对联，如 春':'Search couplets';
+document.getElementById('upper').placeholder=zh?'输入你的上联，校验字数并推荐下联':'Enter your upper line for suggestions';
+var u=document.getElementById('upper').value;var m='';
+if(u.trim()){var r=Couplet.matchCouplets(u);
+m='<div class="card"><b>'+(zh?'上联共 ':'Upper line: ')+r.length+(zh?' 字':' characters')+'</b>';
+if(r.exact.length)m+='<p>'+(zh?'库中原配下联：':'Original lower line: ')+r.exact[0].lower+'</p>';
+m+='<p class="muted">'+(zh?'同字数下联候选（仅供参考，对仗平仄请自行斟酌）：':'Same-length candidates (reference only):')+'</p>'
++(r.candidates.length?r.candidates.slice(0,8).map(function(c){return '<p>'+c.lower+'</p>'}).join(''):'<p>'+(zh?'暂无同字数候选。':'No same-length candidate.')+'</p>')+'</div>';}
+document.getElementById('match').innerHTML=m;
+var list=Couplet.searchCouplets(document.getElementById('q').value);
+document.getElementById('list').innerHTML=list.length?list.map(card).join(''):'<p>'+(zh?'没有找到。':'No match.')+'</p>';}
+document.getElementById('q').addEventListener('input',render);document.getElementById('upper').addEventListener('input',render);
+setLang(lang);
+</script></body></html>

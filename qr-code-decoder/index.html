@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>二维码解析小帮手 · QR Decoder</title>
+<title>QR Code Decoder — Free Online | MFXGJ</title><meta name="description" content="Pick an image containing a QR code and read it on this device. The image is never uploaded."><link rel="canonical" href="https://mfxgj.com/qr-code-decoder/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/qr-code-decoder/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/qr-code-decoder/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/qr-code-decoder/">
 <style>
 *{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
 main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 4px}.sub{color:#5b6675;font-size:14px;line-height:1.6}
@@ -12,7 +12,7 @@ img{max-width:100%;border-radius:10px;margin-top:12px;display:none}
 .warn{background:#fff7e6;border:1px solid #f0d9a0;border-radius:10px;padding:12px;font-size:14px;line-height:1.6;display:none;margin-top:12px}
 .result{margin-top:14px;font-size:15px;line-height:1.7;word-break:break-all;white-space:pre-wrap}
 .tag{display:inline-block;background:#eef4ff;color:#2563eb;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:600}
-</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/zh/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a></div><main>
+</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="/" style="color:#2563eb;text-decoration:none;font-size:14px">← Free Tools MFXGJ</a> <a href="https://mfxgj.com/zh/qr-code-decoder/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">中文版</a></div><main>
 <button class="lang" id="langBtn">EN</button>
 <h1 data-zh="二维码解析小帮手" data-en="QR Code Decoder">二维码解析小帮手</h1>
 <p class="sub" data-zh="选一张带二维码的图片，在本机直接读出内容，图片不会上传到任何地方。" data-en="Pick an image containing a QR code and read it right on this device. The image is never uploaded.">选一张带二维码的图片，在本机直接读出内容，图片不会上传到任何地方。</p>
@@ -69,4 +69,4 @@ $('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang
   document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]});
   if(!('BarcodeDetector' in window))showUnsupported();
   if(rawText)render(QrLogic.parseQrContent(rawText))};
-</script></body></html>
+</script><script>document.getElementById('langBtn').click();</script></body></html>

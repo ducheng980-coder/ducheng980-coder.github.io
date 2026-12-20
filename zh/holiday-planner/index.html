@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>节假日安排小帮手 — 免费在线工具 | MFXGJ</title><meta name="description" content="选一段日期，看看一共几天、几个周末、要上几天班。"><link rel="canonical" href="https://mfxgj.com/zh/holiday-planner/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/holiday-planner/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/holiday-planner/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/holiday-planner/">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+main{max-width:640px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 4px}.sub{color:#5b6675;font-size:14px;line-height:1.6}
+.card{background:#fff;border:1px solid #e3e7ee;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input{width:100%;padding:11px;font-size:16px;border:1px solid #c9d1dd;border-radius:10px}
+.row{display:flex;gap:12px}.row>div{flex:1}
+button{cursor:pointer;border:1px solid #c9d1dd;background:#fff;border-radius:10px;padding:10px 14px;font-size:15px}.lang{float:right}
+.out{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:16px}
+.out div{background:#eef4ff;border-radius:10px;padding:12px 6px;text-align:center}.out b{display:block;font-size:22px;margin-top:4px}
+.out span{font-size:12px;color:#5b6675}
+.note{background:#fff7e6;border:1px solid #f0d9a0;border-radius:10px;padding:12px;font-size:13.5px;line-height:1.7;margin-top:14px}
+ul{padding-left:20px;line-height:1.8;font-size:14.5px}.err{color:#b91c1c;font-size:14px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:#eef4ff;border-radius:999px;padding:4px 8px 4px 12px;margin:4px 4px 0 0;font-size:13.5px}
+.chip button{border:none;background:none;padding:0 2px;font-size:15px}
+@media(max-width:520px){.out{grid-template-columns:repeat(2,1fr)}}
+</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="\/zh\/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a> <a href="https://mfxgj.com/holiday-planner/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">English</a></div><main>
+<button class="lang" id="langBtn">EN</button>
+<h1 data-zh="节假日安排小帮手" data-en="Holiday Planner">节假日安排小帮手</h1>
+<p class="sub" data-zh="选一段日期，看看一共几天、几个周末、要上几天班。" data-en="Pick a date range to see total days, weekend days and working days.">选一段日期，看看一共几天、几个周末、要上几天班。</p>
+<div class="card">
+<div class="row">
+<div><label data-zh="开始日期" data-en="Start date">开始日期</label><input type="date" id="start"></div>
+<div><label data-zh="结束日期" data-en="End date">结束日期</label><input type="date" id="end"></div>
+</div>
+<p class="err" id="err"></p>
+<div class="out">
+<div><span data-zh="总天数" data-en="Total days">总天数</span><b id="oTotal">-</b></div>
+<div><span data-zh="周末天数" data-en="Weekend days">周末天数</span><b id="oWeekend">-</b></div>
+<div><span data-zh="假期天数" data-en="Holiday days">假期天数</span><b id="oHoliday">-</b></div>
+<div><span data-zh="工作日" data-en="Working days">工作日</span><b id="oWork">-</b></div>
+</div>
+<div class="note" data-zh="内置假期只有公历固定的法定日：元旦（1月1日）、劳动节（5月1日）、国庆节（10月1–3日）。春节、清明等农历节日和调休安排每年不同，请以官方公布为准——公布后可用下方「自己加假期」补进来，本工具不会替你猜。" data-en="Built-in holidays are only the fixed Gregorian statutory days: New Year's Day (Jan 1), Labour Day (May 1) and National Day (Oct 1–3). Lunar festivals and adjusted working days change each year and follow official announcements — add them below once announced; this tool will not guess them.">内置假期只有公历固定的法定日：元旦（1月1日）、劳动节（5月1日）、国庆节（10月1–3日）。春节、清明等农历节日和调休安排每年不同，请以官方公布为准——公布后可用下方「自己加假期」补进来，本工具不会替你猜。</div>
+<label data-zh="这段时间里的假期" data-en="Holidays in this range">这段时间里的假期</label>
+<ul id="list"></ul>
+<label data-zh="自己加假期（如调休公布后补录）" data-en="Add your own holiday (e.g. after official announcement)">自己加假期（如调休公布后补录）</label>
+<div class="row"><div><input type="date" id="customDate"></div><div><input type="text" id="customName" placeholder="名称 / Name"></div></div>
+<button id="addBtn" style="margin-top:10px" data-zh="添加" data-en="Add">添加</button>
+<div id="chips"></div>
+</div></main>
+<script src="logic.js"></script>
+<script>
+var lang='zh', custom=[];
+var $=function(id){return document.getElementById(id)};
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+var now=new Date();$('start').value=iso(now);
+var later=new Date(now);later.setDate(later.getDate()+13);$('end').value=iso(later);
+function renderChips(){
+  var box=$('chips');box.innerHTML='';
+  custom.forEach(function(h,i){
+    var s=document.createElement('span');s.className='chip';
+    s.appendChild(document.createTextNode(h.date+(h.nameZh?' '+h.nameZh:'')));
+    var b=document.createElement('button');b.textContent='×';b.onclick=function(){custom.splice(i,1);calc()};
+    s.appendChild(b);box.appendChild(s);
+  });
+}
+function calc(){
+  renderChips();
+  try{
+    var builtin=HolidayLogic.builtinHolidaysBetween($('start').value,$('end').value);
+    var r=HolidayLogic.countDays($('start').value,$('end').value,builtin.concat(custom));
+    $('err').textContent='';
+    $('oTotal').textContent=r.total;$('oWeekend').textContent=r.weekendDays;
+    $('oHoliday').textContent=r.holidayDays;$('oWork').textContent=r.workingDays;
+    var ul=$('list');ul.innerHTML='';
+    if(!r.holidaysInRange.length){var li=document.createElement('li');li.textContent=lang==='zh'?'无':'None';ul.appendChild(li)}
+    r.holidaysInRange.forEach(function(h){
+      var li=document.createElement('li');
+      li.textContent=h.date+'  '+((lang==='zh'?h.nameZh:h.nameEn)||h.nameZh||(lang==='zh'?'自加假期':'Custom holiday'));
+      ul.appendChild(li);
+    });
+  }catch(e){$('err').textContent=lang==='zh'?'日期不对：结束日期不能早于开始日期。':'Invalid dates: end must not be before start.'}
+}
+$('addBtn').onclick=function(){
+  if(!$('customDate').value)return;
+  custom.push({date:$('customDate').value,nameZh:$('customName').value.trim(),nameEn:$('customName').value.trim()});
+  $('customName').value='';calc();
+};
+['start','end'].forEach(function(id){$(id).addEventListener('change',calc)});
+$('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+  document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]});calc()};
+calc();
+</script></body></html>

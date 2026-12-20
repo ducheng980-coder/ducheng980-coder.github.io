@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>图片加水印小帮手 — 免费在线工具 | MFXGJ</title><meta name="description" content="给图片加一行文字水印，处理全在本机，图片不上传。"><link rel="canonical" href="https://mfxgj.com/zh/image-watermark/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/image-watermark/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/image-watermark/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/image-watermark/">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+main{max-width:720px;margin:0 auto;padding:20px 16px 40px}h1{font-size:24px;margin:8px 0 4px}.sub{color:#5b6675;font-size:14px;line-height:1.6}
+.card{background:#fff;border:1px solid #e3e7ee;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-size:14px;font-weight:600;margin:14px 0 6px}
+input[type=text],input[type=number]{width:100%;padding:11px;font-size:16px;border:1px solid #c9d1dd;border-radius:10px}
+input[type=file]{width:100%;padding:12px;border:1.5px dashed #aeb9c9;border-radius:10px}
+input[type=range]{width:100%}input[type=color]{width:64px;height:40px;border:1px solid #c9d1dd;border-radius:8px;padding:2px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+button{cursor:pointer;border:1px solid #c9d1dd;background:#fff;border-radius:10px;padding:10px 16px;font-size:15px}
+button.on{background:#2563eb;color:#fff;border-color:#2563eb}.lang{float:right}
+.seg{display:flex;gap:8px}.seg button{flex:1}
+canvas{max-width:100%;border-radius:10px;margin-top:14px;display:none;background:#eee}
+.primary{background:#2563eb;color:#fff;border-color:#2563eb;width:100%;margin-top:16px;padding:13px}
+.val{font-weight:400;color:#5b6675}
+</style></head><body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="\/zh\/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a> <a href="https://mfxgj.com/image-watermark/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">English</a></div><main>
+<button class="lang" id="langBtn">EN</button>
+<h1 data-zh="图片加水印小帮手" data-en="Image Watermark">图片加水印小帮手</h1>
+<p class="sub" data-zh="给图片加一行文字水印，处理全在本机，图片不上传。" data-en="Add a text watermark to a photo, processed entirely on this device. Nothing is uploaded.">给图片加一行文字水印，处理全在本机，图片不上传。</p>
+<div class="card">
+<input type="file" id="file" accept="image/*">
+<label data-zh="水印文字" data-en="Watermark text">水印文字</label>
+<input type="text" id="text" value="仅供参考">
+<label data-zh="排布方式" data-en="Layout">排布方式</label>
+<div class="seg"><button id="tileBtn" class="on" data-zh="平铺满图" data-en="Tiled">平铺满图</button><button id="singleBtn" data-zh="居中单点" data-en="Single, centered">居中单点</button></div>
+<div class="row">
+<div><label><span data-zh="透明度" data-en="Opacity">透明度</span> <span class="val" id="opVal"></span></label><input type="range" id="opacity" min="5" max="100" value="35"></div>
+<div><label><span data-zh="字号" data-en="Font size">字号</span> <span class="val" id="fsVal"></span></label><input type="range" id="fontSize" min="12" max="120" value="36"></div>
+</div>
+<div class="row">
+<div><label><span data-zh="倾斜角度" data-en="Angle">倾斜角度</span> <span class="val" id="angVal"></span></label><input type="range" id="angle" min="-60" max="60" value="-25"></div>
+<div><label data-zh="文字颜色" data-en="Text color">文字颜色</label><input type="color" id="color" value="#ffffff"></div>
+</div>
+<canvas id="canvas"></canvas>
+<button class="primary" id="download" data-zh="下载 PNG" data-en="Download PNG">下载 PNG</button>
+</div></main>
+<script src="logic.js"></script>
+<script>
+var lang='zh', mode='tile', img=null;
+var $=function(id){return document.getElementById(id)};
+function draw(){
+  $('opVal').textContent=$('opacity').value+'%';$('fsVal').textContent=$('fontSize').value+'px';$('angVal').textContent=$('angle').value+'°';
+  if(!img)return;
+  var c=$('canvas');c.width=img.naturalWidth;c.height=img.naturalHeight;c.style.display='block';
+  var ctx=c.getContext('2d');ctx.drawImage(img,0,0);
+  var fs=parseInt($('fontSize').value,10);
+  ctx.font='600 '+fs+'px system-ui,"PingFang SC","Microsoft YaHei",sans-serif';
+  ctx.fillStyle=$('color').value;ctx.globalAlpha=WatermarkLogic.clampOpacity($('opacity').value/100);
+  ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.shadowColor='rgba(0,0,0,.35)';ctx.shadowBlur=2;
+  var text=$('text').value||' ';
+  var pts=mode==='tile'
+    ? WatermarkLogic.tilePositions(c.width,c.height,Math.max(ctx.measureText(text).width+fs*2,fs*4),fs*3.2)
+    : [{x:c.width/2,y:c.height/2}];
+  var rad=parseInt($('angle').value,10)*Math.PI/180;
+  pts.forEach(function(p){ctx.save();ctx.translate(p.x,p.y);ctx.rotate(rad);ctx.fillText(text,0,0);ctx.restore()});
+  ctx.globalAlpha=1;
+}
+$('file').addEventListener('change',function(){
+  var f=this.files[0];if(!f)return;
+  var im=new Image();im.onload=function(){img=im;draw()};im.src=URL.createObjectURL(f);
+});
+$('tileBtn').onclick=function(){mode='tile';this.classList.add('on');$('singleBtn').classList.remove('on');draw()};
+$('singleBtn').onclick=function(){mode='single';this.classList.add('on');$('tileBtn').classList.remove('on');draw()};
+['text','opacity','fontSize','angle','color'].forEach(function(id){$(id).addEventListener('input',draw)});
+$('download').onclick=function(){
+  if(!img){alert(lang==='zh'?'先选一张图片。':'Pick an image first.');return}
+  var a=document.createElement('a');a.download='watermarked.png';a.href=$('canvas').toDataURL('image/png');a.click();
+};
+$('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+  document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]})};
+draw();
+</script></body></html>

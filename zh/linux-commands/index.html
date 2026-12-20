@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>Linux命令宝典 — 免费在线工具 | MFXGJ</title><meta name="description" content="常用命令速查，点击复制示例。"><link rel="canonical" href="https://mfxgj.com/zh/linux-commands/"><link rel="alternate" hreflang="zh-CN" href="https://mfxgj.com/zh/linux-commands/"><link rel="alternate" hreflang="en" href="https://mfxgj.com/linux-commands/"><link rel="alternate" hreflang="x-default" href="https://mfxgj.com/linux-commands/"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:900px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px}button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:7px 12px}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:10px 0;background:#fff}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:12px;margin:10px 0}.mono{font-family:ui-monospace,Menlo,Consolas,monospace}
+.tag{display:inline-block;background:#eef2ff;color:#3730a3;border-radius:99px;padding:2px 8px;font-size:12px;margin-right:6px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1}.muted{color:#667085;font-size:13px}.big{font-size:20px;font-weight:700}
+@media(max-width:600px){h1{font-size:19px}.wrap{padding:12px}}</style></head>
+<body><div class="mfxgj-home" style="max-width:900px;margin:0 auto;padding:12px 16px 0;font-family:system-ui,sans-serif"><a href="\/zh\/" style="color:#2563eb;text-decoration:none;font-size:14px">← 免费小工具 MFXGJ</a> <a href="https://mfxgj.com/linux-commands/" style="color:#2563eb;text-decoration:none;font-size:14px;float:right">English</a></div><div class="wrap"><header><div><h1 id="title"></h1><div class="sub" id="sub"></div></div>
+<button id="langBtn" type="button">EN / 中文</button></header><input id="q" type="search"><div id="list"></div><p class="muted" id="note"></p></div>
+<script src="logic.js"></script><script>
+var lang='zh';
+var T={zh:"Linux命令宝典",en:"Linux Command Handbook"};
+function setLang(l){lang=l;localStorage.setItem('lang57_61',l);document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.getElementById('title').textContent=T[l];document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';render();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh')};
+function render(){var zh=lang==='zh';document.getElementById('sub').textContent=zh?'常用命令速查，点击复制示例':'Common commands, click to copy an example';
+document.getElementById('q').placeholder=zh?'搜命令、分类或说明，如 grep / 权限':'Search command, category or description';
+document.getElementById('note').textContent=zh?'说明为原创整理；删文件等危险命令执行前请再确认。':'Original descriptions; double-check destructive commands before running.';
+var r=LinuxCommands.searchCommands(document.getElementById('q').value);
+document.getElementById('list').innerHTML=r.length?r.map(function(c){return '<div class="card"><span class="tag">'+(zh?c.catZh:c.catEn)+'</span> <span class="big mono">'+c.cmd+'</span><p>'+(zh?c.zh:c.en)+'</p><p class="mono">'+c.example+' <button data-copy="'+c.example+'">'+(zh?'复制':'Copy')+'</button></p></div>'}).join(''):'<p>'+(zh?'没有找到，换个词试试。':'No match, try another word.')+'</p>';
+Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'),function(b){b.onclick=function(){var t=b.getAttribute('data-copy');
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t);}else{var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();try{document.execCommand('copy')}catch(e){}ta.remove();}
+b.textContent=zh?'已复制':'Copied';};});}
+document.getElementById('q').addEventListener('input',render);
+setLang(lang);
+</script></body></html>
