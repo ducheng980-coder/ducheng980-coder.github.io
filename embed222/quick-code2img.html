@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>代码生成图片 | Code to Image</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}
+h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}
+.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}
+button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}
+button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}
+#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}
+.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:130px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}
+pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}
+table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:6px 10px;text-align:left}
+label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:96px}input[type=text]{min-width:180px}
+input[type=range]{vertical-align:middle}.sw{display:inline-block;width:64px;height:64px;border:1px solid #b9c2d0;border-radius:10px;vertical-align:middle}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:10px}.cell{border:1px solid #dde2ea;border-radius:10px;padding:8px;cursor:pointer;background:#fff;text-align:left;font-size:13px}
+.chip{height:38px;border-radius:7px;border:1px solid #0002;margin-bottom:5px}canvas,img.prev{max-width:100%;border:1px solid #dde2ea;border-radius:10px}
+.stage{display:flex;align-items:center;justify-content:center;min-height:180px;background:#eef1f6;border-radius:10px;padding:22px;overflow:hidden}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#334155"/><text x="17" y="23" font-size="16" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle"></></text></svg><span data-zh="代码生成图片" data-en="Code to Image">代码生成图片</span></h1>
+<p class="sub" data-zh="把代码渲染成带行号的图片，主题与字号可调，下载 PNG。纯浏览器本地生成。" data-en="Render code as an image with line numbers; theme and size adjustable, PNG download. Local only.">把代码渲染成带行号的图片，主题与字号可调，下载 PNG。纯浏览器本地生成。</p>
+<div class="card">
+<label><span data-zh="标题" data-en="Title">标题</span> <input type="text" id="titleIn" value="hello.js"></label>
+<label><span data-zh="主题" data-en="Theme">主题</span> <select id="themeIn">
+<option value="dark" data-zh="深色" data-en="Dark">深色</option><option value="light" data-zh="浅色" data-en="Light">浅色</option></select></label>
+<label><span data-zh="字号" data-en="Font size">字号</span> <input type="range" id="fsIn" min="12" max="28" value="16"> <span id="fsVal">16</span>px</label>
+<label><input type="checkbox" id="numIn" checked> <span data-zh="显示行号" data-en="Line numbers">显示行号</span></label>
+<textarea id="inp" data-ph-zh="粘贴代码…" data-ph-en="Paste code…" placeholder="粘贴代码…"></textarea>
+<p><canvas id="cv" width="800" height="300"></canvas></p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成图片" data-en="Render image">生成图片</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="dlBtn" data-zh="下载 PNG" data-en="Download PNG">下载 PNG</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+function download(name,blob){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),3000)}
+function downloadText(name,text){download(name,new Blob([text],{type:"text/plain;charset=utf-8"}))}
+function showOut(s){const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||""}
+const clamp=(v,a,b)=>Math.min(b,Math.max(a,v));
+function hexToRgb(h){h=h.replace("#","");if(h.length===3)h=h.split("").map(c=>c+c).join("");const n=parseInt(h,16);return{r:(n>>16)&255,g:(n>>8)&255,b:n&255}}
+function rgbToHex(r,g,b){return"#"+[r,g,b].map(v=>clamp(Math.round(v),0,255).toString(16).padStart(2,"0")).join("").toUpperCase()}
+function rgbToHsv(r,g,b){r/=255;g/=255;b/=255;const mx=Math.max(r,g,b),mn=Math.min(r,g,b),d=mx-mn;let h=0;
+if(d){if(mx===r)h=60*(((g-b)/d)%6);else if(mx===g)h=60*((b-r)/d+2);else h=60*((r-g)/d+4)}if(h<0)h+=360;
+return{h:Math.round(h),s:mx?Math.round(d/mx*100):0,v:Math.round(mx*100)}}
+function hsvToRgb(h,s,v){s/=100;v/=100;const c=v*s,x=c*(1-Math.abs((h/60)%2-1)),m=v-c;let r=0,g=0,b=0;
+if(h<60){r=c;g=x}else if(h<120){r=x;g=c}else if(h<180){g=c;b=x}else if(h<240){g=x;b=c}else if(h<300){r=x;b=c}else{r=c;b=x}
+return{r:Math.round((r+m)*255),g:Math.round((g+m)*255),b:Math.round((b+m)*255)}}
+
+function render(){showErr("");$("fsVal").textContent=$("fsIn").value;
+const code=$("inp").value.replace(/\t/g,"  ");
+if(!code.trim()){showErr(t("请先粘贴代码，或点「填入示例」。","Paste code or load the sample first."));return}
+const lines=code.split("\n"),fs=+$("fsIn").value,lh=Math.round(fs*1.55),pad=26,titleH=44;
+const dark=$("themeIn").value==="dark";
+const probe=document.createElement("canvas").getContext("2d");
+probe.font=fs+"px ui-monospace,Menlo,Consolas,monospace";
+const numW=$("numIn").checked?probe.measureText(String(lines.length)).width+22:0;
+const maxW=Math.max(...lines.map(l=>probe.measureText(l).width),120);
+const cv=$("cv");cv.width=Math.ceil(pad*2+numW+maxW);cv.height=titleH+pad+lines.length*lh+pad/2;
+const x=cv.getContext("2d");
+x.fillStyle=dark?"#0f172a":"#ffffff";x.fillRect(0,0,cv.width,cv.height);
+["#ef4444","#f59e0b","#22c55e"].forEach((c,i)=>{x.fillStyle=c;x.beginPath();x.arc(pad+i*24,22,7,0,7);x.fill()});
+x.fillStyle=dark?"#94a3b8":"#64748b";x.font="14px system-ui,sans-serif";x.textBaseline="middle";
+x.fillText($("titleIn").value||"code",pad+84,23);
+x.font=fs+"px ui-monospace,Menlo,Consolas,monospace";
+lines.forEach((ln,i)=>{const y=titleH+pad/2+i*lh+lh/2;
+if($("numIn").checked){x.fillStyle=dark?"#475569":"#94a3b8";x.textAlign="right";x.fillText(String(i+1),pad+numW-12,y)}
+x.textAlign="left";x.fillStyle=dark?"#e2e8f0":"#1c2430";x.fillText(ln,pad+numW,y)});
+showOut(t("已生成 ","Rendered ")+cv.width+"×"+cv.height+"px"+t("，共 "," image, ")+lines.length+t(" 行代码。"," lines."))}
+$("goBtn").addEventListener("click",render);
+["themeIn","fsIn","numIn","titleIn"].forEach(id=>$(id).addEventListener("input",()=>{if($("inp").value.trim())render()}));
+$("sampleBtn").addEventListener("click",()=>{
+$("inp").value="function greet(name) {\n  const msg = '你好，' + name;\n  console.log(msg);\n  return msg;\n}\ngreet('世界');";render()});
+$("dlBtn").addEventListener("click",()=>{if(!$("inp").value.trim()){showErr(t("还没有生成图片。","Nothing rendered yet."));return}
+$("cv").toBlob(b=>download("code.png",b),"image/png")});
+</script>
+</body></html>
