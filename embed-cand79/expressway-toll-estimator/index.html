@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>高速过路费估算小帮手</title>
+<meta name="description" content="输入高速里程和每公里费率，按车型系数估算过路费；勾选节假日免费时段（7座及以下小客车）则显示免费。费率各地不同，预填为常见示例，请按当地标准改。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%230891b2%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E路%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="高速过路费估算小帮手" data-en="Expressway Toll Estimator">高速过路费估算小帮手</h1>
+<p data-zh="输入高速里程和每公里费率，按车型系数估算过路费；勾选节假日免费时段（7座及以下小客车）则显示免费。费率各地不同，预填为常见示例，请按当地标准改。" data-en="Enter expressway distance and per-km rate; estimate toll by vehicle class. Tick the holiday free-passage option (≤7-seat cars) to show free. Rates vary by province — prefill is an example.">输入高速里程和每公里费率，按车型系数估算过路费；勾选节假日免费时段（7座及以下小客车）则显示免费。费率各地不同，预填为常见示例，请按当地标准改。</p>
+<div class="row"><div><label data-zh="高速里程（公里）" data-en="Distance (km)">高速里程（公里）</label><input id="km" type="number" value="320" min="0"></div>
+<div><label data-zh="一类车费率（元/公里）" data-en="Class-1 rate (¥/km)">一类车费率（元/公里）</label><input id="rate" type="number" step="0.01" value="0.45"></div>
+<div><label data-zh="车型" data-en="Vehicle class">车型</label><select id="cls"><option value="1">一类车（7座及以下）</option><option value="2">二类车</option><option value="3">三类车</option><option value="4">四类车</option></select></div></div>
+<label><input type="checkbox" id="free" style="width:auto"> <span data-zh="处于节假日免费时段（春节/清明/劳动节/国庆，7座及以下小客车）" data-en="During a toll-free holiday period (≤7-seat cars)">处于节假日免费时段（春节/清明/劳动节/国庆，7座及以下小客车）</span></label>
+<div class="out" id="out"></div>
+<p class="note" data-zh="提醒：实际收费按入口到出口的实际路径、桥梁隧道叠加费和当地费率计算，ETC 通常有折扣；免费时段以官方当年公布为准。本工具为估算。" data-en="Note: actual tolls depend on the exact route, bridge/tunnel surcharges and local rates; ETC usually discounts. Free periods follow official announcements. Estimate only.">提醒：实际收费按入口到出口的实际路径、桥梁隧道叠加费和当地费率计算，ETC 通常有折扣；免费时段以官方当年公布为准。本工具为估算。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function upd(){var r=TollLogic.calc(+$('km').value,+$('rate').value,+$('cls').value,$('free').checked);
+ if(r.error){$('out').textContent=lang==='zh'?'请输入有效的里程与费率（≥0）。':'Enter valid distance and rate (≥0).';return;}
+ $('out').textContent=r.free?(lang==='zh'?'节假日免费时段：¥0（7座及以下小客车）':'Holiday free period: ¥0 (≤7-seat car)')
+  :(lang==='zh'?'估算过路费：¥':'Estimated toll: ¥')+r.toll.toFixed(2)+(lang==='zh'?'（车型系数 ×':' (class factor ×')+r.factor+'）';}
+['km','rate','cls','free'].forEach(function(id){$(id).addEventListener('input',upd);$(id).addEventListener('change',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

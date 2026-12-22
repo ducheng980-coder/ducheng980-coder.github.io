@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>正则表达式测试小帮手</title>
+<meta name="description" content="写正则、贴文本，实时看全部匹配、位置和捕获分组，全程本地运行不上传。超长文本或复杂正则可能较慢，已做长度上限保护。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%237c3aed%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E则%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="正则表达式测试小帮手" data-en="Regex Tester">正则表达式测试小帮手</h1>
+<p data-zh="写正则、贴文本，实时看全部匹配、位置和捕获分组，全程本地运行不上传。超长文本或复杂正则可能较慢，已做长度上限保护。" data-en="Write a pattern, paste text, and see all matches, positions and capture groups instantly — fully local. Length caps guard against runaway patterns.">写正则、贴文本，实时看全部匹配、位置和捕获分组，全程本地运行不上传。超长文本或复杂正则可能较慢，已做长度上限保护。</p>
+<div class="row"><div><label data-zh="正则表达式" data-en="Pattern">正则表达式</label><input id="pat" value="\d{4}-\d{2}-\d{2}"></div>
+<div><label data-zh="标志（g i m s u）" data-en="Flags (g i m s u)">标志（g i m s u）</label><input id="flags" value="g"></div></div>
+<label data-zh="测试文本" data-en="Test text">测试文本</label>
+<textarea id="text" rows="5">会议在 2026-12-25，截止 2027-01-03，旧记录 2025-06-30。</textarea>
+<div class="out" id="out"></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function upd(){var r=RegexLogic.run($('pat').value,$('flags').value,$('text').value);
+ if(r.error==='bad-pattern'){$('out').textContent=(lang==='zh'?'正则语法错误：':'Pattern error: ')+r.message;return;}
+ if(r.error==='too-long'){$('out').textContent=lang==='zh'?'文本或正则过长（上限 20000 / 1000 字符）。':'Text or pattern too long (caps 20000 / 1000 chars).';return;}
+ if(!r.matches.length){$('out').textContent=lang==='zh'?'无匹配。':'No matches.';return;}
+ $('out').textContent=(lang==='zh'?'共 ':'')+r.matches.length+(lang==='zh'?' 处匹配：\n':' matches:\n')+
+  r.matches.map(function(m,i){return '#'+(i+1)+' ['+m.index+'] '+JSON.stringify(m.text)+(m.groups.length?'  groups='+JSON.stringify(m.groups):'');}).join('\n');}
+['pat','flags','text'].forEach(function(id){$(id).addEventListener('input',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>颜色对比度检测小帮手</title>
+<meta name="description" content="选文字色和背景色，算对比度并判断是否通过 WCAG AA / AAA（普通文字与大字），做网页和海报配色时先查一查。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%239333ea%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E比%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="颜色对比度检测小帮手" data-en="WCAG Contrast Checker">颜色对比度检测小帮手</h1>
+<p data-zh="选文字色和背景色，算对比度并判断是否通过 WCAG AA / AAA（普通文字与大字），做网页和海报配色时先查一查。" data-en="Pick text and background colors to get the contrast ratio and WCAG AA/AAA pass levels for normal and large text.">选文字色和背景色，算对比度并判断是否通过 WCAG AA / AAA（普通文字与大字），做网页和海报配色时先查一查。</p>
+<div class="row"><div><label data-zh="文字颜色" data-en="Text color">文字颜色</label><input id="fg" type="color" value="#333333"><input id="fgHex" value="#333333"></div>
+<div><label data-zh="背景颜色" data-en="Background color">背景颜色</label><input id="bg" type="color" value="#ffffff"><input id="bgHex" value="#ffffff"></div></div>
+<div id="preview" style="padding:16px;border-radius:8px;font-size:20px;margin:8px 0">示例文字 Sample Text 123</div>
+<div class="out" id="out"></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function sync(a,b){$(a).addEventListener('input',function(){$(b).value=$(a).value;upd();});
+ $(b).addEventListener('input',function(){if(/^#[0-9a-fA-F]{6}$/.test($(b).value))$(a).value=$(b).value;upd();});}
+function upd(){var r=ContrastLogic.check($('fgHex').value,$('bgHex').value);
+ if(r.error){$('out').textContent=lang==='zh'?'请输入 #RRGGBB 格式颜色。':'Enter colors as #RRGGBB.';return;}
+ $('preview').style.color=$('fgHex').value;$('preview').style.background=$('bgHex').value;
+ var yn=function(b){return b?(lang==='zh'?'通过 ✓':'Pass ✓'):(lang==='zh'?'不通过 ✗':'Fail ✗');};
+ $('out').textContent=(lang==='zh'?'对比度 ':'Ratio ')+r.ratio.toFixed(2)+' : 1\nAA '+(lang==='zh'?'普通文字':'normal')+' (≥4.5): '+yn(r.aaNormal)+
+  '\nAA '+(lang==='zh'?'大字':'large')+' (≥3): '+yn(r.aaLarge)+'\nAAA '+(lang==='zh'?'普通文字':'normal')+' (≥7): '+yn(r.aaaNormal)+
+  '\nAAA '+(lang==='zh'?'大字':'large')+' (≥4.5): '+yn(r.aaaLarge);}
+sync('fg','fgHex');sync('bg','bgHex');window.onLang=upd;upd();
+</script>
+</body>
+</html>

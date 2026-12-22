@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>快递运费估算小帮手</title>
+<meta name="description" content="按首重、续重单价估算寄件运费，填了长宽高还会算体积重取较大者。各快递公司价格不同，预填为示例，请按所用快递的报价改。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23059669%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E递%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="快递运费估算小帮手" data-en="Courier Fee Estimator">快递运费估算小帮手</h1>
+<p data-zh="按首重、续重单价估算寄件运费，填了长宽高还会算体积重取较大者。各快递公司价格不同，预填为示例，请按所用快递的报价改。" data-en="Estimate shipping by first-weight and extra-weight pricing; with dimensions it also computes volumetric weight and uses the larger. Prefill is an example — use your courier's quote.">按首重、续重单价估算寄件运费，填了长宽高还会算体积重取较大者。各快递公司价格不同，预填为示例，请按所用快递的报价改。</p>
+<div class="row"><div><label data-zh="实际重量（kg）" data-en="Actual weight (kg)">实际重量（kg）</label><input id="w" type="number" step="0.1" value="2.3"></div>
+<div><label data-zh="首重（kg）" data-en="First weight (kg)">首重（kg）</label><input id="fw" type="number" step="0.1" value="1"></div>
+<div><label data-zh="首重价（元）" data-en="First price (¥)">首重价（元）</label><input id="fp" type="number" step="0.5" value="12"></div>
+<div><label data-zh="续重单价（元/kg）" data-en="Extra ¥/kg">续重单价（元/kg）</label><input id="ep" type="number" step="0.5" value="5"></div></div>
+<div class="row"><div><label data-zh="长（cm，可空）" data-en="Length cm (optional)">长（cm，可空）</label><input id="len" type="number"></div>
+<div><label data-zh="宽（cm）" data-en="Width cm">宽（cm）</label><input id="wid" type="number"></div>
+<div><label data-zh="高（cm）" data-en="Height cm">高（cm）</label><input id="hei" type="number"></div>
+<div><label data-zh="体积系数（常用6000）" data-en="Volumetric divisor">体积系数（常用6000）</label><input id="div" type="number" value="6000"></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="提醒：续重通常不足1kg按1kg计；偏远地区、保价、包装另收费。以快递公司实际报价为准。" data-en="Note: extra weight usually rounds up to whole kg; remote areas, insurance and packaging cost extra. Courier quote prevails.">提醒：续重通常不足1kg按1kg计；偏远地区、保价、包装另收费。以快递公司实际报价为准。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function upd(){var r=CourierLogic.calc(+$('w').value,+$('fw').value,+$('fp').value,+$('ep').value,
+ +$('len').value||0,+$('wid').value||0,+$('hei').value||0,+$('div').value);
+ if(r.error){$('out').textContent=lang==='zh'?'请检查输入：重量>0，价格≥0。':'Check inputs: weight > 0, prices ≥ 0.';return;}
+ $('out').textContent=(lang==='zh'?'计费重 ':'Billable weight ')+r.billable.toFixed(2)+' kg'+(r.volumetric>0?(lang==='zh'?'（体积重 ':' (volumetric ')+r.volumetric.toFixed(2)+' kg）':'')+
+  '\n'+(lang==='zh'?'估算运费：¥':'Estimated fee: ¥')+r.fee.toFixed(2);}
+['w','fw','fp','ep','len','wid','hei','div'].forEach(function(id){$(id).addEventListener('input',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

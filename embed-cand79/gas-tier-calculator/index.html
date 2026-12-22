@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>居民燃气阶梯气价计算小帮手</title>
+<meta name="description" content="输入用气量和本地三档阶梯的界限与单价，算出总气费和每档用量，跨档一目了然。档位单价请按当地燃气公司公布填写，页面预填仅为示例。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23ea580c%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E气%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="居民燃气阶梯气价计算小帮手" data-en="Household Gas Tier Price Calculator">居民燃气阶梯气价计算小帮手</h1>
+<p data-zh="输入用气量和本地三档阶梯的界限与单价，算出总气费和每档用量，跨档一目了然。档位单价请按当地燃气公司公布填写，页面预填仅为示例。" data-en="Enter gas usage plus your local three-tier limits and prices to get the total bill and per-tier breakdown. Prefilled values are examples only — use your local utility's published tiers.">输入用气量和本地三档阶梯的界限与单价，算出总气费和每档用量，跨档一目了然。档位单价请按当地燃气公司公布填写，页面预填仅为示例。</p>
+<div class="row"><div><label data-zh="用气量（立方米）" data-en="Usage (m³)">用气量（立方米）</label><input id="usage" type="number" value="420" min="0"></div>
+<div><label data-zh="一档上限（m³）" data-en="Tier 1 limit (m³)">一档上限（m³）</label><input id="l1" type="number" value="360"></div>
+<div><label data-zh="二档上限（m³）" data-en="Tier 2 limit (m³)">二档上限（m³）</label><input id="l2" type="number" value="600"></div></div>
+<div class="row"><div><label data-zh="一档单价（元/m³）" data-en="Tier 1 price">一档单价（元/m³）</label><input id="p1" type="number" step="0.01" value="2.50"></div>
+<div><label data-zh="二档单价（元/m³）" data-en="Tier 2 price">二档单价（元/m³）</label><input id="p2" type="number" step="0.01" value="3.00"></div>
+<div><label data-zh="三档单价（元/m³）" data-en="Tier 3 price">三档单价（元/m³）</label><input id="p3" type="number" step="0.01" value="3.75"></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="提醒：各地阶梯界限、单价和结算周期（按年/按月）不同，请以当地燃气公司账单为准；本工具只做测算。" data-en="Note: tier limits, prices and billing periods vary by city. This is an estimate only; your utility bill prevails.">提醒：各地阶梯界限、单价和结算周期（按年/按月）不同，请以当地燃气公司账单为准；本工具只做测算。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function upd(){var r=GasTierLogic.calc(+$('usage').value,+$('l1').value,+$('l2').value,+$('p1').value,+$('p2').value,+$('p3').value);
+ if(r.error){$('out').textContent=lang==='zh'?'请检查输入：用气量≥0，二档上限须大于一档上限，单价≥0。':'Check inputs: usage ≥ 0, tier2 limit > tier1 limit, prices ≥ 0.';return;}
+ var t=lang==='zh'?['一档','二档','三档']:['Tier 1','Tier 2','Tier 3'];
+ var s=r.tiers.map(function(x,i){return t[i]+': '+x.volume.toFixed(2)+' m³ × '+x.price.toFixed(2)+' = ¥'+x.amount.toFixed(2);}).join('\n');
+ s+='\n'+(lang==='zh'?'总气费：¥':'Total: ¥')+r.total.toFixed(2);
+ if(r.nextTierGap!==null)s+='\n'+(lang==='zh'?'距下一档还差 ':'To next tier: ')+r.nextTierGap.toFixed(2)+' m³';
+ $('out').textContent=s;}
+['usage','l1','l2','p1','p2','p3'].forEach(function(id){$(id).addEventListener('input',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

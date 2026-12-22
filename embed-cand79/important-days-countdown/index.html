@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>重要日子倒数小帮手</title>
+<meta name="description" content="把高考、婚礼、发工资、纪念日等重要日子列成清单，自动算还有多少天（或已过去多少天），保存在本机浏览器，不上传。已有单日倒计时工具，本工具是多日子清单版。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23db2777%27/%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E日%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:780px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=color]{width:80px;height:42px;padding:2px}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+canvas{max-width:100%;border:1px solid #ddd;border-radius:8px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="重要日子倒数小帮手" data-en="Important Days Countdown">重要日子倒数小帮手</h1>
+<p data-zh="把高考、婚礼、发工资、纪念日等重要日子列成清单，自动算还有多少天（或已过去多少天），保存在本机浏览器，不上传。已有单日倒计时工具，本工具是多日子清单版。" data-en="List important dates (exams, wedding, payday, anniversaries) and see days remaining or passed. Saved only in your browser. Unlike the single-date countdown timer, this keeps a whole list.">把高考、婚礼、发工资、纪念日等重要日子列成清单，自动算还有多少天（或已过去多少天），保存在本机浏览器，不上传。已有单日倒计时工具，本工具是多日子清单版。</p>
+<div class="row"><div><label data-zh="日子名称" data-en="Name">日子名称</label><input id="name" class="ph" data-zh="如：高考" data-en="e.g. Exam day"></div>
+<div><label data-zh="日期" data-en="Date">日期</label><input id="date" type="date"></div></div>
+<button id="add" type="button" data-zh="添加" data-en="Add">添加</button>
+<div class="out" id="out"></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+var KEY='important-days-v1';var items=[];
+try{items=JSON.parse(localStorage.getItem(KEY)||'[]');}catch(e){items=[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(items));}catch(e){}}
+function render(){var today=new Date();var rows=DaysLogic.sortItems(items,today);
+ if(!rows.length){$('out').textContent=lang==='zh'?'还没有日子，先添加一个。':'No dates yet — add one.';return;}
+ $('out').innerHTML=rows.map(function(r,i){var d=r.diff;
+  var txt=d>0?(lang==='zh'?'还有 '+d+' 天':d+' days left'):d===0?(lang==='zh'?'就是今天！':'Today!'):(lang==='zh'?'已过去 '+(-d)+' 天':(-d)+' days ago');
+  return esc(r.name)+' · '+r.date+' · '+txt+' <button type="button" data-del="'+esc(r.name)+'|'+r.date+'">'+(lang==='zh'?'删除':'Delete')+'</button>';}).join('<br>');
+ document.querySelectorAll('[data-del]').forEach(function(b){b.addEventListener('click',function(){
+  var p=b.dataset.del.split('|');items=items.filter(function(x){return !(x.name===p[0]&&x.date===p[1]);});save();render();});});}
+$('add').addEventListener('click',function(){var n=$('name').value.trim(),d=$('date').value;
+ if(!n||!DaysLogic.parseDate(d)){alert(lang==='zh'?'请填名称并选有效日期':'Enter a name and a valid date');return;}
+ items.push({name:n,date:d});save();$('name').value='';render();});
+window.onLang=render;render();
+</script>
+</body>
+</html>
