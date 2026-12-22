@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文本换行转换行符小帮手</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='42' font-size='28' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E文%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}textarea{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px}canvas{border:1px solid #888;touch-action:none;max-width:100%}</style></head><body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="文本换行转换行符小帮手" data-en="Newline to \n Converter">文本换行转换行符小帮手</h1>
+<p data-zh="把真实换行转成 \n 字面量。" data-en="Convert real line breaks to literal \n.">把真实换行转成 \n 字面量。</p>
+<label data-zh="粘贴多行文本。" data-en="Paste multi-line text.">粘贴多行文本。</label>
+<textarea id="i" rows="6">a
+b</textarea>
+<div class="out" id="o"></div>
+
+<p class="note" data-zh="纯浏览器本地处理，不上传任何数据。" data-en="Runs locally in your browser; nothing is uploaded.">纯浏览器本地处理，不上传任何数据。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang];});upd();});
+function upd(){try{document.getElementById('o').textContent=run(document.getElementById('i').value);}catch(e){document.getElementById('o').textContent=lang==='zh'?'输入有误，请按格式填写。':'Invalid input, check the format.';}}
+document.getElementById('i').addEventListener('input',upd);
+
+upd();
+</script></body></html>
