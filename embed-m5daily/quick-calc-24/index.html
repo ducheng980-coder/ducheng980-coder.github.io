@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>24点快算台 | 24 Game Solver</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:120px}input[type=text]{min-width:200px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b42318"/><text x="17" y="22" font-size="13" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">24</text></svg><span data-zh="24点快算台" data-en="24 Game Solver">24点快算台</span></h1>
+<p class="sub" data-zh="输入 4 个 1–13 的整数，用加减乘除和括号凑 24，精确分数求解。纯浏览器本地。" data-en="Enter four integers 1-13; exact-fraction search for + - x / expressions making 24. Local only.">输入 4 个 1–13 的整数，用加减乘除和括号凑 24，精确分数求解。纯浏览器本地。</p>
+<div class="card">
+<label><span data-zh="第1个数" data-en="Number 1">第1个数</span> <input type="number" id="aIn" value="3" step="1"></label><label><span data-zh="第2个数" data-en="Number 2">第2个数</span> <input type="number" id="bIn" value="3" step="1"></label><label><span data-zh="第3个数" data-en="Number 3">第3个数</span> <input type="number" id="cIn" value="8" step="1"></label><label><span data-zh="第4个数" data-en="Number 4">第4个数</span> <input type="number" id="dIn" value="8" step="1"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<p class="hint" data-zh="每个数必须用一次且只能用一次；除法按分数精确计算，不用浮点凑数。无解时会明确说明。" data-en="Each number used exactly once; division is exact fractions, no float fudging. No-solution is stated plainly.">每个数必须用一次且只能用一次；除法按分数精确计算，不用浮点凑数。无解时会明确说明。</p></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=4)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const PI=Math.PI;
+function needPos(pairs){for(const[v,zh,en]of pairs){if(!(v>0)){showErr(t(zh+"必须大于 0。",en+" must be greater than 0."));return false}}return true}
+
+function gcd(a,b){a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1}
+function frac(n,d){if(d<0){n=-n;d=-d}const g=gcd(n,d);return[n/g,d/g]}
+function solve24(nums){
+ const sols=new Set();
+ function rec(items){
+  if(sols.size>=200)return;
+  if(items.length===1){if(items[0].v[0]===24&&items[0].v[1]===1)sols.add(items[0].s);return}
+  for(let i=0;i<items.length;i++)for(let j=0;j<items.length;j++){if(i===j)continue;
+   const A=items[i],B=items[j],rest=items.filter((_,k)=>k!==i&&k!==j);
+   const ops=[["+",frac(A.v[0]*B.v[1]+B.v[0]*A.v[1],A.v[1]*B.v[1])],
+              ["-",frac(A.v[0]*B.v[1]-B.v[0]*A.v[1],A.v[1]*B.v[1])],
+              ["×",frac(A.v[0]*B.v[0],A.v[1]*B.v[1])]];
+   if(B.v[0]!==0)ops.push(["÷",frac(A.v[0]*B.v[1],A.v[1]*B.v[0])]);
+   for(const[op,v]of ops){
+     if((op==="+"||op==="×")&&i>j)continue;
+     rec(rest.concat([{v,s:"("+A.s+op+B.s+")"}]));
+   }
+  }
+ }
+ rec(nums.map(n=>({v:[n,1],s:String(n)})));
+ return[...sols];
+}
+function calc(){showErr("");const nums=["aIn","bIn","cIn","dIn"].map(num);
+ if(nums.some(v=>!Number.isInteger(v)||v<1||v>13)){showErr(t("请输入 4 个 1–13 的整数。","Enter four integers from 1 to 13."));return}
+ const sols=solve24(nums);
+ if(!sols.length){showOut(t("无解：","No solution: ")+nums.join(", ")+t(" 用加减乘除凑不出 24。"," cannot make 24 with + - x /."));return}
+ const show=sols.slice(0,20).map((s,i)=>(i+1)+". "+s+" = 24").join("\n");
+ showOut(t("共找到 ","Found ")+sols.length+t(" 种写法（去重后），显示前 "," distinct solutions, showing first ")+Math.min(20,sols.length)+t(" 种：\n"," :\n")+show)}
+function sample(){$("aIn").value=3;$("bIn").value=3;$("cIn").value=8;$("dIn").value=8}
+
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{sample();calc()});
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+window.onLang=()=>{if(lastOut||$("err").textContent)calc()};
+calc();
+</script>
+</body></html>

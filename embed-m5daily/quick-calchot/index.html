@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>热量换算器小帮手 | Heat Unit Converter</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:120px}input[type=text]{min-width:200px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#ea580c"/><text x="17" y="22" font-size="13" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">热</text></svg><span data-zh="热量换算器小帮手" data-en="Heat Unit Converter">热量换算器小帮手</span></h1>
+<p class="sub" data-zh="卡、大卡、焦耳、千焦、英热单位、瓦时之间一次换算。纯浏览器本地。" data-en="Convert cal, kcal, J, kJ, BTU and Wh in one go. Local only.">卡、大卡、焦耳、千焦、英热单位、瓦时之间一次换算。纯浏览器本地。</p>
+<div class="card">
+<label><span data-zh="数值" data-en="Value">数值</span> <input type="number" id="vIn" value="100" step="any"></label><label><span data-zh="单位" data-en="Unit">单位</span> <select id="uIn"><option value="kcal" data-zh="大卡 kcal" data-en="kcal">大卡 kcal</option><option value="cal" data-zh="卡 cal" data-en="cal">卡 cal</option><option value="kJ" data-zh="千焦 kJ" data-en="kJ">千焦 kJ</option><option value="J" data-zh="焦耳 J" data-en="J">焦耳 J</option><option value="BTU" data-zh="英热单位 BTU" data-en="BTU">英热单位 BTU</option><option value="Wh" data-zh="瓦时 Wh" data-en="Wh">瓦时 Wh</option></select></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<p class="hint" data-zh="按 1 kcal = 4184 J、1 BTU ≈ 1055.06 J、1 Wh = 3600 J 换算；食物标签的「大卡」即 kcal。" data-en="Uses 1 kcal = 4184 J, 1 BTU ≈ 1055.06 J, 1 Wh = 3600 J; food-label Calories are kcal.">按 1 kcal = 4184 J、1 BTU ≈ 1055.06 J、1 Wh = 3600 J 换算；食物标签的「大卡」即 kcal。</p></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=4)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const PI=Math.PI;
+function needPos(pairs){for(const[v,zh,en]of pairs){if(!(v>0)){showErr(t(zh+"必须大于 0。",en+" must be greater than 0."));return false}}return true}
+
+const TOJ={cal:4.184,kcal:4184,J:1,kJ:1000,BTU:1055.05585,Wh:3600};
+function calc(){showErr("");const v=num("vIn"),u=$("uIn").value;
+ if(!Number.isFinite(v)||v<0){showErr(t("数值必须是大于或等于 0 的数字。","Value must be a number >= 0."));return}
+ const j=v*TOJ[u];
+ const rows=[["J",j],["kJ",j/1000],["cal",j/4.184],["kcal",j/4184],["BTU",j/1055.05585],["Wh",j/3600]];
+ showOut(fmt(v)+" "+u+" =\n"+rows.map(r=>"  "+fmt(r[1],6)+" "+r[0]).join("\n"))}
+function sample(){$("vIn").value=100;$("uIn").value="kcal"}
+
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{sample();calc()});
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+window.onLang=()=>{if(lastOut||$("err").textContent)calc()};
+calc();
+</script>
+</body></html>

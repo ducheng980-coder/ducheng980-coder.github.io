@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF合并拆分工坊 | PDF Merge & Split</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b91c1c"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">PDF</text></svg><span data-zh="PDF合并拆分工坊" data-en="PDF Merge & Split">PDF合并拆分工坊</span></h1>
+<p class="sub" data-zh="纯浏览器本地合并多个 PDF、按页码拆分提取，不上传文件。自写最小 PDF 重组引擎。" data-en="Merge PDFs and extract pages locally in your browser. No upload. Hand-written minimal PDF engine.">纯浏览器本地合并多个 PDF、按页码拆分提取，不上传文件。自写最小 PDF 重组引擎。</p>
+<div class="card">
+<label><span data-zh="选择 PDF（可多选，合并用）" data-en="PDF files (merge)">选择 PDF（可多选，合并用）</span> <input type="file" id="fileIn" accept="application/pdf,.pdf" multiple></label><label><span data-zh="拆分：取第几页（逗号分隔，如 1,3）" data-en="Split pages (e.g. 1,3)">拆分：取第几页（逗号分隔，如 1,3）</span> <input type="text" id="pagesIn" value="2"></label><button type="button" id="mergeBtn" data-zh="合并下载" data-en="Merge & download">合并下载</button><button type="button" id="splitBtn" data-zh="拆分提取下载" data-en="Extract & download">拆分提取下载</button><p class="hint" data-zh="限制：支持未加密、对象未压缩的常规 PDF；加密 PDF、对象流/交叉引用流压缩的 PDF 会明确报错不产出假文件。文件只在本机处理。" data-en="Limits: unencrypted PDFs with plain objects; encrypted or object-stream PDFs error out clearly. Files stay local.">限制：支持未加密、对象未压缩的常规 PDF；加密 PDF、对象流/交叉引用流压缩的 PDF 会明确报错不产出假文件。文件只在本机处理。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+// --- minimal local PDF merge/split: renumber plain indirect objects, rebuild Pages tree ---
+function pdfParse(buf){
+ const bytes=new Uint8Array(buf);
+ const head=new TextDecoder("latin1").decode(bytes.slice(0,8));
+ if(!head.startsWith("%PDF-"))throw new Error(t("不是 PDF 文件。","Not a PDF file."));
+ const s=new TextDecoder("latin1").decode(bytes);
+ if(/\/Encrypt\b/.test(s))throw new Error(t("加密 PDF 不支持。","Encrypted PDF not supported."));
+ if(/\/ObjStm\b/.test(s)||/\/XRef\b/.test(s))throw new Error(t("对象流/交叉引用流压缩的 PDF 不支持，请先用其他工具另存为普通 PDF。","Object-stream/xref-stream PDF not supported."));
+ const objs=new Map();const re=/(\d+)\s+(\d+)\s+obj\b/g;let m;
+ while((m=re.exec(s))){const num=+m[1],start=re.lastIndex;const end=s.indexOf("endobj",start);
+  if(end<0)continue;objs.set(num,s.slice(start,end));re.lastIndex=end+6}
+ if(!objs.size)throw new Error(t("未找到 PDF 对象，文件可能损坏或为压缩格式。","No PDF objects found."));
+ let pageNums=[];
+ for(const[n,body]of objs){if(/\/Type\s*\/Pages\b/.test(body)){
+   const kids=/\/Kids\s*\[([^\]]*)\]/.exec(body);
+   if(kids){const refs=[...kids[1].matchAll(/(\d+)\s+\d+\s+R/g)].map(x=>+x[1]);
+     // keep only refs that are /Type /Page (skip nested Pages nodes handled below)
+     for(const r of refs){const b=objs.get(r)||"";if(/\/Type\s*\/Page\b/.test(b)&&!/\/Type\s*\/Pages\b/.test(b))pageNums.push(r)}}}}
+ if(!pageNums.length){for(const[n,body]of objs)if(/\/Type\s*\/Page\b/.test(body)&&!/\/Type\s*\/Pages\b/.test(body))pageNums.push(n)}
+ pageNums=[...new Set(pageNums)].sort((a,b)=>a-b);
+ // preserve document order when Kids order known: re-sort only if single Pages node gave order
+ if(!pageNums.length)throw new Error(t("未找到页面。","No pages found."));
+ return{objs,pageNums};
+}
+function pdfBuild(docs,pageSel){
+ // docs: [{objs,pageNums}], pageSel: [{doc,pageNum}] in output order
+ let next=3;const outObjs=new Map();const pageObjNums=[];
+ const mappings=docs.map(d=>{const map=new Map();
+   for(const n of d.objs.keys()){const b=d.objs.get(n);
+     if(/\/Type\s*\/(Catalog|Pages)\b/.test(b))continue;map.set(n,next++)}
+   return map});
+ docs.forEach((d,di)=>{const map=mappings[di];
+   for(const[n,body]of d.objs){if(!map.has(n))continue;
+     let b=body;
+     const streamIdx=b.indexOf("stream");
+     let dictPart=streamIdx>=0?b.slice(0,streamIdx):b;
+     let rest=streamIdx>=0?b.slice(streamIdx):"";
+     dictPart=dictPart.replace(/(\d+)\s+\d+\s+R/g,(mm,ref)=>map.has(+ref)?map.get(+ref)+" 0 R":mm);
+     dictPart=dictPart.replace(/\/Parent\s+\d+\s+\d+\s+R/,"/Parent 2 0 R");
+     outObjs.set(map.get(n),dictPart+rest)}});
+ for(const sel of pageSel)pageObjNums.push(mappings[sel.doc].get(sel.pageNum));
+ outObjs.set(2,"<< /Type /Pages /Kids ["+pageObjNums.map(n=>n+" 0 R").join(" ")+"] /Count "+pageObjNums.length+" >>");
+ outObjs.set(1,"<< /Type /Catalog /Pages 2 0 R >>");
+ const enc=new TextEncoder();let parts=[],offset=0;const offsets=new Map();
+ function push(str){const b=new Uint8Array(str.length);for(let i=0;i<str.length;i++)b[i]=str.charCodeAt(i)&0xff;parts.push(b);offset+=b.length}
+ push("%PDF-1.4\n");
+ const nums=[...outObjs.keys()].sort((a,b)=>a-b);
+ for(const n of nums){offsets.set(n,offset);push(n+" 0 obj\n"+outObjs.get(n).replace(/^\s+|\s+$/g,"")+"\nendobj\n")}
+ const xrefPos=offset,maxN=Math.max(...nums);
+ let xref="xref\n0 "+(maxN+1)+"\n0000000000 65535 f \n";
+ for(let i=1;i<=maxN;i++)xref+=String(offsets.get(i)||0).padStart(10,"0")+" 00000 n \n";
+ push(xref+"trailer\n<< /Size "+(maxN+1)+" /Root 1 0 R >>\nstartxref\n"+xrefPos+"\n%%EOF\n");
+ const total=parts.reduce((a,b)=>a+b.length,0),all=new Uint8Array(total);let p=0;
+ for(const b of parts){all.set(b,p);p+=b.length}
+ return all;
+}
+function makeSamplePdf(texts){
+ const objs=new Map();let n=3;const pageNums=[];
+ texts.forEach((txt,i)=>{const content="BT /F1 24 Tf 72 720 Td ("+txt+") Tj ET";
+   const cNum=n++;objs.set(cNum,"<< /Length "+content.length+" >>\nstream\n"+content+"\nendstream");
+   const pNum=n++;pageNums.push(pNum);
+   objs.set(pNum,"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents "+cNum+" 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>")});
+ objs.set(2,"<< /Type /Pages /Kids ["+pageNums.map(x=>x+" 0 R").join(" ")+"] /Count "+pageNums.length+" >>");
+ objs.set(1,"<< /Type /Catalog /Pages 2 0 R >>");
+ // serialize via pdfBuild on itself
+ return pdfBuild([{objs,pageNums}],pageNums.map(p=>({doc:0,pageNum:p})));
+}
+function download(bytes,name){const blob=new Blob([bytes],{type:"application/pdf"});
+ const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();
+ setTimeout(()=>URL.revokeObjectURL(a.href),4000)}
+async function readFiles(){const fs=[...fileIn.files];
+ if(!fs.length)throw new Error(t("请先选择 PDF 文件。","Choose PDF file(s) first."));
+ const docs=[];for(const f of fs)docs.push(pdfParse(await f.arrayBuffer()));return docs}
+async function doMerge(){showErr("");try{const docs=await readFiles();
+ const sel=[];docs.forEach((d,di)=>d.pageNums.forEach(p=>sel.push({doc:di,pageNum:p})));
+ const out=pdfBuild(docs,sel);download(out,"merged.pdf");
+ showOut(t("合并完成："+docs.length+" 个文件，共 "+sel.length+" 页，输出 "+out.length+" 字节，已下载 merged.pdf",
+ "Merged "+docs.length+" files, "+sel.length+" pages, "+out.length+" bytes -> merged.pdf"))}
+ catch(e){showErr(e.message)}}
+async function doSplit(){showErr("");try{const docs=await readFiles();const d=docs[0];
+ const want=pagesIn.value.split(/[,，\s]+/).filter(Boolean).map(Number);
+ if(!want.length||want.some(x=>!Number.isInteger(x)||x<1||x>d.pageNums.length))
+   throw new Error(t("页码须在 1–"+d.pageNums.length+" 之间。","Pages must be 1-"+d.pageNums.length+"."));
+ const out=pdfBuild([d],want.map(x=>({doc:0,pageNum:d.pageNums[x-1]})));
+ download(out,"extracted.pdf");
+ showOut(t("拆分提取完成：取第 "+want.join(",")+" 页，共 "+want.length+" 页，输出 "+out.length+" 字节，已下载 extracted.pdf",
+ "Extracted pages "+want.join(",")+" ("+want.length+" pages, "+out.length+" bytes) -> extracted.pdf"))}
+ catch(e){showErr(e.message)}}
+function calc(){doMerge()}
+$("goBtn").addEventListener("click",doMerge);
+$("mergeBtn").addEventListener("click",doMerge);
+$("splitBtn").addEventListener("click",doSplit);
+$("sampleBtn").addEventListener("click",()=>{showErr("");try{
+ const a=pdfParse(makeSamplePdf(["Hello page 1","Hello page 2"]).buffer);
+ const b=pdfParse(makeSamplePdf(["Third doc page"]).buffer);
+ const sel=[];[a,b].forEach((d,di)=>d.pageNums.forEach(p=>sel.push({doc:di,pageNum:p})));
+ const merged=pdfBuild([a,b],sel);
+ const check=pdfParse(merged.buffer);
+ const split=pdfBuild([check],[{doc:0,pageNum:check.pageNums[1]}]);
+ const check2=pdfParse(split.buffer);
+ window.__pdfDemo={mergedPages:check.pageNums.length,mergedBytes:merged.length,splitPages:check2.pageNums.length};
+ showOut(t("示例合并完成：2 个示例 PDF（2 页 + 1 页）合并为 "+check.pageNums.length+" 页，输出 "+merged.length+" 字节\n示例拆分完成：从合并结果提取第 2 页，共 "+check2.pageNums.length+" 页，输出 "+split.length+" 字节\n选好自己的 PDF 后点「合并下载」或「拆分提取下载」。",
+ "Sample merge: 2 PDFs (2+1 pages) -> "+check.pageNums.length+" pages, "+merged.length+" bytes\nSample split: extracted page 2 -> "+check2.pageNums.length+" page, "+split.length+" bytes"))}
+ catch(e){showErr(e.message)}});
+window.__pdf={pdfParse,pdfBuild,makeSamplePdf};
+
+</script></body></html>

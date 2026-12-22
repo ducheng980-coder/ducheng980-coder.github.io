@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>涂料用量快算台 | Paint Quantity Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:120px}input[type=text]{min-width:200px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#db2777"/><text x="17" y="22" font-size="13" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">漆</text></svg><span data-zh="涂料用量快算台" data-en="Paint Quantity Calculator">涂料用量快算台</span></h1>
+<p class="sub" data-zh="按涂刷面积、遍数、覆盖率估算涂料升数、桶数与费用。纯浏览器本地。" data-en="Paint litres, cans and cost from area, coats and coverage. Local only.">按涂刷面积、遍数、覆盖率估算涂料升数、桶数与费用。纯浏览器本地。</p>
+<div class="card">
+<label><span data-zh="涂刷面积（m²）" data-en="Area (m²)">涂刷面积（m²）</span> <input type="number" id="areaIn" value="50" step="any"></label><label><span data-zh="遍数" data-en="Coats">遍数</span> <input type="number" id="coatsIn" value="2" step="1"></label><label><span data-zh="覆盖率（m²/L/遍）" data-en="Coverage (m²/L/coat)">覆盖率（m²/L/遍）</span> <input type="number" id="covIn" value="10" step="any"></label><label><span data-zh="损耗（%）" data-en="Wastage (%)">损耗（%）</span> <input type="number" id="wasteIn" value="0" step="any"></label><label><span data-zh="每桶容量（L）" data-en="Can size (L)">每桶容量（L）</span> <input type="number" id="canIn" value="5" step="any"></label><label><span data-zh="每升价格（元）" data-en="Price per litre (¥)">每升价格（元）</span> <input type="number" id="priceIn" value="40" step="any"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<p class="hint" data-zh="用量 = 面积×遍数÷覆盖率×(1+损耗)；桶数向上取整。覆盖率以涂料说明为准。" data-en="Litres = area x coats / coverage x (1+wastage); cans rounded up. Check the paint label for coverage.">用量 = 面积×遍数÷覆盖率×(1+损耗)；桶数向上取整。覆盖率以涂料说明为准。</p></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=4)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const PI=Math.PI;
+function needPos(pairs){for(const[v,zh,en]of pairs){if(!(v>0)){showErr(t(zh+"必须大于 0。",en+" must be greater than 0."));return false}}return true}
+
+function calc(){showErr("");const area=num("areaIn"),coats=num("coatsIn"),cov=num("covIn"),waste=num("wasteIn"),can=num("canIn"),price=num("priceIn");
+ if(!needPos([[area,"涂刷面积","Area"],[cov,"覆盖率","Coverage"],[can,"每桶容量","Can size"]]))return;
+ if(!Number.isInteger(coats)||coats<1){showErr(t("遍数必须是正整数。","Coats must be a positive integer."));return}
+ if(!(waste>=0)||!(price>=0)){showErr(t("损耗和价格不能为负数。","Wastage and price cannot be negative."));return}
+ const litres=area*coats/cov*(1+waste/100),cans=Math.ceil(litres/can);
+ showOut(t("需要涂料 ≈ ","Paint needed ≈ ")+fmt(litres)+" L\n"+t("需买 ","Cans to buy: ")+cans+t(" 桶（每桶 "," (")+fmt(can)+t(" L），共 "," L each), total ")+fmt(cans*can)+" L\n"+t("按用量费用 ≈ ¥","Cost by usage ≈ ¥")+fmt(litres*price)+"\n"+t("按整桶费用 ≈ ¥","Cost by whole cans ≈ ¥")+fmt(cans*can*price))}
+function sample(){$("areaIn").value=50;$("coatsIn").value=2;$("covIn").value=10;$("wasteIn").value=0;$("canIn").value=5;$("priceIn").value=40}
+
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{sample();calc()});
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+window.onLang=()=>{if(lastOut||$("err").textContent)calc()};
+calc();
+</script>
+</body></html>

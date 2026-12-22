@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>在线节拍器 | Online Metronome</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0e7490"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">拍</text></svg><span data-zh="在线节拍器" data-en="Online Metronome">在线节拍器</span></h1>
+<p class="sub" data-zh="WebAudio 本地发声节拍器，BPM、每小节拍数、敲击测速。纯本地。" data-en="WebAudio metronome: BPM, beats per bar, tap tempo. Local only.">WebAudio 本地发声节拍器，BPM、每小节拍数、敲击测速。纯本地。</p>
+<div class="card">
+<label><span data-zh="BPM" data-en="BPM">BPM</span> <input type="number" id="bpmIn" value="120" step="1"></label><label><span data-zh="每小节拍数" data-en="Beats/bar">每小节拍数</span> <input type="number" id="beatsIn" value="4" step="1"></label><button type="button" id="stopBtn" data-zh="停止" data-en="Stop">停止</button><button type="button" id="tapBtn" data-zh="敲击测速" data-en="Tap tempo">敲击测速</button><p class="hint" data-zh="点「计算」开始发声（浏览器要求用户手势后才能出声）；重拍为高音。" data-en="Press Calculate to start audio (browser requires a user gesture); accent on beat 1.">点「计算」开始发声（浏览器要求用户手势后才能出声）；重拍为高音。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+let ctx=null,timer=null,beat=0,playing=false,taps=[];
+function beep(accent){if(!ctx)return;const o=ctx.createOscillator(),g=ctx.createGain();
+o.frequency.value=accent?1568:1046;g.gain.setValueAtTime(0.25,ctx.currentTime);
+g.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+0.09);
+o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+0.1)}
+function stopMetro(){if(timer)clearInterval(timer);timer=null;playing=false;
+showOut(t("节拍器已停止。","Metronome stopped."))}
+function calc(){showErr("");const bpm=num("bpmIn"),beats=num("beatsIn");
+if(!Number.isInteger(bpm)||bpm<30||bpm>300){showErr(t("BPM 须为 30–300 的整数。","BPM must be an integer 30-300."));return}
+if(!Number.isInteger(beats)||beats<1||beats>12){showErr(t("每小节拍数须为 1–12 的整数。","Beats/bar must be an integer 1-12."));return}
+try{if(!ctx)ctx=new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume()}catch(e){}
+if(timer)clearInterval(timer);beat=0;playing=true;
+const ms=60000/bpm;
+const tick=()=>{beep(beat%beats===0);beat++};tick();timer=setInterval(tick,ms);
+showOut(t("节拍器播放中："+bpm+" BPM，每小节 "+beats+" 拍，每拍 "+fmt(ms,0)+" ms。点「停止」结束。",
+"Playing: "+bpm+" BPM, "+beats+" beats/bar, "+fmt(ms,0)+" ms per beat. Press Stop to end."))}
+$("goBtn").addEventListener("click",calc);
+$("stopBtn").addEventListener("click",stopMetro);
+$("tapBtn").addEventListener("click",()=>{const now=performance.now();taps.push(now);
+taps=taps.filter(x=>now-x<3000);
+if(taps.length>=2){const avg=(taps[taps.length-1]-taps[0])/(taps.length-1);
+const bpm=Math.round(60000/avg);bpmIn.value=bpm;
+showOut(t("敲击测速：约 "+bpm+" BPM（已填入）","Tap tempo: about "+bpm+" BPM (filled in)"))}
+else showOut(t("继续敲击测速…","Keep tapping..."))});
+$("sampleBtn").addEventListener("click",()=>{bpmIn.value=120;beatsIn.value=4;calc()});
+window.__metroState=()=>playing;
+
+</script></body></html>

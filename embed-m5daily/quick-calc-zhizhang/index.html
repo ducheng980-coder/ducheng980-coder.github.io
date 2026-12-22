@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸张克重与厚度转换小帮手 | Paper GSM ↔ Thickness</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:120px}input[type=text]{min-width:200px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b45309"/><text x="17" y="22" font-size="13" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">纸</text></svg><span data-zh="纸张克重与厚度转换小帮手" data-en="Paper GSM ↔ Thickness">纸张克重与厚度转换小帮手</span></h1>
+<p class="sub" data-zh="纸张克重（g/m²）与厚度（µm/mm）按纸密度互转。纯浏览器本地。" data-en="Paper grammage (gsm) and thickness (µm/mm) via paper density. Local only.">纸张克重（g/m²）与厚度（µm/mm）按纸密度互转。纯浏览器本地。</p>
+<div class="card">
+<label><span data-zh="方向" data-en="Direction">方向</span> <select id="modeIn"><option value="g2t" data-zh="克重 → 厚度" data-en="GSM → Thickness">克重 → 厚度</option><option value="t2g" data-zh="厚度 → 克重" data-en="Thickness → GSM">厚度 → 克重</option></select></label><label><span data-zh="数值" data-en="Value">数值</span> <input type="number" id="vIn" value="80" step="any"></label><label><span data-zh="纸密度（g/cm³）" data-en="Paper density (g/cm³)">纸密度（g/cm³）</span> <input type="number" id="denIn" value="0.8" step="any"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<p class="hint" data-zh="厚度(µm)=克重÷密度；普通复印纸密度约 0.8、铜版纸约 1.1，具体以实测为准。" data-en="Thickness(µm)=gsm/density; copy paper ≈0.8, coated ≈1.1 g/cm³. Measure to confirm.">厚度(µm)=克重÷密度；普通复印纸密度约 0.8、铜版纸约 1.1，具体以实测为准。</p></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=4)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const PI=Math.PI;
+function needPos(pairs){for(const[v,zh,en]of pairs){if(!(v>0)){showErr(t(zh+"必须大于 0。",en+" must be greater than 0."));return false}}return true}
+
+function calc(){showErr("");const v=num("vIn"),den=num("denIn"),m=$("modeIn").value;
+ if(!needPos([[v,"数值","Value"],[den,"纸密度","Paper density"]]))return;
+ if(m==="g2t"){const um=v/den;
+  showOut(fmt(v)+" g/m² ≈ "+fmt(um)+" µm = "+fmt(um/1000)+" mm"+t("（密度 "," (density ")+fmt(den)+" g/cm³)")}
+ else{const gsm=v*den;
+  showOut(fmt(v)+" µm ≈ "+fmt(gsm)+" g/m²"+t("（密度 "," (density ")+fmt(den)+" g/cm³)")}}
+function sample(){$("modeIn").value="g2t";$("vIn").value=80;$("denIn").value=0.8}
+
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{sample();calc()});
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+window.onLang=()=>{if(lastOut||$("err").textContent)calc()};
+calc();
+</script>
+</body></html>

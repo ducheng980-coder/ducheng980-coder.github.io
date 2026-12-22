@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月经周期推算器 | Menstrual Cycle Estimator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#c2417a"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">月</text></svg><span data-zh="月经周期推算器" data-en="Menstrual Cycle Estimator">月经周期推算器</span></h1>
+<p class="sub" data-zh="按末次月经首日与周期长度推算下次经期、排卵日与易孕期。纯本地，不上传。" data-en="Estimate next periods, ovulation and fertile window from last period start. Local only.">按末次月经首日与周期长度推算下次经期、排卵日与易孕期。纯本地，不上传。</p>
+<div class="card">
+<label><span data-zh="末次月经首日" data-en="Last period start">末次月经首日</span> <input type="date" id="lastIn" value="2026-12-01"></label><label><span data-zh="周期天数" data-en="Cycle days">周期天数</span> <input type="number" id="cycleIn" value="28" step="1"></label><label><span data-zh="经期天数" data-en="Period days">经期天数</span> <input type="number" id="periodIn" value="5" step="1"></label><p class="hint" data-zh="仅为日历推算估算，周期受压力、疾病、药物等影响；不能用于避孕或诊断，异常请就医咨询。" data-en="Calendar estimate only; cycles vary. Not for contraception or diagnosis; see a clinician if irregular.">仅为日历推算估算，周期受压力、疾病、药物等影响；不能用于避孕或诊断，异常请就医咨询。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+function calc(){showErr("");const a=parseDate(lastIn.value),c=num("cycleIn"),p=num("periodIn");
+if(!a){showErr(t("请填写末次月经首日。","Enter last period start date."));return}
+if(!Number.isInteger(c)||c<15||c>60){showErr(t("周期天数须为 15–60 的整数。","Cycle must be an integer 15-60."));return}
+if(!Number.isInteger(p)||p<1||p>15){showErr(t("经期天数须为 1–15 的整数。","Period must be an integer 1-15."));return}
+let lines=[];
+for(let i=1;i<=3;i++){const nxt=addDays(a,c*i),ov=addDays(nxt,-14);
+lines.push(t("第"+i+"次预计经期："+iso(nxt)+" 至 "+iso(addDays(nxt,p-1))+"；预计排卵日 "+iso(ov)+"；易孕期约 "+iso(addDays(ov,-5))+" 至 "+iso(addDays(ov,1)),
+"Period "+i+": "+iso(nxt)+" to "+iso(addDays(nxt,p-1))+"; est. ovulation "+iso(ov)+"; fertile approx "+iso(addDays(ov,-5))+" to "+iso(addDays(ov,1))))}
+showOut(lines.join("\n"))}
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{lastIn.value="2026-12-01";cycleIn.value=28;periodIn.value=5;calc()});
+
+</script></body></html>

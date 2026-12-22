@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工时排班周汇总 | Weekly Work Hours</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0369a1"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">工</text></svg><span data-zh="工时排班周汇总" data-en="Weekly Work Hours">工时排班周汇总</span></h1>
+<p class="sub" data-zh="逐行填一周每天的上下班与休息分钟，汇总工时、日超时与周超时。纯本地。" data-en="Enter each day's shift and break; totals plus daily/weekly overtime. Local only.">逐行填一周每天的上下班与休息分钟，汇总工时、日超时与周超时。纯本地。</p>
+<div class="card">
+<textarea id="inp" data-ph-zh="每行一天：09:00-18:00/60（斜杠后为休息分钟），休息日填 休" data-ph-en="One line per day: 09:00-18:00/60 (break minutes), or off" placeholder="每行一天：09:00-18:00/60，休息日填 休"></textarea><p class="hint" data-zh="跨夜班请拆到两天填写；超时口径为日超8小时、周超40小时的简单测算，实际以考勤制度与法规为准。" data-en="Split overnight shifts across days; overtime = over 8h/day and 40h/week, simple estimate.">跨夜班请拆到两天填写；超时口径为日超8小时、周超40小时的简单测算，实际以考勤制度与法规为准。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+function calc(){showErr("");const lines=inp.value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+if(!lines.length||lines.length>7){showErr(t("请填 1–7 行（每天一行）。","Enter 1-7 lines, one per day."));return}
+let total=0,dailyOT=0,out=[];
+for(let i=0;i<lines.length;i++){const s=lines[i];
+if(s==="休"||s.toLowerCase()==="off"){out.push(t("第"+(i+1)+"天：休息 0 小时","Day "+(i+1)+": off, 0h"));continue}
+const m=/^(\d{1,2}):(\d{2})-(\d{1,2}):(\d{2})(?:\/(\d+))?$/.exec(s);
+if(!m){showErr(t("第"+(i+1)+"行格式不对，应为 09:00-18:00/60 或 休。","Line "+(i+1)+" format: 09:00-18:00/60 or off."));return}
+const start=+m[1]*60+ +m[2],end=+m[3]*60+ +m[4],brk=m[5]?+m[5]:0;
+if(+m[1]>23||+m[3]>23||+m[2]>59||+m[4]>59||end<=start||brk>=end-start){showErr(t("第"+(i+1)+"行时间不合理（下班须晚于上班、休息须小于班次时长）。","Line "+(i+1)+" times invalid."));return}
+const h=(end-start-brk)/60;total+=h;if(h>8)dailyOT+=h-8;
+out.push(t("第"+(i+1)+"天："+fmt(h)+" 小时","Day "+(i+1)+": "+fmt(h)+"h"))}
+const weeklyOT=Math.max(0,total-40);
+showOut(out.join("\n")+t("\n本周总工时 = "+fmt(total)+" 小时\n日超时合计（>8h/天）= "+fmt(dailyOT)+" 小时\n周超时（>40h/周）= "+fmt(weeklyOT)+" 小时",
+"\nWeekly total = "+fmt(total)+"h\nDaily overtime (>8h) = "+fmt(dailyOT)+"h\nWeekly overtime (>40h) = "+fmt(weeklyOT)+"h"))}
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{inp.value="09:00-18:00/60\n09:00-18:00/60\n09:00-18:00/60\n09:00-18:00/60\n09:00-18:00/60\n09:00-13:00/0\n休";calc()});
+
+</script></body></html>

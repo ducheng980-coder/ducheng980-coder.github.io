@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>劳动合同经济补偿测算 | Labor Severance Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#2456c8"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">补</text></svg><span data-zh="劳动合同经济补偿测算" data-en="Labor Severance Calculator">劳动合同经济补偿测算</span></h1>
+<p class="sub" data-zh="按入职/离职日期与离职前12个月平均工资，估算经济补偿金 N 与 2N。纯本地。" data-en="Estimate severance N and 2N from service dates and average wage. Local only.">按入职/离职日期与离职前12个月平均工资，估算经济补偿金 N 与 2N。纯本地。</p>
+<div class="card">
+<label><span data-zh="入职日期" data-en="Start date">入职日期</span> <input type="date" id="startIn" value="2020-01-01"></label><label><span data-zh="离职日期" data-en="End date">离职日期</span> <input type="date" id="endIn" value="2025-07-01"></label><label><span data-zh="月平均工资 ¥" data-en="Avg monthly wage ¥">月平均工资 ¥</span> <input type="number" id="wageIn" value="10000" step="any"></label><label><span data-zh="当地社平工资3倍上限 ¥（0=不设）" data-en="3x local wage cap ¥ (0=none)">当地社平工资3倍上限 ¥（0=不设）</span> <input type="number" id="capIn" value="0" step="any"></label><p class="hint" data-zh="口径：每满1年1个月；6个月以上不满1年按1年；不满6个月0.5个月。工资超上限时按上限且年限最高12年。仅估算，不构成法律意见，具体以劳动法规、合同与仲裁/法院认定为准。" data-en="Rule: 1 month per year; >=6 months counts as a year; <6 months = 0.5. Cap applies wage cap and 12-year limit. Estimate only, not legal advice.">口径：每满1年1个月；6个月以上不满1年按1年；不满6个月0.5个月。工资超上限时按上限且年限最高12年。仅估算，不构成法律意见，具体以劳动法规、合同与仲裁/法院认定为准。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+function calc(){showErr("");const a=parseDate(startIn.value),b=parseDate(endIn.value),w=num("wageIn"),cap=num("capIn");
+if(!a||!b||b<=a){showErr(t("请填写正确的入职与离职日期（离职须晚于入职）。","Enter valid dates; end must be after start."));return}
+if(!need([[w,"月平均工资","Average wage"],[cap,"上限","Cap",1]]))return;
+let months=(b.getUTCFullYear()-a.getUTCFullYear())*12+(b.getUTCMonth()-a.getUTCMonth());
+let anchor=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+months,a.getUTCDate()));
+if(anchor>b){months--;anchor=new Date(Date.UTC(a.getUTCFullYear(),a.getUTCMonth()+months,a.getUTCDate()))}
+const extraDays=Math.round((b-anchor)/864e5);
+const years=Math.floor(months/12),rem=months%12;
+let n=years+(rem>=6||(rem===5&&extraDays>0&&false)?1:(rem>0||extraDays>0?0.5:0));
+if(rem>=6)n=years+1;else if(rem>0||extraDays>0)n=years+0.5;else n=years;
+let base=w,capped=false;
+if(cap>0&&w>cap){base=cap;capped=true;if(n>12)n=12}
+showOut(t("工作年限 ≈ "+years+" 年 "+rem+" 个月"+(extraDays?" "+extraDays+" 天":"")+"\n补偿月数 N = "+fmt(n,1)+" 个月\n计薪基数 = ¥"+fmt(base)+(capped?"（已按3倍上限封顶，年限最高12年）":"")+"\n经济补偿金 N = ¥"+fmt(base*n)+"\n违法解除赔偿金 2N（参考）= ¥"+fmt(base*n*2),
+"Service ≈ "+years+"y "+rem+"m"+(extraDays?" "+extraDays+"d":"")+"\nMonths N = "+fmt(n,1)+"\nWage base = ¥"+fmt(base)+(capped?" (capped)":"")+"\nSeverance N = ¥"+fmt(base*n)+"\n2N reference = ¥"+fmt(base*n*2)))}
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{startIn.value="2020-01-01";endIn.value="2025-07-01";wageIn.value=10000;capIn.value=0;calc()});
+
+</script></body></html>

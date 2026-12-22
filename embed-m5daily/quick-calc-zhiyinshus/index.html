@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>质因数分解快算台 | Prime Factorization</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:860px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:14px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:460px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:120px}input[type=text]{min-width:200px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#7e22ce"/><text x="17" y="22" font-size="13" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">因</text></svg><span data-zh="质因数分解快算台" data-en="Prime Factorization">质因数分解快算台</span></h1>
+<p class="sub" data-zh="把整数分解成质因数乘积（指数形式），并给出约数个数。纯浏览器本地。" data-en="Factor an integer into primes with exponents, plus divisor count. Local only.">把整数分解成质因数乘积（指数形式），并给出约数个数。纯浏览器本地。</p>
+<div class="card">
+<label><span data-zh="整数（2 – 10¹²）" data-en="Integer (2 - 10^12)">整数（2 – 10¹²）</span> <input type="number" id="nIn" value="360" step="1"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<p class="hint" data-zh="试除法分解；质数会明确标注。超过 10¹² 请拆小再算，避免卡顿。" data-en="Trial division; primes are flagged. Above 10^12 is rejected to stay responsive.">试除法分解；质数会明确标注。超过 10¹² 请拆小再算，避免卡顿。</p></div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=4)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const PI=Math.PI;
+function needPos(pairs){for(const[v,zh,en]of pairs){if(!(v>0)){showErr(t(zh+"必须大于 0。",en+" must be greater than 0."));return false}}return true}
+
+function calc(){showErr("");const n0=num("nIn");
+ if(!Number.isInteger(n0)||n0<2){showErr(t("请输入大于或等于 2 的整数。","Enter an integer >= 2."));return}
+ if(n0>1e12){showErr(t("上限 10¹²，太大的数请拆小再算。","Upper bound 10^12."));return}
+ let n=n0;const fac=[];
+ for(let p=2;p*p<=n;p+=p===2?1:2){if(n%p===0){let c=0;while(n%p===0){n/=p;c++}fac.push([p,c])}}
+ if(n>1)fac.push([n,1]);
+ const divisors=fac.reduce((s,f)=>s*(f[1]+1),1);
+ const expr=fac.map(f=>f[1]>1?f[0]+"^"+f[1]:String(f[0])).join(" × ");
+ showOut(n0+" = "+expr+(fac.length===1&&fac[0][1]===1?t("\n（这是质数）","\n(this is prime)"):"")+"\n"+t("约数个数 = ","Divisor count = ")+divisors)}
+function sample(){$("nIn").value=360}
+
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{sample();calc()});
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+window.onLang=()=>{if(lastOut||$("err").textContent)calc()};
+calc();
+</script>
+</body></html>

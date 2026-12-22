@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>倒班轮班日历 | Shift Roster Calendar</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:520px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:130px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:center}canvas{max-width:100%;height:auto}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#166534"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">轮</text></svg><span data-zh="倒班轮班日历" data-en="Shift Roster Calendar">倒班轮班日历</span></h1>
+<p class="sub" data-zh="按起始日与轮班顺序生成整月班表并统计各班次天数。纯本地。" data-en="Generate a month roster from a start date and rotation pattern. Local only.">按起始日与轮班顺序生成整月班表并统计各班次天数。纯本地。</p>
+<div class="card">
+<label><span data-zh="轮班起始日" data-en="Rotation start">轮班起始日</span> <input type="date" id="startIn" value="2026-12-01"></label><label><span data-zh="轮班顺序（逗号分隔）" data-en="Pattern (comma-sep)">轮班顺序（逗号分隔）</span> <input type="text" id="patIn" value="白,白,夜,夜,休,休"></label><label><span data-zh="生成月份" data-en="Month">生成月份</span> <input type="month" id="monthIn" value="2026-12"></label><p class="hint" data-zh="起始日对应顺序中的第1个班次，之后循环；节假日调休需自行核对。" data-en="Start date = first pattern entry, then cycles; check holidays manually.">起始日对应顺序中的第1个班次，之后循环；节假日调休需自行核对。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");if(!m)return null;const d=new Date(Date.UTC(+m[1],+m[2]-1,+m[3]));return isNaN(d)?null:d}
+const iso=d=>d.toISOString().slice(0,10);
+const addDays=(d,n)=>new Date(d.getTime()+n*864e5);
+
+
+function calc(){showErr("");const a=parseDate(startIn.value);
+const pat=patIn.value.split(/[,，\s]+/).map(s=>s.trim()).filter(Boolean);
+const mm=/^(\d{4})-(\d{2})$/.exec(monthIn.value||"");
+if(!a){showErr(t("请填写轮班起始日。","Enter rotation start date."));return}
+if(pat.length<2){showErr(t("轮班顺序至少 2 个班次。","Pattern needs at least 2 entries."));return}
+if(!mm){showErr(t("请选择生成月份。","Choose a month."));return}
+const y=+mm[1],mo=+mm[2],days=new Date(Date.UTC(y,mo,0)).getUTCDate();
+const counts={};let lines=[];
+for(let d=1;d<=days;d++){const cur=new Date(Date.UTC(y,mo-1,d));
+const diff=Math.round((cur-a)/864e5);
+const idx=((diff%pat.length)+pat.length)%pat.length;
+const shift=pat[idx];counts[shift]=(counts[shift]||0)+1;
+lines.push(iso(cur)+" "+shift)}
+const stat=Object.entries(counts).map(([k,v])=>k+" "+v+t(" 天","d")).join("，");
+showOut(lines.join("\n")+t("\n本月统计：","\nMonth totals: ")+stat)}
+$("goBtn").addEventListener("click",calc);
+$("sampleBtn").addEventListener("click",()=>{startIn.value="2026-12-01";patIn.value="白,白,夜,夜,休,休";monthIn.value="2026-12";calc()});
+
+</script></body></html>
