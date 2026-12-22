@@ -1,0 +1,1 @@
+(function(g){g.rgb2cmyk=(r,g,b)=>{r/=255;g/=255;b/=255;let k=1-Math.max(r,g,b);return k===1?[0,0,0,100]:[(1-r-k)/(1-k)*100,(1-g-k)/(1-k)*100,(1-b-k)/(1-k)*100,k*100]};g.cmyk2rgb=(c,m,y,k)=>[c,m,y].map(v=>Math.round(255*(1-v/100)*(1-k/100))); if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

@@ -1,0 +1,1 @@
+(function(g){g.cover=(w,h)=>{let s=Math.min(w,h);return{x:(w-s)/2,y:(h-s)/2,w:s,h:s}};g.pos=(p,S,z)=>p==='tr'?[S-z,z]:p==='bl'?[20,S-20]:[S-z,S-20]; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

@@ -1,0 +1,1 @@
+(function(g){g.wrap=(w,h,d)=>`<svg xmlns='http://www.w3.org/2000/svg' width='${w}' height='${h}' viewBox='0 0 ${w} ${h}'><image width='${w}' height='${h}' href='${d}'/></svg>`; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

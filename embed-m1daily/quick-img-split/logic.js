@@ -1,0 +1,1 @@
+(function(g){g.parts=(W,H,r,c)=>{let a=[];for(let y=0;y<r;y++)for(let x=0;x<c;x++)a.push({x:Math.floor(x*W/c),y:Math.floor(y*H/r),w:Math.floor((x+1)*W/c)-Math.floor(x*W/c),h:Math.floor((y+1)*H/r)-Math.floor(y*H/r)});return a}; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

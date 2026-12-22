@@ -1,0 +1,1 @@
+(function(g){g.filter=v=>['none','grayscale(1)','sepia(.8)','contrast(1.4) saturate(1.5)','blur(2px)','invert(1)'].includes(v)?v:'none'; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

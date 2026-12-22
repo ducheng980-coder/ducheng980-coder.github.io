@@ -1,0 +1,1 @@
+(function(g){g.gray=d=>{for(let i=0;i<d.length;i+=4){let v=Math.round(.299*d[i]+.587*d[i+1]+.114*d[i+2]);d[i]=d[i+1]=d[i+2]=v}return d}; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

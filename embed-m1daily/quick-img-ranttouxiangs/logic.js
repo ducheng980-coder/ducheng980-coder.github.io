@@ -1,0 +1,1 @@
+(function(g){g.hash=s=>{let h=2166136261;for(let ch of String(s)){h^=ch.codePointAt(0);h=Math.imul(h,16777619)}return h>>>0};g.cells=s=>{let h=g.hash(s),grid=[];for(let y=0;y<5;y++)for(let x=0;x<3;x++){let v=(h>>(y*3+x))&1;grid[y*5+x]=v;grid[y*5+(4-x)]=v}return{grid,color:'hsl('+(h%360)+' 65% 45%)'}}; if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});

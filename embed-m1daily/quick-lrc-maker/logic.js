@@ -1,0 +1,1 @@
+(function(g){g.stamp=s=>'['+String(Math.floor(s/60)).padStart(2,'0')+':'+(s%60).toFixed(2).padStart(5,'0')+']';g.make=(t,d,ti,ar)=>'[ti:'+ti+']\n[ar:'+ar+']\n'+t.split(/\n/).filter(x=>x.trim()).map((x,i)=>g.stamp(i*d)+x.trim()).join('\n'); if(typeof module!=='undefined')module.exports=g; else window.L=g;})({});
