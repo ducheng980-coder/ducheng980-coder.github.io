@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>中文繁体/简体分离小帮手</title>
+<meta name="description" content="把输入文本按内置简繁映射表分离成简体字、繁体字、其他三组并统计数量。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23db2777%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E7%AE%80%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="中文繁体/简体分离小帮手" data-en="Simplified / Traditional Separator">中文繁体/简体分离小帮手</h1>
+<p data-zh="把输入文本按内置简繁映射表分离成简体字、繁体字、其他三组并统计数量。" data-en="Separate text into simplified, traditional and other characters using a built-in mapping table, with counts.">把输入文本按内置简繁映射表分离成简体字、繁体字、其他三组并统计数量。</p>
+<label data-zh="输入文本" data-en="Input">输入文本</label><textarea id="inp" rows="6">学习中文，學習中文。Hello 123，人山水。</textarea>
+<button id="copy" data-zh="复制全部结果" data-en="Copy all">复制全部结果</button>
+<div class="out" id="out"></div>
+<p class="note" data-zh="说明：内置映射表为 757 对常用简繁字（见结果区说明）；简繁同形字（如人、山、水）及未收录字、标点、字母数字归入“其他”；一简对多繁时按表中一对判定，仅供参考。" data-en="Note: built-in table has 757 common pairs; same-form characters and unlisted characters go to Other; one-to-many cases follow the table.">说明：内置映射表为 757 对常用简繁字（见结果区说明）；简繁同形字（如人、山、水）及未收录字、标点、字母数字归入“其他”；一简对多繁时按表中一对判定，仅供参考。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function upd(){var r=ZhSepLogic.separate($('inp').value);
+ $('out').textContent=(lang==='zh'?'简体字（':'Simplified (')+r.simplifiedCount+(lang==='zh'?'）：':' ): ')+r.simplified+'\n'+(lang==='zh'?'繁体字（':'Traditional (')+r.traditionalCount+(lang==='zh'?'）：':' ): ')+r.traditional+'\n'+(lang==='zh'?'其他（':'Other (')+r.otherCount+(lang==='zh'?'）：':' ): ')+r.other+'\n'+(lang==='zh'?'总字符：':'Total: ')+r.total+'\n'+(lang==='zh'?'映射表：':'Table: ')+r.pairCount+(lang==='zh'?' 对常用简繁字；同形字与未收录字归其他。':' common pairs; same-form/unlisted go to Other.');}
+$('inp').addEventListener('input',upd);$('copy').addEventListener('click',function(){copyText($('out').textContent);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼音学习小帮手 | MFXGJ</title><meta name="description" content="拼音学习小帮手：纯浏览器本地运行，无需联网。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%23b91c1c%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2268%22%20font-size%3D%2256%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%20font-family%3D%22serif%22%3E%E6%8B%BC%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f7f4ee;color:#26221c}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.sub{color:#6b6257;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #d6cbb8;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#b91c1c;color:#fff;border-color:#b91c1c}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d6cbb8;border-radius:10px;font-size:16px;margin:8px 0;background:#fff;font-family:inherit}
+.card{background:#fff;border:1px solid #e7ddcb;border-radius:12px;padding:14px 16px;margin:10px 0;line-height:1.9}
+.card h3{margin:2px 0 6px;font-size:18px}.muted{color:#6b6257;font-size:13px;line-height:1.7}
+.poem{white-space:pre-line;font-family:"Songti SC","SimSun",serif;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chip{border:1px solid #d6cbb8;background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;font-size:17px}
+.chip:hover{background:#fdf2e3}.big{font-size:28px;font-weight:700}
+.note{background:#fdf6e9;border:1px dashed #d6cbb8;border-radius:10px;padding:10px 14px;font-size:13px;color:#6b6257;line-height:1.7;margin:12px 0}
+canvas{background:#fff;border:1px solid #d6cbb8;border-radius:12px;max-width:100%;touch-action:none}
+label{font-size:14px;color:#6b6257}
+@media print{button,input,select,textarea,.note,header .langwrap{display:none!important}body{background:#fff}.card{border:none}}
+</style></head><body><div class="wrap">
+<header><div><h1 data-zh="拼音学习小帮手" data-en="Pinyin Learning Helper">拼音学习小帮手</h1><div class="sub" data-zh="纯浏览器本地运行，输入内容不会上传。" data-en="Runs locally in your browser; nothing is uploaded.">纯浏览器本地运行，输入内容不会上传。</div></div>
+<div class="langwrap"><button id="langBtn" type="button">English</button></div></header>
+<h3 data-zh="声母（23个）" data-en="Initials (23)">声母（23个）</h3><div id="initials" class="chips"></div>
+<h3 data-zh="韵母（24个）" data-en="Finals (24)">韵母（24个）</h3><div id="finals" class="chips"></div>
+<h3 data-zh="整体认读音节（16个）" data-en="Whole syllables (16)">整体认读音节（16个）</h3><div id="whole" class="chips"></div>
+<div id="speakTip" class="muted"></div>
+<h3 data-zh="四声调示例" data-en="Four tones">四声调示例</h3><div id="tones"></div>
+<h3 data-zh="拼音小测验" data-en="Pinyin quiz">拼音小测验</h3>
+<div class="row"><button id="quizBtn" class="primary" type="button" data-zh="开始一题" data-en="New question">开始一题</button><span id="score" class="muted"></span></div>
+<div id="quiz"></div>
+<div class="note" data-zh="说明：声母23个、韵母24个、整体认读音节16个；点选字母用浏览器 speechSynthesis 朗读（无中文语音时可能无声，会给出提示）。小测验随机出题、即时判分。" data-en="Note: 23 initials, 24 finals, 16 whole syllables; tap to hear via speechSynthesis when available. Random quiz with instant scoring.">说明：声母23个、韵母24个、整体认读音节16个；点选字母用浏览器 speechSynthesis 朗读（无中文语音时可能无声，会给出提示）。小测验随机出题、即时判分。</div>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function setLang(l){lang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=l==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+document.querySelectorAll('[data-ph-zh]').forEach(function(el){el.placeholder=l==='zh'?el.getAttribute('data-ph-zh'):el.getAttribute('data-ph-en');});
+document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';
+if(window.onLang)window.onLang();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh');};
+
+function chips(id,arr){document.getElementById(id).innerHTML=arr.map(function(x){return '<button class="chip" type="button">'+esc(x)+'</button>';}).join('');}
+chips('initials',PinYin.DATA.initials);chips('finals',PinYin.DATA.finals);chips('whole',PinYin.DATA.whole);
+document.getElementById('tones').innerHTML=PinYin.DATA.tones.map(function(t){
+ return '<div class="card"><b>'+esc(t.base)+'</b>：'+t.forms.map(function(f,i){return '<span class="big">'+esc(f)+'</span> <span class="muted">'+esc(t.names[i])+'</span>';}).join('　')+'</div>';
+}).join('');
+function speak(text){
+ var tip=document.getElementById('speakTip');
+ if(!('speechSynthesis' in window)){tip.textContent=lang==='zh'?'当前浏览器不支持语音朗读（speechSynthesis），无法发音。':'Speech synthesis is not supported in this browser.';return;}
+ try{var u=new SpeechSynthesisUtterance(text);u.lang='zh-CN';u.rate=0.8;speechSynthesis.cancel();speechSynthesis.speak(u);
+ tip.textContent=(lang==='zh'?'正在朗读：':'Speaking: ')+text;}catch(e){tip.textContent=lang==='zh'?'朗读失败，浏览器可能不支持中文语音。':'Speech failed.';}
+}
+['initials','finals','whole'].forEach(function(id){
+ document.getElementById(id).addEventListener('click',function(e){if(e.target.classList.contains('chip'))speak(e.target.textContent);});
+});
+var score=0,totalQ=0,cur=null;
+function newQuiz(){
+ cur=PinYin.run('quiz:'+Math.floor(Math.random()*1000000));
+ document.getElementById('quiz').innerHTML='<div class="card"><p><b>'+esc(cur.question)+'</b></p>'+
+ cur.options.map(function(o,i){return '<button class="chip" type="button" data-i="'+i+'">'+esc(o)+'</button>';}).join(' ')+
+ '<p id="feedback" class="muted"></p></div>';
+ document.querySelectorAll('#quiz .chip').forEach(function(btn){btn.onclick=function(){
+   var i=Number(btn.getAttribute('data-i'));totalQ++;
+   var ok=i===cur.answer;if(ok)score++;
+   document.getElementById('feedback').textContent=ok?(lang==='zh'?'答对了！':'Correct!'):(lang==='zh'?'答错了，正确答案是：':'Wrong. Correct answer: ')+cur.options[cur.answer];
+   document.getElementById('score').textContent=(lang==='zh'?'得分 ':'Score ')+score+' / '+totalQ;
+   document.querySelectorAll('#quiz .chip').forEach(function(b){b.disabled=true;});
+ };});
+}
+document.getElementById('quizBtn').onclick=newQuiz;newQuiz();
+
+setLang('zh');
+</script></body></html>

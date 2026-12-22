@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频均等分割小帮手 | MFXGJ</title><meta name="description" content="选择视频，填写份数，逐段实时录制并分别下载。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2712%27%20fill%3D%27%239333ea%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-size%3D%2734%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%3E%E5%88%86%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:6px 0 12px;background:#fff}
+input[type=range]{padding:0}label{font-size:14px;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.muted{color:#667085;font-size:13px;line-height:1.7}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;font-size:14px;margin:10px 0}#status.err{color:#b91c1c}#status.ok{color:#15803d}
+pre{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:12px;font-size:15px;line-height:1.8;min-height:24px}
+audio,video,img.preview{width:100%;max-width:100%;border-radius:10px;margin:8px 0;background:#000}
+a.dl{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;margin:6px 8px 6px 0;font-size:15px}
+ul{line-height:1.9;font-size:14px;padding-left:20px}</style></head>
+<body><div class="wrap"><header><div>
+<h1 data-zh="视频均等分割小帮手" data-en="Video Split Helper">视频均等分割小帮手</h1>
+<p class="sub" data-zh="选择视频，填写份数，逐段实时录制并分别下载。" data-en="Pick a video, enter number of parts, record each part in real time and download separately.">选择视频，填写份数，逐段实时录制并分别下载。</p></div>
+<button id="langBtn" type="button">English</button></header>
+<div class="card"><label data-zh="选择视频文件" data-en="Choose a video file">选择视频文件</label>
+<input id="file" type="file" accept="video/*"><div id="status" role="status"></div><div id="out"></div></div><div class="card"><label data-zh="均等分割份数 N（1–100）" data-en="Number of equal parts N (1–100)">均等分割份数 N（1–100）</label>
+ <input id="parts" type="number" min="1" max="100" step="1" value="3">
+ <p class="warn" data-zh="限制：逐段实时录制，总耗时约等于视频全长；输出为浏览器支持的 WebM（少数浏览器为 MP4）。每段生成一个下载按钮，请逐个保存。" data-en="Limits: parts are recorded one by one in real time, taking about the full video length in total. Output is browser-supported WebM (MP4 in a few browsers). Each part gets its own download button.">限制：逐段实时录制，总耗时约等于视频全长；输出为浏览器支持的 WebM（少数浏览器为 MP4）。每段生成一个下载按钮，请逐个保存。</p>
+ <button class="primary" id="go" data-zh="开始分割" data-en="Start splitting">开始分割</button></div>
+<p class="muted" data-zh="隐私说明：文件只在本机浏览器中处理，不上传服务器。" data-en="Privacy: files are processed locally in your browser and are never uploaded.">隐私说明：文件只在本机浏览器中处理，不上传服务器。</p>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function t(zh,en){return lang==='zh'?zh:en;}
+function applyLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+ document.querySelectorAll('[data-zh-ph]').forEach(function(el){el.placeholder=lang==='zh'?el.getAttribute('data-zh-ph'):el.getAttribute('data-en-ph');});
+ document.getElementById('langBtn').textContent=lang==='zh'?'English':'中文';
+ var h=document.querySelector('h1');document.title=(lang==='zh'?h.getAttribute('data-zh'):h.getAttribute('data-en'))+' | MFXGJ';}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';applyLang();};
+function setStatus(zh,en,kind){var el=document.getElementById('status');
+ el.setAttribute('data-zh',zh);el.setAttribute('data-en',en);el.className=kind||'';
+ el.textContent=lang==='zh'?zh:en;}
+function showError(e){var m=(e&&e.message)?e.message:String(e);setStatus('出错：'+m,'Error: '+m,'err');}
+function addDownload(container,blob,filename,zh,en){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.className='dl';
+ a.setAttribute('data-zh',zh);a.setAttribute('data-en',en);
+ a.textContent=lang==='zh'?zh:en;container.appendChild(a);return a;}
+function baseName(name){return String(name||'output').replace(/\.[^.]+$/,'')||'output';}
+async function decodeAudioFile(file){var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error(t('此浏览器不支持 WebAudio','WebAudio is not supported in this browser'));
+ var ctx=new AC();try{var buf=await file.arrayBuffer();
+  var audio=await ctx.decodeAudioData(buf.slice(0));return audio;}
+ finally{try{await ctx.close();}catch(e){}}}
+function channelsOf(audio){var chans=[];for(var i=0;i<audio.numberOfChannels;i++)chans.push(audio.getChannelData(i).slice());return chans;}
+function wavBlob(chans,sampleRate){return new Blob([ToolLogic.encodeWAV(chans,sampleRate)],{type:'audio/wav'});}
+function fileInfoZh(file,audio){return '已读取 '+file.name+'：时长 '+ToolLogic.formatTime(audio.duration)+'，'+audio.numberOfChannels+' 声道，采样率 '+audio.sampleRate+' Hz';}
+function fileInfoEn(file,audio){return 'Loaded '+file.name+': duration '+ToolLogic.formatTime(audio.duration)+', '+audio.numberOfChannels+' channel(s), '+audio.sampleRate+' Hz';}
+applyLang();
+
+function waitEvent(el,ev,timeoutMs,errZh,errEn){return new Promise(function(resolve,reject){
+ var to=setTimeout(function(){cleanup();reject(new Error(t(errZh,errEn)));},timeoutMs);
+ function on(){cleanup();resolve();}function onErr(){cleanup();reject(new Error(t(errZh,errEn)));}
+ function cleanup(){clearTimeout(to);el.removeEventListener(ev,on);el.removeEventListener('error',onErr);}
+ el.addEventListener(ev,on);el.addEventListener('error',onErr);});}
+async function recordSegment(file,start,end,onProgress){
+ if(!window.MediaRecorder)throw new Error(t('此浏览器不支持 MediaRecorder，无法录制转换','MediaRecorder is not supported in this browser'));
+ var url=URL.createObjectURL(file),video=document.createElement('video');
+ video.preload='auto';video.playsInline=true;video.src=url;
+ var actx=null;
+ try{
+  await waitEvent(video,'loadedmetadata',20000,'视频加载失败，浏览器可能不支持此格式','Failed to load video; this format may be unsupported');
+  if(!video.videoWidth||!video.videoHeight)throw new Error(t('未检测到视频画面，无法转换','No video track detected'));
+  if(!isFinite(video.duration))throw new Error(t('无法确定视频时长，无法实时录制','Cannot determine video duration'));
+  ToolLogic.validateRange(start,end,video.duration);
+  var scale=Math.min(1,1920/video.videoWidth),canvas=document.createElement('canvas');
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  var cctx=canvas.getContext('2d');if(!canvas.captureStream)throw new Error(t('此浏览器不支持 canvas.captureStream','canvas.captureStream is not supported'));
+  var stream=canvas.captureStream(30),hasAudio=false;
+  try{var AC=window.AudioContext||window.webkitAudioContext;actx=new AC();
+   var src=actx.createMediaElementSource(video),dest=actx.createMediaStreamDestination();
+   var gain=actx.createGain();gain.gain.value=0;src.connect(dest);src.connect(gain);gain.connect(actx.destination);
+   dest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);hasAudio=true;});
+   if(actx.state==='suspended')await actx.resume();
+  }catch(e){hasAudio=false;}
+  if(start>0){video.currentTime=start;await waitEvent(video,'seeked',15000,'跳转到开始时间失败','Failed to seek to start time');}
+  cctx.drawImage(video,0,0,canvas.width,canvas.height);
+  var mime=ToolLogic.pickMimeType(function(m){return MediaRecorder.isTypeSupported(m);});
+  var rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  var stopped=new Promise(function(res){rec.onstop=res;});
+  var drawing=true;(function draw(){if(!drawing)return;cctx.drawImage(video,0,0,canvas.width,canvas.height);requestAnimationFrame(draw);})();
+  rec.start(250);
+  try{await video.play();}catch(e){drawing=false;try{rec.stop();}catch(_){}throw new Error(t('视频播放失败：'+e.message,'Video playback failed: '+e.message));}
+  var deadline=Date.now()+(end-start)*1000+8000;
+  await new Promise(function(resolve){var iv=setInterval(function(){
+    if(onProgress)onProgress(Math.min(video.currentTime,end),end);
+    if(video.currentTime>=end||video.ended||Date.now()>deadline){clearInterval(iv);resolve();}},100);});
+  video.pause();drawing=false;rec.stop();await stopped;
+  var type=rec.mimeType||mime||'video/webm';
+  var blob=new Blob(chunks,{type:type});
+  if(!blob.size)throw new Error(t('录制结果为空，转换失败','Recording produced no data; conversion failed'));
+  return {blob:blob,mime:type,ext:ToolLogic.extForMime(type),hasAudio:hasAudio};
+ }finally{try{video.pause();video.removeAttribute('src');video.load();}catch(e){}
+  URL.revokeObjectURL(url);if(actx){try{await actx.close();}catch(e){}}}}
+async function probeVideo(file){var url=URL.createObjectURL(file),v=document.createElement('video');
+ v.preload='metadata';v.src=url;
+ try{await waitEvent(v,'loadedmetadata',20000,'视频加载失败，浏览器可能不支持此格式','Failed to load video; this format may be unsupported');
+  return {duration:v.duration,width:v.videoWidth,height:v.videoHeight};}
+ finally{URL.revokeObjectURL(url);}}
+</script>
+<script>
+var curFile=null,curDur=null;
+document.getElementById('file').addEventListener('change',async function(e){curFile=e.target.files[0]||null;
+ document.getElementById('out').innerHTML='';if(!curFile)return;
+ try{var m=await probeVideo(curFile);curDur=m.duration;
+  setStatus('已加载 '+curFile.name+'，时长 '+ToolLogic.formatTime(curDur)+'。','Loaded '+curFile.name+', duration '+ToolLogic.formatTime(curDur)+'.','ok');}
+ catch(err){curDur=null;showError(err);}});
+document.getElementById('go').onclick=async function(){
+ if(!curFile||!curDur){setStatus('请先选择可加载的视频文件','Please choose a loadable video file first','err');return;}
+ var n=Number(document.getElementById('parts').value),btn=this;
+ try{var ranges=ToolLogic.splitRanges(curDur,n);
+  setStatus(ToolLogic.run(curDur+','+n),ToolLogic.run(curDur+','+n));
+  btn.disabled=true;var out=document.getElementById('out');out.innerHTML='';var fail=0,silent=0;
+  for(var i=0;i<ranges.length;i++){var r=ranges[i];
+   try{setStatus('正在录制第 '+(i+1)+'/'+ranges.length+' 份（'+ToolLogic.formatTime(r.start)+'–'+ToolLogic.formatTime(r.end)+'），请勿关闭页面。',
+     'Recording part '+(i+1)+'/'+ranges.length+' ('+ToolLogic.formatTime(r.start)+'–'+ToolLogic.formatTime(r.end)+'); keep this page open.');
+    var res=await recordSegment(curFile,r.start,r.end);if(!res.hasAudio)silent++;
+    addDownload(out,res.blob,baseName(curFile.name)+'-part'+(i+1)+'.'+res.ext,
+     '下载第 '+(i+1)+' 份（'+res.ext.toUpperCase()+'）','Download part '+(i+1)+' ('+res.ext.toUpperCase()+')');
+   }catch(err){fail++;var p=document.createElement('p');p.className='muted';
+    p.setAttribute('data-zh','第 '+(i+1)+' 份失败：'+err.message);
+    p.setAttribute('data-en','Part '+(i+1)+' failed: '+err.message);
+    p.textContent=lang==='zh'?p.getAttribute('data-zh'):p.getAttribute('data-en');out.appendChild(p);}}
+  setStatus('分割完毕：共 '+ranges.length+' 份，失败 '+fail+' 份，请逐个下载保存。'+(silent?'其中 '+silent+' 份未能捕获音轨，可能无声。':''),
+   'Split finished: '+ranges.length+' part(s), '+fail+' failed. Download each part.'+(silent?' '+silent+' part(s) may be silent.':''),fail?'err':'ok');
+ }catch(err){showError(err);}finally{btn.disabled=false;}};
+</script>
+</body></html>

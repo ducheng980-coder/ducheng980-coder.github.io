@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频截图小帮手 | MFXGJ</title><meta name="description" content="选择视频，播放或拖动进度，截取当前帧并下载 PNG。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2712%27%20fill%3D%27%230891b2%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-size%3D%2734%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%3E%E6%88%AA%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:6px 0 12px;background:#fff}
+input[type=range]{padding:0}label{font-size:14px;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.muted{color:#667085;font-size:13px;line-height:1.7}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;font-size:14px;margin:10px 0}#status.err{color:#b91c1c}#status.ok{color:#15803d}
+pre{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:12px;font-size:15px;line-height:1.8;min-height:24px}
+audio,video,img.preview{width:100%;max-width:100%;border-radius:10px;margin:8px 0;background:#000}
+a.dl{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;margin:6px 8px 6px 0;font-size:15px}
+ul{line-height:1.9;font-size:14px;padding-left:20px}</style></head>
+<body><div class="wrap"><header><div>
+<h1 data-zh="视频截图小帮手" data-en="Video Screenshot Helper">视频截图小帮手</h1>
+<p class="sub" data-zh="选择视频，播放或拖动进度，截取当前帧并下载 PNG。" data-en="Pick a video, play or scrub, capture the current frame and download PNG.">选择视频，播放或拖动进度，截取当前帧并下载 PNG。</p></div>
+<button id="langBtn" type="button">English</button></header>
+<div class="card"><label data-zh="选择视频文件" data-en="Choose a video file">选择视频文件</label>
+<input id="file" type="file" accept="video/*"><div id="status" role="status"></div><div id="out"></div></div><div class="card"><video id="vid" controls playsinline hidden></video>
+ <label data-zh="进度（拖动定位）" data-en="Position (drag to seek)">进度（拖动定位）</label>
+ <input id="seek" type="range" min="0" max="1000" value="0">
+ <div id="timeLabel" class="muted">0:00.0</div>
+ <button class="primary" id="go" data-zh="截取当前帧" data-en="Capture current frame">截取当前帧</button>
+ <img id="shot" class="preview" hidden alt=""></div>
+<p class="muted" data-zh="隐私说明：文件只在本机浏览器中处理，不上传服务器。" data-en="Privacy: files are processed locally in your browser and are never uploaded.">隐私说明：文件只在本机浏览器中处理，不上传服务器。</p>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function t(zh,en){return lang==='zh'?zh:en;}
+function applyLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+ document.querySelectorAll('[data-zh-ph]').forEach(function(el){el.placeholder=lang==='zh'?el.getAttribute('data-zh-ph'):el.getAttribute('data-en-ph');});
+ document.getElementById('langBtn').textContent=lang==='zh'?'English':'中文';
+ var h=document.querySelector('h1');document.title=(lang==='zh'?h.getAttribute('data-zh'):h.getAttribute('data-en'))+' | MFXGJ';}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';applyLang();};
+function setStatus(zh,en,kind){var el=document.getElementById('status');
+ el.setAttribute('data-zh',zh);el.setAttribute('data-en',en);el.className=kind||'';
+ el.textContent=lang==='zh'?zh:en;}
+function showError(e){var m=(e&&e.message)?e.message:String(e);setStatus('出错：'+m,'Error: '+m,'err');}
+function addDownload(container,blob,filename,zh,en){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.className='dl';
+ a.setAttribute('data-zh',zh);a.setAttribute('data-en',en);
+ a.textContent=lang==='zh'?zh:en;container.appendChild(a);return a;}
+function baseName(name){return String(name||'output').replace(/\.[^.]+$/,'')||'output';}
+async function decodeAudioFile(file){var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error(t('此浏览器不支持 WebAudio','WebAudio is not supported in this browser'));
+ var ctx=new AC();try{var buf=await file.arrayBuffer();
+  var audio=await ctx.decodeAudioData(buf.slice(0));return audio;}
+ finally{try{await ctx.close();}catch(e){}}}
+function channelsOf(audio){var chans=[];for(var i=0;i<audio.numberOfChannels;i++)chans.push(audio.getChannelData(i).slice());return chans;}
+function wavBlob(chans,sampleRate){return new Blob([ToolLogic.encodeWAV(chans,sampleRate)],{type:'audio/wav'});}
+function fileInfoZh(file,audio){return '已读取 '+file.name+'：时长 '+ToolLogic.formatTime(audio.duration)+'，'+audio.numberOfChannels+' 声道，采样率 '+audio.sampleRate+' Hz';}
+function fileInfoEn(file,audio){return 'Loaded '+file.name+': duration '+ToolLogic.formatTime(audio.duration)+', '+audio.numberOfChannels+' channel(s), '+audio.sampleRate+' Hz';}
+applyLang();
+</script>
+<script>
+var vid=document.getElementById('vid'),seek=document.getElementById('seek'),curName='video';
+document.getElementById('file').addEventListener('change',function(e){
+ var f=e.target.files[0];if(!f)return;curName=baseName(f.name);
+ vid.src=URL.createObjectURL(f);vid.hidden=false;document.getElementById('out').innerHTML='';
+ setStatus('正在加载视频…','Loading video…');});
+vid.addEventListener('loadedmetadata',function(){
+ setStatus('视频已加载，时长 '+ToolLogic.formatTime(vid.duration)+'，分辨率 '+vid.videoWidth+'×'+vid.videoHeight+'。播放或拖进度后截图。',
+ 'Video loaded, duration '+ToolLogic.formatTime(vid.duration)+', '+vid.videoWidth+'×'+vid.videoHeight+'. Play or scrub, then capture.','ok');});
+vid.addEventListener('error',function(){setStatus('视频加载失败：浏览器不支持此格式或文件损坏。','Video failed to load: unsupported format or damaged file.','err');});
+vid.addEventListener('timeupdate',function(){if(vid.duration)seek.value=Math.round(vid.currentTime/vid.duration*1000);
+ document.getElementById('timeLabel').textContent=ToolLogic.formatTime(vid.currentTime)+' / '+(vid.duration?ToolLogic.formatTime(vid.duration):'-');});
+seek.addEventListener('input',function(){if(vid.duration){vid.pause();vid.currentTime=seek.value/1000*vid.duration;}});
+document.getElementById('go').onclick=function(){
+ try{if(!vid.videoWidth)throw new Error(t('请先选择可播放的视频','Please choose a playable video first'));
+  ToolLogic.run(String(vid.currentTime));
+  var canvas=document.createElement('canvas');canvas.width=vid.videoWidth;canvas.height=vid.videoHeight;
+  canvas.getContext('2d').drawImage(vid,0,0);
+  canvas.toBlob(function(blob){if(!blob){setStatus('截图失败：无法生成 PNG','Capture failed: could not create PNG','err');return;}
+   var img=document.getElementById('shot');img.src=URL.createObjectURL(blob);img.hidden=false;
+   var out=document.getElementById('out');out.innerHTML='';
+   addDownload(out,blob,curName+'-'+vid.currentTime.toFixed(1)+'s.png','下载 PNG 截图','Download PNG screenshot');
+   setStatus('已截取 '+ToolLogic.formatTime(vid.currentTime)+' 的画面。','Captured frame at '+ToolLogic.formatTime(vid.currentTime)+'.','ok');
+  },'image/png');
+ }catch(err){showError(err);}};
+</script>
+</body></html>

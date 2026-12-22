@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频格式互转站 | MFXGJ</title><meta name="description" content="选择一个或多个视频，逐个在本地实时转成浏览器支持的格式。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2712%27%20fill%3D%27%23ea580c%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-size%3D%2734%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%3E%E8%BD%AC%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:6px 0 12px;background:#fff}
+input[type=range]{padding:0}label{font-size:14px;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.muted{color:#667085;font-size:13px;line-height:1.7}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;font-size:14px;margin:10px 0}#status.err{color:#b91c1c}#status.ok{color:#15803d}
+pre{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:12px;font-size:15px;line-height:1.8;min-height:24px}
+audio,video,img.preview{width:100%;max-width:100%;border-radius:10px;margin:8px 0;background:#000}
+a.dl{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;margin:6px 8px 6px 0;font-size:15px}
+ul{line-height:1.9;font-size:14px;padding-left:20px}</style></head>
+<body><div class="wrap"><header><div>
+<h1 data-zh="视频格式互转站" data-en="Video Format Converter">视频格式互转站</h1>
+<p class="sub" data-zh="选择一个或多个视频，逐个在本地实时转成浏览器支持的格式。" data-en="Pick one or more videos and convert them one by one locally in real time.">选择一个或多个视频，逐个在本地实时转成浏览器支持的格式。</p></div>
+<button id="langBtn" type="button">English</button></header>
+<div class="card"><label data-zh="选择视频文件（可多选，逐个队列处理）" data-en="Choose video files (multiple allowed, queued one by one)">选择视频文件（可多选，逐个队列处理）</label>
+<input id="file" type="file" accept="video/*" multiple><div id="status" role="status"></div><div id="out"></div></div><div class="card"><p class="warn" data-zh="诚实说明：本工具只能转成浏览器支持的 WebM，或少数浏览器支持的 MP4；不能转 AVI/MKV/MOV 等全格式，也不是批量并行转码。采用实时录制，转码耗时约等于视频时长，请勿关闭页面。" data-en="Honest limits: this only converts to browser-supported WebM, or MP4 in a few browsers. It cannot produce AVI/MKV/MOV or every format, and it is not parallel batch transcoding. It records in real time, so conversion takes about as long as the video. Keep this page open.">诚实说明：本工具只能转成浏览器支持的 WebM，或少数浏览器支持的 MP4；不能转 AVI/MKV/MOV 等全格式，也不是批量并行转码。采用实时录制，转码耗时约等于视频时长，请勿关闭页面。</p>
+ <button class="primary" id="go" data-zh="开始逐个转换" data-en="Convert one by one">开始逐个转换</button>
+ <ul id="queue"></ul></div>
+<p class="muted" data-zh="隐私说明：文件只在本机浏览器中处理，不上传服务器。" data-en="Privacy: files are processed locally in your browser and are never uploaded.">隐私说明：文件只在本机浏览器中处理，不上传服务器。</p>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function t(zh,en){return lang==='zh'?zh:en;}
+function applyLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+ document.querySelectorAll('[data-zh-ph]').forEach(function(el){el.placeholder=lang==='zh'?el.getAttribute('data-zh-ph'):el.getAttribute('data-en-ph');});
+ document.getElementById('langBtn').textContent=lang==='zh'?'English':'中文';
+ var h=document.querySelector('h1');document.title=(lang==='zh'?h.getAttribute('data-zh'):h.getAttribute('data-en'))+' | MFXGJ';}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';applyLang();};
+function setStatus(zh,en,kind){var el=document.getElementById('status');
+ el.setAttribute('data-zh',zh);el.setAttribute('data-en',en);el.className=kind||'';
+ el.textContent=lang==='zh'?zh:en;}
+function showError(e){var m=(e&&e.message)?e.message:String(e);setStatus('出错：'+m,'Error: '+m,'err');}
+function addDownload(container,blob,filename,zh,en){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.className='dl';
+ a.setAttribute('data-zh',zh);a.setAttribute('data-en',en);
+ a.textContent=lang==='zh'?zh:en;container.appendChild(a);return a;}
+function baseName(name){return String(name||'output').replace(/\.[^.]+$/,'')||'output';}
+async function decodeAudioFile(file){var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error(t('此浏览器不支持 WebAudio','WebAudio is not supported in this browser'));
+ var ctx=new AC();try{var buf=await file.arrayBuffer();
+  var audio=await ctx.decodeAudioData(buf.slice(0));return audio;}
+ finally{try{await ctx.close();}catch(e){}}}
+function channelsOf(audio){var chans=[];for(var i=0;i<audio.numberOfChannels;i++)chans.push(audio.getChannelData(i).slice());return chans;}
+function wavBlob(chans,sampleRate){return new Blob([ToolLogic.encodeWAV(chans,sampleRate)],{type:'audio/wav'});}
+function fileInfoZh(file,audio){return '已读取 '+file.name+'：时长 '+ToolLogic.formatTime(audio.duration)+'，'+audio.numberOfChannels+' 声道，采样率 '+audio.sampleRate+' Hz';}
+function fileInfoEn(file,audio){return 'Loaded '+file.name+': duration '+ToolLogic.formatTime(audio.duration)+', '+audio.numberOfChannels+' channel(s), '+audio.sampleRate+' Hz';}
+applyLang();
+
+function waitEvent(el,ev,timeoutMs,errZh,errEn){return new Promise(function(resolve,reject){
+ var to=setTimeout(function(){cleanup();reject(new Error(t(errZh,errEn)));},timeoutMs);
+ function on(){cleanup();resolve();}function onErr(){cleanup();reject(new Error(t(errZh,errEn)));}
+ function cleanup(){clearTimeout(to);el.removeEventListener(ev,on);el.removeEventListener('error',onErr);}
+ el.addEventListener(ev,on);el.addEventListener('error',onErr);});}
+async function recordSegment(file,start,end,onProgress){
+ if(!window.MediaRecorder)throw new Error(t('此浏览器不支持 MediaRecorder，无法录制转换','MediaRecorder is not supported in this browser'));
+ var url=URL.createObjectURL(file),video=document.createElement('video');
+ video.preload='auto';video.playsInline=true;video.src=url;
+ var actx=null;
+ try{
+  await waitEvent(video,'loadedmetadata',20000,'视频加载失败，浏览器可能不支持此格式','Failed to load video; this format may be unsupported');
+  if(!video.videoWidth||!video.videoHeight)throw new Error(t('未检测到视频画面，无法转换','No video track detected'));
+  if(!isFinite(video.duration))throw new Error(t('无法确定视频时长，无法实时录制','Cannot determine video duration'));
+  ToolLogic.validateRange(start,end,video.duration);
+  var scale=Math.min(1,1920/video.videoWidth),canvas=document.createElement('canvas');
+  canvas.width=Math.round(video.videoWidth*scale);canvas.height=Math.round(video.videoHeight*scale);
+  var cctx=canvas.getContext('2d');if(!canvas.captureStream)throw new Error(t('此浏览器不支持 canvas.captureStream','canvas.captureStream is not supported'));
+  var stream=canvas.captureStream(30),hasAudio=false;
+  try{var AC=window.AudioContext||window.webkitAudioContext;actx=new AC();
+   var src=actx.createMediaElementSource(video),dest=actx.createMediaStreamDestination();
+   var gain=actx.createGain();gain.gain.value=0;src.connect(dest);src.connect(gain);gain.connect(actx.destination);
+   dest.stream.getAudioTracks().forEach(function(tr){stream.addTrack(tr);hasAudio=true;});
+   if(actx.state==='suspended')await actx.resume();
+  }catch(e){hasAudio=false;}
+  if(start>0){video.currentTime=start;await waitEvent(video,'seeked',15000,'跳转到开始时间失败','Failed to seek to start time');}
+  cctx.drawImage(video,0,0,canvas.width,canvas.height);
+  var mime=ToolLogic.pickMimeType(function(m){return MediaRecorder.isTypeSupported(m);});
+  var rec=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+  var chunks=[];rec.ondataavailable=function(e){if(e.data&&e.data.size)chunks.push(e.data);};
+  var stopped=new Promise(function(res){rec.onstop=res;});
+  var drawing=true;(function draw(){if(!drawing)return;cctx.drawImage(video,0,0,canvas.width,canvas.height);requestAnimationFrame(draw);})();
+  rec.start(250);
+  try{await video.play();}catch(e){drawing=false;try{rec.stop();}catch(_){}throw new Error(t('视频播放失败：'+e.message,'Video playback failed: '+e.message));}
+  var deadline=Date.now()+(end-start)*1000+8000;
+  await new Promise(function(resolve){var iv=setInterval(function(){
+    if(onProgress)onProgress(Math.min(video.currentTime,end),end);
+    if(video.currentTime>=end||video.ended||Date.now()>deadline){clearInterval(iv);resolve();}},100);});
+  video.pause();drawing=false;rec.stop();await stopped;
+  var type=rec.mimeType||mime||'video/webm';
+  var blob=new Blob(chunks,{type:type});
+  if(!blob.size)throw new Error(t('录制结果为空，转换失败','Recording produced no data; conversion failed'));
+  return {blob:blob,mime:type,ext:ToolLogic.extForMime(type),hasAudio:hasAudio};
+ }finally{try{video.pause();video.removeAttribute('src');video.load();}catch(e){}
+  URL.revokeObjectURL(url);if(actx){try{await actx.close();}catch(e){}}}}
+async function probeVideo(file){var url=URL.createObjectURL(file),v=document.createElement('video');
+ v.preload='metadata';v.src=url;
+ try{await waitEvent(v,'loadedmetadata',20000,'视频加载失败，浏览器可能不支持此格式','Failed to load video; this format may be unsupported');
+  return {duration:v.duration,width:v.videoWidth,height:v.videoHeight};}
+ finally{URL.revokeObjectURL(url);}}
+</script>
+<script>
+var files=[];
+document.getElementById('file').addEventListener('change',function(e){files=Array.from(e.target.files);
+ document.getElementById('queue').innerHTML=files.map(function(f){return '<li>'+f.name+'</li>';}).join('');
+ document.getElementById('out').innerHTML='';
+ if(files.length)setStatus('已加入队列 '+files.length+' 个文件，将逐个实时转换。',
+  files.length+' file(s) queued; they will be converted one by one in real time.');});
+document.getElementById('go').onclick=async function(){
+ if(!files.length){setStatus('请先选择视频文件','Please choose video files first','err');return;}
+ var btn=this;btn.disabled=true;var out=document.getElementById('out');out.innerHTML='';
+ var ok=0,fail=0,silent=0;
+ for(var i=0;i<files.length;i++){var f=files[i];
+  try{var meta=await probeVideo(f);
+   if(!isFinite(meta.duration)||meta.duration<=0)throw new Error(t('无法确定视频时长','Cannot determine video duration'));
+   setStatus('正在转换第 '+(i+1)+'/'+files.length+' 个：'+f.name+'（实时录制，约需 '+ToolLogic.formatTime(meta.duration)+'）',
+    'Converting '+(i+1)+'/'+files.length+': '+f.name+' (real time, about '+ToolLogic.formatTime(meta.duration)+')');
+   var r=await recordSegment(f,0,meta.duration,function(cur,end){
+     setStatus('转换中 '+f.name+'：'+ToolLogic.formatTime(cur)+' / '+ToolLogic.formatTime(end),
+      'Converting '+f.name+': '+ToolLogic.formatTime(cur)+' / '+ToolLogic.formatTime(end));});
+   ToolLogic.run(r.ext+','+meta.duration);
+   addDownload(out,r.blob,baseName(f.name)+'.'+r.ext,'下载 '+f.name+' → '+r.ext.toUpperCase(),'Download '+f.name+' → '+r.ext.toUpperCase());
+   ok++;if(!r.hasAudio)silent++;
+  }catch(err){fail++;var p=document.createElement('p');p.className='muted';
+   p.setAttribute('data-zh',f.name+' 转换失败：'+err.message);
+   p.setAttribute('data-en',f.name+' failed: '+err.message);
+   p.textContent=lang==='zh'?p.getAttribute('data-zh'):p.getAttribute('data-en');out.appendChild(p);}}
+ setStatus('队列处理完毕：成功 '+ok+' 个，失败 '+fail+' 个。'+(silent?'其中 '+silent+' 个未能捕获音轨，输出可能无声。':''),
+  'Queue finished: '+ok+' succeeded, '+fail+' failed.'+(silent?' '+silent+' could not capture audio and may be silent.':''),fail?'err':'ok');
+ btn.disabled=false;};
+</script>
+</body></html>

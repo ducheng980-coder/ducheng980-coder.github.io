@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>音频变速小帮手 | MFXGJ</title><meta name="description" content="选择音频，0.5–2 倍速重采样改变时长，下载 WAV 并可试听。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2712%27%20fill%3D%27%232563eb%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-size%3D%2734%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%3E%E9%80%9F%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:6px 0 12px;background:#fff}
+input[type=range]{padding:0}label{font-size:14px;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.muted{color:#667085;font-size:13px;line-height:1.7}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;font-size:14px;margin:10px 0}#status.err{color:#b91c1c}#status.ok{color:#15803d}
+pre{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:12px;font-size:15px;line-height:1.8;min-height:24px}
+audio,video,img.preview{width:100%;max-width:100%;border-radius:10px;margin:8px 0;background:#000}
+a.dl{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;margin:6px 8px 6px 0;font-size:15px}
+ul{line-height:1.9;font-size:14px;padding-left:20px}</style></head>
+<body><div class="wrap"><header><div>
+<h1 data-zh="音频变速小帮手" data-en="Audio Speed Helper">音频变速小帮手</h1>
+<p class="sub" data-zh="选择音频，0.5–2 倍速重采样改变时长，下载 WAV 并可试听。" data-en="Pick audio, resample at 0.5–2x speed to change duration, preview and download WAV.">选择音频，0.5–2 倍速重采样改变时长，下载 WAV 并可试听。</p></div>
+<button id="langBtn" type="button">English</button></header>
+<div class="card"><label data-zh="选择音频文件" data-en="Choose an audio file">选择音频文件</label>
+<input id="file" type="file" accept="audio/*"><div id="status" role="status"></div><div id="out"></div></div><div class="card"><label data-zh="倍速（0.5–2）" data-en="Speed (0.5–2)">倍速（0.5–2）</label>
+ <input id="speed" type="range" min="0.5" max="2" step="0.05" value="1.5">
+ <input id="speedNum" type="number" min="0.5" max="2" step="0.05" value="1.5">
+ <p class="warn" data-zh="注意：这是重采样变速，音调会随倍速一起升高或降低（变快音调变高，变慢音调变低），不是保音调变速。" data-en="Note: this is resampling speed change, so pitch rises or falls with speed (faster = higher pitch). It is not pitch-preserving.">注意：这是重采样变速，音调会随倍速一起升高或降低（变快音调变高，变慢音调变低），不是保音调变速。</p>
+ <button class="primary" id="go" data-zh="变速并生成 WAV" data-en="Change speed and create WAV">变速并生成 WAV</button>
+ <audio id="preview" controls hidden></audio></div>
+<p class="muted" data-zh="隐私说明：文件只在本机浏览器中处理，不上传服务器。" data-en="Privacy: files are processed locally in your browser and are never uploaded.">隐私说明：文件只在本机浏览器中处理，不上传服务器。</p>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function t(zh,en){return lang==='zh'?zh:en;}
+function applyLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+ document.querySelectorAll('[data-zh-ph]').forEach(function(el){el.placeholder=lang==='zh'?el.getAttribute('data-zh-ph'):el.getAttribute('data-en-ph');});
+ document.getElementById('langBtn').textContent=lang==='zh'?'English':'中文';
+ var h=document.querySelector('h1');document.title=(lang==='zh'?h.getAttribute('data-zh'):h.getAttribute('data-en'))+' | MFXGJ';}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';applyLang();};
+function setStatus(zh,en,kind){var el=document.getElementById('status');
+ el.setAttribute('data-zh',zh);el.setAttribute('data-en',en);el.className=kind||'';
+ el.textContent=lang==='zh'?zh:en;}
+function showError(e){var m=(e&&e.message)?e.message:String(e);setStatus('出错：'+m,'Error: '+m,'err');}
+function addDownload(container,blob,filename,zh,en){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.className='dl';
+ a.setAttribute('data-zh',zh);a.setAttribute('data-en',en);
+ a.textContent=lang==='zh'?zh:en;container.appendChild(a);return a;}
+function baseName(name){return String(name||'output').replace(/\.[^.]+$/,'')||'output';}
+async function decodeAudioFile(file){var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error(t('此浏览器不支持 WebAudio','WebAudio is not supported in this browser'));
+ var ctx=new AC();try{var buf=await file.arrayBuffer();
+  var audio=await ctx.decodeAudioData(buf.slice(0));return audio;}
+ finally{try{await ctx.close();}catch(e){}}}
+function channelsOf(audio){var chans=[];for(var i=0;i<audio.numberOfChannels;i++)chans.push(audio.getChannelData(i).slice());return chans;}
+function wavBlob(chans,sampleRate){return new Blob([ToolLogic.encodeWAV(chans,sampleRate)],{type:'audio/wav'});}
+function fileInfoZh(file,audio){return '已读取 '+file.name+'：时长 '+ToolLogic.formatTime(audio.duration)+'，'+audio.numberOfChannels+' 声道，采样率 '+audio.sampleRate+' Hz';}
+function fileInfoEn(file,audio){return 'Loaded '+file.name+': duration '+ToolLogic.formatTime(audio.duration)+', '+audio.numberOfChannels+' channel(s), '+audio.sampleRate+' Hz';}
+applyLang();
+</script>
+<script>
+var sp=document.getElementById('speed'),spn=document.getElementById('speedNum');
+sp.oninput=function(){spn.value=sp.value;};spn.oninput=function(){sp.value=spn.value;};
+
+var curFile=null,curAudio=null;
+document.getElementById('file').addEventListener('change',async function(e){
+ curFile=e.target.files[0]||null;curAudio=null;document.getElementById('out').innerHTML='';
+ if(!curFile)return;setStatus('正在解码音频…','Decoding audio…');
+ try{curAudio=await decodeAudioFile(curFile);
+  setStatus(fileInfoZh(curFile,curAudio),fileInfoEn(curFile,curAudio),'ok');}
+ catch(err){curAudio=null;setStatus('音频解码失败：浏览器不支持此格式或文件损坏。'+err.message,
+  'Audio decoding failed: unsupported format or damaged file. '+err.message,'err');}});
+document.getElementById('go').onclick=function(){
+ if(!curAudio){setStatus('请先选择可解码的音频文件','Please choose a decodable audio file first','err');return;}
+ try{var speed=Number(spn.value);
+  var info=ToolLogic.run(speed+','+curAudio.duration);
+  var chans=ToolLogic.resampleSpeed(channelsOf(curAudio),speed);
+  var blob=wavBlob(chans,curAudio.sampleRate);var out=document.getElementById('out');out.innerHTML='';
+  var pv=document.getElementById('preview');pv.src=URL.createObjectURL(blob);pv.hidden=false;
+  addDownload(out,blob,baseName(curFile.name)+'-'+speed+'x.wav','下载变速 WAV','Download speed-changed WAV');
+  setStatus('变速完成。'+info,'Done. '+info,'ok');}catch(err){showError(err);}};
+</script>
+</body></html>

@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>汉字笔画练习小帮手 | MFXGJ</title><meta name="description" content="汉字笔画练习小帮手：纯浏览器本地运行，无需联网。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%23b91c1c%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2268%22%20font-size%3D%2256%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%20font-family%3D%22serif%22%3E%E7%BB%83%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f7f4ee;color:#26221c}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.sub{color:#6b6257;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #d6cbb8;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#b91c1c;color:#fff;border-color:#b91c1c}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d6cbb8;border-radius:10px;font-size:16px;margin:8px 0;background:#fff;font-family:inherit}
+.card{background:#fff;border:1px solid #e7ddcb;border-radius:12px;padding:14px 16px;margin:10px 0;line-height:1.9}
+.card h3{margin:2px 0 6px;font-size:18px}.muted{color:#6b6257;font-size:13px;line-height:1.7}
+.poem{white-space:pre-line;font-family:"Songti SC","SimSun",serif;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chip{border:1px solid #d6cbb8;background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;font-size:17px}
+.chip:hover{background:#fdf2e3}.big{font-size:28px;font-weight:700}
+.note{background:#fdf6e9;border:1px dashed #d6cbb8;border-radius:10px;padding:10px 14px;font-size:13px;color:#6b6257;line-height:1.7;margin:12px 0}
+canvas{background:#fff;border:1px solid #d6cbb8;border-radius:12px;max-width:100%;touch-action:none}
+label{font-size:14px;color:#6b6257}
+@media print{button,input,select,textarea,.note,header .langwrap{display:none!important}body{background:#fff}.card{border:none}}
+</style></head><body><div class="wrap">
+<header><div><h1 data-zh="汉字笔画练习小帮手" data-en="Stroke Practice Helper">汉字笔画练习小帮手</h1><div class="sub" data-zh="纯浏览器本地运行，输入内容不会上传。" data-en="Runs locally in your browser; nothing is uploaded.">纯浏览器本地运行，输入内容不会上传。</div></div>
+<div class="langwrap"><button id="langBtn" type="button">English</button></div></header>
+<div id="chips" class="chips"></div>
+<div class="row"><button id="play" class="primary" type="button" data-zh="笔顺动画" data-en="Play stroke order">笔顺动画</button>
+<button id="clear" type="button" data-zh="清除描红" data-en="Clear tracing">清除描红</button>
+<span id="info" class="muted"></span></div>
+<canvas id="cv" width="360" height="360"></canvas>
+<p class="muted" data-zh="先看笔顺动画，再用鼠标或手指在格子里描红练习。" data-en="Watch the stroke animation, then trace in the box with mouse or finger.">先看笔顺动画，再用鼠标或手指在格子里描红练习。</p>
+<div class="note" data-zh="收录说明：内置24个常用字笔顺（一、二、三、十、人、大、天、木、日、月、山、川、口、中、小、上、下、王、玉、田、目、手、白、水），每笔为自绘折线坐标示意笔顺与走向，非书法字帖；可在格内描红练习。" data-en="Note: stroke order for 24 common characters as hand-drawn polylines; trace in the box to practise.">收录说明：内置24个常用字笔顺（一、二、三、十、人、大、天、木、日、月、山、川、口、中、小、上、下、王、玉、田、目、手、白、水），每笔为自绘折线坐标示意笔顺与走向，非书法字帖；可在格内描红练习。</div>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function setLang(l){lang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=l==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+document.querySelectorAll('[data-ph-zh]').forEach(function(el){el.placeholder=l==='zh'?el.getAttribute('data-ph-zh'):el.getAttribute('data-ph-en');});
+document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';
+if(window.onLang)window.onLang();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh');};
+
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),cur=null,timer=null,drawing=false,lastPt=null;
+function grid(){ctx.clearRect(0,0,360,360);ctx.strokeStyle='#d6cbb8';ctx.lineWidth=2;ctx.strokeRect(4,4,352,352);
+ ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(180,4);ctx.lineTo(180,356);ctx.moveTo(4,180);ctx.lineTo(356,180);
+ ctx.moveTo(4,4);ctx.lineTo(356,356);ctx.moveTo(356,4);ctx.lineTo(4,356);ctx.stroke();ctx.setLineDash([]);}
+function drawStroke(st,prog,color,width){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';
+ var pts=st.map(function(p){return [p[0]/100*360,p[1]/100*360];});
+ var total=0,segs=[];for(var i=1;i<pts.length;i++){var d=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);segs.push(d);total+=d;}
+ var remain=total*prog;ctx.beginPath();ctx.moveTo(pts[0][0],pts[0][1]);
+ for(var j=1;j<pts.length;j++){if(remain>=segs[j-1]){ctx.lineTo(pts[j][0],pts[j][1]);remain-=segs[j-1];}
+ else{var t=segs[j-1]?remain/segs[j-1]:0;ctx.lineTo(pts[j-1][0]+(pts[j][0]-pts[j-1][0])*t,pts[j-1][1]+(pts[j][1]-pts[j-1][1])*t);break;}}
+ ctx.stroke();}
+function drawTemplate(alpha){grid();if(!cur)return;cur.strokes.forEach(function(st){drawStroke(st,1,'rgba(185,28,28,'+alpha+')',14);});}
+function select(ch){cur=BiHuaLianXi.run(ch);
+ document.getElementById('info').textContent=cur.char+' · '+cur.count+(lang==='zh'?' 画':' strokes');
+ drawTemplate(0.18);}
+document.getElementById('chips').innerHTML=BiHuaLianXi.DATA.map(function(d){return '<button class="chip" type="button">'+esc(d.char)+'</button>';}).join('');
+document.getElementById('chips').addEventListener('click',function(e){if(e.target.classList.contains('chip'))select(e.target.textContent);});
+document.getElementById('play').onclick=function(){if(!cur)return;if(timer)clearInterval(timer);
+ var si=0,prog=0;drawTemplate(0.12);
+ timer=setInterval(function(){prog+=0.08;if(prog>=1){prog=0;si++;}
+  drawTemplate(0.12);for(var i=0;i<Math.min(si,cur.strokes.length);i++)drawStroke(cur.strokes[i],1,'#26221c',14);
+  if(si<cur.strokes.length)drawStroke(cur.strokes[si],prog,'#b91c1c',14);
+  if(si>=cur.strokes.length){clearInterval(timer);timer=null;setTimeout(function(){drawTemplate(0.18);},600);}
+ },50);};
+document.getElementById('clear').onclick=function(){drawTemplate(0.18);};
+function pos(e){var r=cv.getBoundingClientRect();var x=(e.touches?e.touches[0].clientX:e.clientX)-r.left;var y=(e.touches?e.touches[0].clientY:e.clientY)-r.top;
+ return [x/r.width*360,y/r.height*360];}
+cv.addEventListener('pointerdown',function(e){drawing=true;lastPt=pos(e);});
+cv.addEventListener('pointermove',function(e){if(!drawing)return;var p=pos(e);
+ ctx.strokeStyle='#26221c';ctx.lineWidth=10;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(lastPt[0],lastPt[1]);ctx.lineTo(p[0],p[1]);ctx.stroke();lastPt=p;});
+['pointerup','pointerleave','pointercancel'].forEach(function(ev){cv.addEventListener(ev,function(){drawing=false;});});
+select('水');
+
+setLang('zh');
+</script></body></html>

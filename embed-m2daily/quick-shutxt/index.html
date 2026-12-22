@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文字仿古文竖排排版小帮手 | MFXGJ</title><meta name="description" content="文字仿古文竖排排版小帮手：纯浏览器本地运行，无需联网。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20viewBox%3D%220%200%20100%20100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20rx%3D%2220%22%20fill%3D%22%23b91c1c%22/%3E%3Ctext%20x%3D%2250%22%20y%3D%2268%22%20font-size%3D%2256%22%20text-anchor%3D%22middle%22%20fill%3D%22%23fff%22%20font-family%3D%22serif%22%3E%E7%AB%96%3C/text%3E%3C/svg%3E">
+<style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;margin:0;background:#f7f4ee;color:#26221c}
+.wrap{max-width:760px;margin:0 auto;padding:18px 16px 40px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.sub{color:#6b6257;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #d6cbb8;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#b91c1c;color:#fff;border-color:#b91c1c}
+input,select,textarea{width:100%;padding:11px;border:1px solid #d6cbb8;border-radius:10px;font-size:16px;margin:8px 0;background:#fff;font-family:inherit}
+.card{background:#fff;border:1px solid #e7ddcb;border-radius:12px;padding:14px 16px;margin:10px 0;line-height:1.9}
+.card h3{margin:2px 0 6px;font-size:18px}.muted{color:#6b6257;font-size:13px;line-height:1.7}
+.poem{white-space:pre-line;font-family:"Songti SC","SimSun",serif;font-size:17px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1}.row>button{flex:0 0 auto}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.chip{border:1px solid #d6cbb8;background:#fff;border-radius:99px;padding:6px 14px;cursor:pointer;font-size:17px}
+.chip:hover{background:#fdf2e3}.big{font-size:28px;font-weight:700}
+.note{background:#fdf6e9;border:1px dashed #d6cbb8;border-radius:10px;padding:10px 14px;font-size:13px;color:#6b6257;line-height:1.7;margin:12px 0}
+canvas{background:#fff;border:1px solid #d6cbb8;border-radius:12px;max-width:100%;touch-action:none}
+label{font-size:14px;color:#6b6257}
+@media print{button,input,select,textarea,.note,header .langwrap{display:none!important}body{background:#fff}.card{border:none}}
+</style></head><body><div class="wrap">
+<header><div><h1 data-zh="文字仿古文竖排排版小帮手" data-en="Vertical Classic Text Layout">文字仿古文竖排排版小帮手</h1><div class="sub" data-zh="纯浏览器本地运行，输入内容不会上传。" data-en="Runs locally in your browser; nothing is uploaded.">纯浏览器本地运行，输入内容不会上传。</div></div>
+<div class="langwrap"><button id="langBtn" type="button">English</button></div></header>
+<textarea id="txt" rows="4" data-ph-zh="输入要竖排的文字" data-ph-en="Enter text for vertical layout" placeholder="输入要竖排的文字">床前明月光疑是地上霜举头望明月低头思故乡</textarea>
+<div class="row">
+<label><span data-zh="字号" data-en="Font size">字号</span><input id="fs" type="range" min="16" max="48" value="30"></label>
+<label><span data-zh="列距" data-en="Column gap">列距</span><input id="gap" type="range" min="4" max="60" value="22"></label>
+<label><span data-zh="每列字数" data-en="Chars per column">每列字数</span><input id="per" type="range" min="5" max="20" value="10"></label>
+</div>
+<div class="row"><button id="dl" class="primary" type="button" data-zh="导出PNG下载" data-en="Download PNG">导出PNG下载</button><span id="meta" class="muted"></span></div>
+<div id="preview" style="background:#fdf6e3;border:2px solid #b91c1c;border-radius:8px;padding:22px;overflow-x:auto;min-height:340px"></div>
+<canvas id="cv" style="display:none"></canvas>
+<div class="note" data-zh="说明：输入文字后以 CSS writing-mode 竖排右起仿古预览，可调字号/列距/每列字数，并用 canvas 导出 PNG 下载；全部本地完成。" data-en="Note: right-to-left vertical classic layout preview with adjustable size/gap, exportable as PNG, all local.">说明：输入文字后以 CSS writing-mode 竖排右起仿古预览，可调字号/列距/每列字数，并用 canvas 导出 PNG 下载；全部本地完成。</div>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+function setLang(l){lang=l;document.documentElement.lang=l==='zh'?'zh-CN':'en';
+document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=l==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+document.querySelectorAll('[data-ph-zh]').forEach(function(el){el.placeholder=l==='zh'?el.getAttribute('data-ph-zh'):el.getAttribute('data-ph-en');});
+document.getElementById('langBtn').textContent=l==='zh'?'English':'中文';
+if(window.onLang)window.onLang();}
+document.getElementById('langBtn').onclick=function(){setLang(lang==='zh'?'en':'zh');};
+
+var last=null;
+function render(){
+ var out=document.getElementById('preview');
+ try{last=ShuTxt.run({text:document.getElementById('txt').value,fontSize:Number(document.getElementById('fs').value),
+  colGap:Number(document.getElementById('gap').value),charsPerCol:Number(document.getElementById('per').value)});}
+ catch(e){out.textContent=e.message;last=null;return;}
+ document.getElementById('meta').textContent=last.charCount+(lang==='zh'?' 字 · ':' chars · ')+last.columns.length+(lang==='zh'?' 列':' columns');
+ out.innerHTML='<div style="writing-mode:vertical-rl;text-orientation:upright;font-family:KaiTi,STKaiti,serif;letter-spacing:6px;height:'+(last.charsPerCol*(last.fontSize+6))+'px;font-size:'+last.fontSize+'px;line-height:'+(last.fontSize+last.colGap)+'px;color:#26221c">'+esc(last.text)+'</div>';
+}
+['txt','fs','gap','per'].forEach(function(id){document.getElementById(id).addEventListener('input',render);});
+document.getElementById('dl').onclick=function(){
+ if(!last){render();if(!last)return;}
+ var fs=last.fontSize,lineH=fs+last.colGap,pad=40;
+ var w=pad*2+last.columns.length*lineH,h=pad*2+last.charsPerCol*(fs+8);
+ var cv=document.getElementById('cv');cv.width=w;cv.height=h;var ctx=cv.getContext('2d');
+ ctx.fillStyle='#fdf6e3';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#b91c1c';ctx.lineWidth=4;ctx.strokeRect(10,10,w-20,h-20);
+ ctx.fillStyle='#26221c';ctx.font=fs+'px KaiTi,STKaiti,serif';ctx.textAlign='center';ctx.textBaseline='middle';
+ last.columns.forEach(function(col,ci){
+   var x=w-pad-lineH/2-ci*lineH;
+   col.split('').forEach(function(ch,ri){ctx.fillText(ch,x,pad+fs/2+ri*(fs+8));});
+ });
+ var a=document.createElement('a');a.download='shupai.png';a.href=cv.toDataURL('image/png');a.click();
+};
+window.onLang=render;render();
+
+setLang('zh');
+</script></body></html>

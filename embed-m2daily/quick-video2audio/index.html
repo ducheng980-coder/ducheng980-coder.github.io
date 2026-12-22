@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视频提取音频小帮手 | MFXGJ</title><meta name="description" content="选择视频，本地解码音轨并转成 WAV 下载。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2712%27%20fill%3D%27%23059669%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2744%27%20font-size%3D%2734%27%20text-anchor%3D%27middle%27%20fill%3D%27white%27%20font-family%3D%27sans-serif%27%3E%E9%9F%B3%3C%2Ftext%3E%3C%2Fsvg%3E"><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#1c2430}
+.wrap{max-width:760px;margin:0 auto;padding:16px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+h1{font-size:22px;margin:8px 0}.sub{color:#667085;font-size:14px;line-height:1.6}
+button{cursor:pointer;border:1px solid #cbd5e1;background:#fff;border-radius:8px;padding:8px 14px;font-size:15px}
+button.primary{background:#2563eb;color:#fff;border-color:#2563eb}button:disabled{opacity:.5;cursor:not-allowed}
+input,select{width:100%;padding:11px;border:1px solid #cbd5e1;border-radius:10px;font-size:16px;margin:6px 0 12px;background:#fff}
+input[type=range]{padding:0}label{font-size:14px;font-weight:600}
+.card{background:#fff;border:1px solid #e2e8f0;border-radius:12px;padding:14px;margin:12px 0}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.muted{color:#667085;font-size:13px;line-height:1.7}.warn{background:#fff7ed;border:1px solid #fed7aa;border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.7}
+#status{white-space:pre-wrap;line-height:1.7;font-size:14px;margin:10px 0}#status.err{color:#b91c1c}#status.ok{color:#15803d}
+pre{white-space:pre-wrap;background:#f1f5f9;border-radius:10px;padding:12px;font-size:15px;line-height:1.8;min-height:24px}
+audio,video,img.preview{width:100%;max-width:100%;border-radius:10px;margin:8px 0;background:#000}
+a.dl{display:inline-block;background:#16a34a;color:#fff;text-decoration:none;border-radius:8px;padding:9px 16px;margin:6px 8px 6px 0;font-size:15px}
+ul{line-height:1.9;font-size:14px;padding-left:20px}</style></head>
+<body><div class="wrap"><header><div>
+<h1 data-zh="视频提取音频小帮手" data-en="Video to Audio Helper">视频提取音频小帮手</h1>
+<p class="sub" data-zh="选择视频，本地解码音轨并转成 WAV 下载。" data-en="Pick a video, decode its audio track locally and download WAV.">选择视频，本地解码音轨并转成 WAV 下载。</p></div>
+<button id="langBtn" type="button">English</button></header>
+<div class="card"><label data-zh="选择视频文件" data-en="Choose a video file">选择视频文件</label>
+<input id="file" type="file" accept="video/*,audio/*"><div id="status" role="status"></div><div id="out"></div></div><div class="card"><p class="warn" data-zh="限制：依赖浏览器解码能力。无音轨、或浏览器不支持该视频容器/编码时（如部分 MKV、HEVC），会明确报错，无法提取。" data-en="Limitation: relies on browser decoding. Videos with no audio track or unsupported containers/codecs (e.g. some MKV/HEVC) will show an error.">限制：依赖浏览器解码能力。无音轨、或浏览器不支持该视频容器/编码时（如部分 MKV、HEVC），会明确报错，无法提取。</p>
+ <button class="primary" id="go" data-zh="提取音频为 WAV" data-en="Extract audio as WAV">提取音频为 WAV</button>
+ <audio id="preview" controls hidden></audio></div>
+<p class="muted" data-zh="隐私说明：文件只在本机浏览器中处理，不上传服务器。" data-en="Privacy: files are processed locally in your browser and are never uploaded.">隐私说明：文件只在本机浏览器中处理，不上传服务器。</p>
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+function t(zh,en){return lang==='zh'?zh:en;}
+function applyLang(){document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=lang==='zh'?el.getAttribute('data-zh'):el.getAttribute('data-en');});
+ document.querySelectorAll('[data-zh-ph]').forEach(function(el){el.placeholder=lang==='zh'?el.getAttribute('data-zh-ph'):el.getAttribute('data-en-ph');});
+ document.getElementById('langBtn').textContent=lang==='zh'?'English':'中文';
+ var h=document.querySelector('h1');document.title=(lang==='zh'?h.getAttribute('data-zh'):h.getAttribute('data-en'))+' | MFXGJ';}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';applyLang();};
+function setStatus(zh,en,kind){var el=document.getElementById('status');
+ el.setAttribute('data-zh',zh);el.setAttribute('data-en',en);el.className=kind||'';
+ el.textContent=lang==='zh'?zh:en;}
+function showError(e){var m=(e&&e.message)?e.message:String(e);setStatus('出错：'+m,'Error: '+m,'err');}
+function addDownload(container,blob,filename,zh,en){var a=document.createElement('a');
+ a.href=URL.createObjectURL(blob);a.download=filename;a.className='dl';
+ a.setAttribute('data-zh',zh);a.setAttribute('data-en',en);
+ a.textContent=lang==='zh'?zh:en;container.appendChild(a);return a;}
+function baseName(name){return String(name||'output').replace(/\.[^.]+$/,'')||'output';}
+async function decodeAudioFile(file){var AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)throw new Error(t('此浏览器不支持 WebAudio','WebAudio is not supported in this browser'));
+ var ctx=new AC();try{var buf=await file.arrayBuffer();
+  var audio=await ctx.decodeAudioData(buf.slice(0));return audio;}
+ finally{try{await ctx.close();}catch(e){}}}
+function channelsOf(audio){var chans=[];for(var i=0;i<audio.numberOfChannels;i++)chans.push(audio.getChannelData(i).slice());return chans;}
+function wavBlob(chans,sampleRate){return new Blob([ToolLogic.encodeWAV(chans,sampleRate)],{type:'audio/wav'});}
+function fileInfoZh(file,audio){return '已读取 '+file.name+'：时长 '+ToolLogic.formatTime(audio.duration)+'，'+audio.numberOfChannels+' 声道，采样率 '+audio.sampleRate+' Hz';}
+function fileInfoEn(file,audio){return 'Loaded '+file.name+': duration '+ToolLogic.formatTime(audio.duration)+', '+audio.numberOfChannels+' channel(s), '+audio.sampleRate+' Hz';}
+applyLang();
+</script>
+<script>
+var curFile=null;
+document.getElementById('file').addEventListener('change',function(e){curFile=e.target.files[0]||null;
+ document.getElementById('out').innerHTML='';
+ if(curFile)setStatus('已选择 '+curFile.name+'，点按钮提取。','Selected '+curFile.name+'. Click the button to extract.');});
+document.getElementById('go').onclick=async function(){
+ if(!curFile){setStatus('请先选择视频文件','Please choose a video file first','err');return;}
+ var btn=this;btn.disabled=true;setStatus('正在解码音轨…','Decoding audio track…');
+ try{var audio=await decodeAudioFile(curFile);
+  if(!audio.numberOfChannels||!audio.length)throw new Error(t('未检测到音轨','No audio track detected'));
+  var info=ToolLogic.run(audio.sampleRate+','+audio.numberOfChannels+','+audio.duration);
+  var blob=wavBlob(channelsOf(audio),audio.sampleRate);var out=document.getElementById('out');out.innerHTML='';
+  var pv=document.getElementById('preview');pv.src=URL.createObjectURL(blob);pv.hidden=false;
+  addDownload(out,blob,baseName(curFile.name)+'.wav','下载提取的 WAV','Download extracted WAV');
+  setStatus('提取完成：时长 '+ToolLogic.formatTime(audio.duration)+'。'+info,
+   'Extracted: duration '+ToolLogic.formatTime(audio.duration)+'. '+info,'ok');
+ }catch(err){setStatus('提取失败：该视频可能无音轨，或浏览器不支持其容器/编码。请换 MP4/WebM 再试。详情：'+err.message,
+   'Extraction failed: the video may have no audio track, or its container/codec is unsupported. Try MP4/WebM. Detail: '+err.message,'err');}
+ finally{btn.disabled=false;}};
+</script>
+</body></html>
