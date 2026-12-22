@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>退休时间日期快算台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232563eb'/%3E%3Ctext x='32' y='42' font-size='28' text-anchor='middle' fill='%23fff' font-family='sans-serif'%3E退%3C/text%3E%3C/svg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap}.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}</style></head><body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="退休时间日期快算台" data-en="Retirement Date Calculator">退休时间日期快算台</h1>
+<p data-zh="按出生日期与退休年龄算退休日期和剩余天数；退休年龄自填，政策以当地为准。" data-en="Retirement date and days left from birth date and retirement age you enter.">按出生日期与退休年龄算退休日期和剩余天数；退休年龄自填，政策以当地为准。</p>
+<label data-zh="出生日期" data-en="Birth date">出生日期</label><input id="birth" type="date" value="1990-01-01">
+<label data-zh="退休年龄（岁）" data-en="Retirement age">退休年龄（岁）</label><input id="age" type="number" value="60">
+<label data-zh="今天日期" data-en="Today">今天日期</label><input id="today" type="date" value="2026-12-22">
+<div class="out" id="out"></div>
+<p class="note" data-zh="纯浏览器本地计算，不上传任何数据；结果为估算，正式办理以银行/当地政策/专业人士口径为准。" data-en="Runs locally in your browser; estimates only, official rules prevail.">纯浏览器本地计算，不上传任何数据；结果为估算，正式办理以银行/当地政策/专业人士口径为准。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh',IDS=["birth", "age", "today"];
+document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang];});upd();});
+function upd(){var v={};IDS.forEach(function(id){v[id]=document.getElementById(id).value;});var r=ToolLogic.calc(v);var out=document.getElementById('out');
+if(r.error){out.textContent=lang==='zh'?('输入有误：'+r.error):'Invalid input';return;}
+out.textContent=r.lines.map(function(l){return lang==='zh'?(l[0]+'：'+l[1]):(l[2]+': '+l[3]);}).join('\n');}
+IDS.forEach(function(id){document.getElementById(id).addEventListener('input',upd);document.getElementById(id).addEventListener('change',upd);});
+var fileEl=document.getElementById('file');
+if(fileEl)fileEl.addEventListener('change',function(){var f=fileEl.files[0];if(!f)return;f.arrayBuffer().then(function(buf){var bytes=Array.from(new Uint8Array(buf));document.getElementById('out').textContent='SHA-256：'+ToolLogic.sha256(bytes)+'\n'+(lang==='zh'?'字节数':'Bytes')+'：'+bytes.length;});});
+upd();
+</script></body></html>
