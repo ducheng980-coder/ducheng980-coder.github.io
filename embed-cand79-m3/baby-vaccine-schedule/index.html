@@ -1,0 +1,21 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>宝宝疫苗接种时间表</title><style>body{font-family:system-ui,sans-serif;margin:16px;color:#1e293b}textarea,input{width:100%;padding:10px;box-sizing:border-box}button{padding:10px 18px;margin:10px 6px 10px 0}pre{background:#f8fafc;padding:12px;white-space:pre-wrap;overflow:auto}table{border-collapse:collapse}td,th{border:1px solid #cbd5e1;padding:6px 10px}</style></head>
+<body><h1 id="h1">宝宝疫苗接种时间表</h1><button id="langBtn">EN</button>
+<label id="lab">出生日期</label><input id="in" type="date" value="2026-01-15">
+<button id="run">计算 / Run</button><button id="copy">复制 / Copy</button>
+<div id="out"></div><p id="note"></p>
+<script src="logic.js"></script><script>
+var slug="baby-vaccine-schedule",en=false,zh="宝宝疫苗接种时间表",enT="Baby Vaccine Schedule",labZh="出生日期",labEn="Birth date";
+document.getElementById('langBtn').onclick=function(){en=!en;document.getElementById('h1').textContent=en?enT:zh;document.getElementById('lab').textContent=en?labEn:labZh;this.textContent=en?'中文':'EN';};
+function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');}
+document.getElementById('run').onclick=function(){var v=document.getElementById('in').value,out=document.getElementById('out'),note=document.getElementById('note');try{
+ if(slug==='baby-vaccine-schedule'){var r=Cand79M3.vaccineSchedule(v);out.innerHTML='<table><tr><th>疫苗 Vaccine</th><th>月龄 Months</th><th>日期 Date</th></tr>'+r.map(function(x){return '<tr><td>'+esc(x.name)+'</td><td>'+x.ageMonths+'</td><td>'+x.date+'</td></tr>';}).join('')+'</table>';note.textContent='按中国免疫规划常见月龄估算，实际以接种门诊安排为准。Estimate only; follow your clinic.';}
+ else if(slug==='sole-proprietor-tax-calculator'){var p=v.split(',').map(Number);var r=Cand79M3.soleTax(p[0]||0,p[1]||0,p[2]||0,p[3]===1);out.innerHTML='<pre>'+JSON.stringify(r,null,2)+'</pre>';note.textContent='查账征收估算；核定征收、减半政策适用以当地税务为准。Estimate only.';}
+ else if(slug==='markdown-table-generator'){out.innerHTML='<pre>'+esc(Cand79M3.mdTable(v))+'</pre>';}
+ else if(slug==='class-timetable-generator'){var g=Cand79M3.timetable(v),days=['周一','周二','周三','周四','周五','周六','周日'],periods=[...new Set(Object.keys(g).map(function(k){return k.split('|')[1];}))].sort();
+  out.innerHTML='<table><tr><th>节次</th>'+days.map(function(d){return '<th>'+d+'</th>';}).join('')+'</tr>'+periods.map(function(p){return '<tr><td>'+p+'</td>'+days.map(function(d){return '<td>'+esc(g[d+'|'+p]||'')+'</td>';}).join('')+'</tr>';}).join('')+'</table>';}
+ else if(slug==='gantt-chart-generator'){var t=Cand79M3.gantt(v),min=Math.min.apply(null,t.map(function(x){return +new Date(x.start);})),max=Math.max.apply(null,t.map(function(x){return +new Date(x.end);})),span=Math.max(1,(max-min)/86400000+1);
+  out.innerHTML=t.map(function(x){var left=((+new Date(x.start)-min)/86400000)/span*100,w=x.days/span*100;return '<div style="margin:6px 0"><span>'+esc(x.name)+' '+x.start+'~'+x.end+' ('+x.days+'d)</span><div style="background:#e2e8f0;height:18px;position:relative"><div style="position:absolute;left:'+left+'%;width:'+w+'%;height:18px;background:#f59e0b"></div></div></div>';}).join('');}
+}catch(e){out.innerHTML='<pre>'+esc(e.message)+'</pre>';}};
+document.getElementById('copy').onclick=function(){navigator.clipboard&&navigator.clipboard.writeText(document.getElementById('out').innerText);};
+</script></body></html>
