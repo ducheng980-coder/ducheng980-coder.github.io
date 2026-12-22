@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>报价单生成器</title>
+<meta name="description" content="填写商家、客户和明细行，生成含税报价单预览，可打印或另存 PDF，草稿自动保存在本机。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23a16207%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E4%BB%B7%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="报价单生成器" data-en="Quotation Generator">报价单生成器</h1>
+<p data-zh="填写商家、客户和明细行，生成含税报价单预览，可打印或另存 PDF，草稿自动保存在本机。" data-en="Fill in seller, customer and line items to preview a tax-inclusive quotation; print/save as PDF; draft auto-saves locally.">填写商家、客户和明细行，生成含税报价单预览，可打印或另存 PDF，草稿自动保存在本机。</p>
+<div id="form">
+<div class="row"><div><label data-zh="商家名称" data-en="Seller">商家名称</label><input id="seller" value="示例商行"></div>
+<div><label data-zh="客户名称" data-en="Customer">客户名称</label><input id="customer" value="示例客户"></div>
+<div><label data-zh="日期" data-en="Date">日期</label><input id="qdate" type="date"></div>
+<div><label data-zh="税率（%）" data-en="Tax rate %">税率（%）</label><input id="tax" type="number" value="13" min="0" max="100"></div></div>
+<div id="rows"></div>
+<button id="addrow" data-zh="添加明细行" data-en="Add item">添加明细行</button>
+<label data-zh="备注" data-en="Notes">备注</label><textarea id="notes" rows="2">报价有效期 15 天，含税含运费。</textarea>
+<button id="print" data-zh="打印 / 另存 PDF" data-en="Print / Save PDF">打印 / 另存 PDF</button><button id="clear" data-zh="清空草稿" data-en="Clear draft">清空草稿</button>
+</div>
+<div id="preview" style="border:1px solid #ddd;border-radius:12px;padding:20px;margin-top:16px"></div>
+<p class="note" data-zh="免责声明：价格、税率与条款请以双方最终确认及发票为准；打印时请选择“另存为 PDF”即可保存。草稿只存在本机浏览器。" data-en="Disclaimer: prices, tax and terms are subject to final agreement and invoice. Choose Save as PDF when printing. Draft stays in your browser.">免责声明：价格、税率与条款请以双方最终确认及发票为准；打印时请选择“另存为 PDF”即可保存。草稿只存在本机浏览器。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+var KEY='quotation-draft-v1';
+function rowHtml(it){it=it||{name:'',qty:1,price:0};return '<div class="row item"><div><label>'+(lang==='zh'?'品名':'Item')+'</label><input class="iname" value="'+esc(it.name)+'"></div><div><label>'+(lang==='zh'?'数量':'Qty')+'</label><input class="iqty" type="number" min="0" step="any" value="'+esc(it.qty)+'"></div><div><label>'+(lang==='zh'?'单价（元）':'Unit price')+'</label><input class="iprice" type="number" min="0" step="any" value="'+esc(it.price)+'"></div><div><button class="delrow" type="button">'+(lang==='zh'?'删除':'Delete')+'</button></div></div>';}
+function collect(){var items=Array.prototype.map.call(document.querySelectorAll('.item'),function(r){return{name:r.querySelector('.iname').value,qty:Number(r.querySelector('.iqty').value),price:Number(r.querySelector('.iprice').value)};});
+ return{seller:$('seller').value,customer:$('customer').value,date:$('qdate').value,taxRate:Number($('tax').value),notes:$('notes').value,items:items};}
+function bind(){Array.prototype.forEach.call(document.querySelectorAll('#form input,#form textarea'),function(el){el.oninput=upd;});
+ Array.prototype.forEach.call(document.querySelectorAll('.delrow'),function(b){b.onclick=function(){b.closest('.item').remove();bind();upd();};});}
+function upd(){var d=collect();try{localStorage.setItem(KEY,JSON.stringify(d));}catch(e){}
+ try{var r=QuoteLogic.calcQuote(d.items,d.taxRate);
+  $('preview').innerHTML='<h2 style="text-align:center">'+(lang==='zh'?'报价单':'Quotation')+'</h2><p>'+(lang==='zh'?'商家：':'Seller: ')+esc(d.seller)+'<br>'+(lang==='zh'?'客户：':'Customer: ')+esc(d.customer)+'<br>'+(lang==='zh'?'日期：':'Date: ')+esc(d.date)+'</p>'+
+  '<table><tr><th>'+(lang==='zh'?'品名':'Item')+'</th><th>'+(lang==='zh'?'数量':'Qty')+'</th><th>'+(lang==='zh'?'单价':'Unit price')+'</th><th>'+(lang==='zh'?'金额':'Amount')+'</th></tr>'+
+  r.lines.map(function(l){return '<tr><td>'+esc(l.name)+'</td><td>'+l.qty+'</td><td>'+l.price.toFixed(2)+'</td><td>'+l.amount.toFixed(2)+'</td></tr>';}).join('')+'</table>'+
+  '<p style="text-align:right">'+(lang==='zh'?'小计（不含税）：':'Subtotal: ')+r.subtotal.toFixed(2)+'<br>'+(lang==='zh'?'税额（':'Tax (')+d.taxRate+'%）：'+r.tax.toFixed(2)+'<br><strong>'+(lang==='zh'?'合计（含税）：':'Total (incl. tax): ')+r.total.toFixed(2)+'</strong></p><p>'+esc(d.notes)+'</p>';
+ }catch(e){$('preview').textContent=(lang==='zh'?'错误：':'Error: ')+e.message;}}
+var draft=null;try{draft=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){}
+if(draft&&draft.items){$('seller').value=draft.seller||'';$('customer').value=draft.customer||'';$('qdate').value=draft.date||'';$('tax').value=draft.taxRate;$('notes').value=draft.notes||'';$('rows').innerHTML=draft.items.map(rowHtml).join('');}
+else{$('qdate').value=new Date().toISOString().slice(0,10);$('rows').innerHTML=rowHtml({name:'示例商品',qty:2,price:100})+rowHtml({name:'示例服务',qty:1,price:50});}
+$('addrow').addEventListener('click',function(){$('rows').insertAdjacentHTML('beforeend',rowHtml());bind();upd();});
+$('print').addEventListener('click',function(){window.print();});
+$('clear').addEventListener('click',function(){try{localStorage.removeItem(KEY);}catch(e){}location.reload();});
+bind();window.onLang=function(){var d=collect();$('rows').innerHTML=d.items.map(rowHtml).join('');bind();upd();};upd();
+</script>
+</body>
+</html>

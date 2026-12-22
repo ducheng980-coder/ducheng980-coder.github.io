@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>图片与 Base64 互转器</title>
+<meta name="description" content="图片转 Data URI Base64 可复制或下载 txt；粘贴 Base64 或 Data URI 还原图片预览下载。本地处理。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%239333ea%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E5%9B%BE%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="图片与 Base64 互转器" data-en="Image / Base64 Converter">图片与 Base64 互转器</h1>
+<p data-zh="图片转 Data URI Base64 可复制或下载 txt；粘贴 Base64 或 Data URI 还原图片预览下载。本地处理。" data-en="Convert an image to a Data URI Base64 string, or paste Base64/Data URI to restore and download the image. Local only.">图片转 Data URI Base64 可复制或下载 txt；粘贴 Base64 或 Data URI 还原图片预览下载。本地处理。</p>
+<label data-zh="选择图片转 Base64" data-en="Choose image to encode">选择图片转 Base64</label><input id="file" type="file" accept="image/*">
+<label data-zh="Base64 / Data URI（可粘贴还原）" data-en="Base64 / Data URI (paste to decode)">Base64 / Data URI（可粘贴还原）</label><textarea id="b64" rows="6"></textarea>
+<button id="copy" data-zh="复制 Base64" data-en="Copy Base64">复制 Base64</button><button id="dltxt" data-zh="下载 txt" data-en="Download txt">下载 txt</button><button id="decode" data-zh="还原预览" data-en="Decode & preview">还原预览</button><button id="dlimg" data-zh="下载图片" data-en="Download image">下载图片</button>
+<div class="out" id="out"></div><img id="prev" alt="" style="max-width:100%;display:none;border:1px solid #ddd;border-radius:8px">
+<p class="note" data-zh="说明：大图片生成的 Base64 文本很长；非法 Base64 会报错。还原下载的文件类型按内容或 Data URI 判断。" data-en="Note: large images produce very long Base64 text; invalid Base64 is reported. Download type is detected from content/Data URI.">说明：大图片生成的 Base64 文本很长；非法 Base64 会报错。还原下载的文件类型按内容或 Data URI 判断。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+var current=null;
+$('file').addEventListener('change',function(){var f=$('file').files[0];if(!f)return;var r=new FileReader();
+ r.onload=function(){$('b64').value=String(r.result);show();};r.readAsDataURL(f);});
+function show(){try{current=ImgB64Logic.validateBase64($('b64').value);$('prev').src=current.dataUri;$('prev').style.display='block';
+ $('out').textContent=(lang==='zh'?'类型：':'Type: ')+current.mime+'\n'+(lang==='zh'?'字节数约：':'Bytes approx: ')+current.byteLength+'\n'+(lang==='zh'?'Base64 长度：':'Base64 length: ')+current.base64.length;
+ }catch(e){current=null;$('prev').style.display='none';$('out').textContent=$('b64').value.trim()?(lang==='zh'?'错误：':'Error: ')+e.message:(lang==='zh'?'请选择图片或粘贴 Base64。':'Choose an image or paste Base64.');}}
+$('b64').addEventListener('input',show);$('decode').addEventListener('click',show);
+$('copy').addEventListener('click',function(){copyText($('b64').value);});
+$('dltxt').addEventListener('click',function(){download('image-base64.txt',$('b64').value,'text/plain;charset=utf-8');});
+$('dlimg').addEventListener('click',function(){if(!current){show();if(!current)return;}var ext=current.mime.split('/')[1].replace('jpeg','jpg').replace('+xml','');var a=document.createElement('a');a.href=current.dataUri;a.download='image.'+ext;a.click();});
+window.onLang=show;show();
+</script>
+</body>
+</html>

@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>文本联系方式提取器</title>
+<meta name="description" content="从文本中提取邮箱、中国大陆手机号和网址，分类去重计数，可复制。本地处理，不上传。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23c2410c%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E8%81%94%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="文本联系方式提取器" data-en="Contact Extractor">文本联系方式提取器</h1>
+<p data-zh="从文本中提取邮箱、中国大陆手机号和网址，分类去重计数，可复制。本地处理，不上传。" data-en="Extract emails, mainland China mobile numbers and URLs from text, deduplicated by category. Local only.">从文本中提取邮箱、中国大陆手机号和网址，分类去重计数，可复制。本地处理，不上传。</p>
+<label data-zh="粘贴文本" data-en="Paste text">粘贴文本</label><textarea id="inp" rows="7">联系小明 13800138000，邮箱 ming@example.com，网站 www.example.com 或见链接 example.org/path。备用 13912345678，邮箱 ming@example.com。</textarea>
+<button id="copy" data-zh="复制全部" data-en="Copy all">复制全部</button>
+<div class="out" id="out"></div>
+<p class="note" data-zh="隐私说明：全部在本机浏览器处理，不上传、不保存。本工具不提取身份证号，长数字串中的手机号片段不会被截取。" data-en="Privacy: processed locally, nothing uploaded or saved. ID card numbers are not extracted; phone-like fragments inside long digit strings are skipped.">隐私说明：全部在本机浏览器处理，不上传、不保存。本工具不提取身份证号，长数字串中的手机号片段不会被截取。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function upd(){var r=ContactLogic.extract($('inp').value);
+ function sec(zh,en,arr){return (lang==='zh'?zh:en)+' ('+arr.length+'):\n'+(arr.join('\n')||'-');}
+ $('out').textContent=sec('邮箱','Emails',r.emails)+'\n\n'+sec('手机号','Mobiles',r.phones)+'\n\n'+sec('网址','URLs',r.urls);}
+$('inp').addEventListener('input',upd);$('copy').addEventListener('click',function(){copyText($('out').textContent);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

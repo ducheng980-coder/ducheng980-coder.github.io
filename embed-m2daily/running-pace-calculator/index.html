@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>跑步配速计算器</title>
+<meta name="description" content="距离加时间算配速，配速加距离算完赛时间，并给出 5K、10K、半马、全马预测表。支持公里/英里切换。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23dc2626%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E8%B7%91%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="跑步配速计算器" data-en="Running Pace Calculator">跑步配速计算器</h1>
+<p data-zh="距离加时间算配速，配速加距离算完赛时间，并给出 5K、10K、半马、全马预测表。支持公里/英里切换。" data-en="Pace from distance and time, finish time from pace and distance, plus 5K/10K/half/full predictions. km/mi switch.">距离加时间算配速，配速加距离算完赛时间，并给出 5K、10K、半马、全马预测表。支持公里/英里切换。</p>
+<div class="row"><div><label data-zh="单位" data-en="Unit">单位</label><select id="unit"><option value="km" data-zh="公里 km" data-en="Kilometres">公里 km</option><option value="mi" data-zh="英里 mi" data-en="Miles">英里 mi</option></select></div>
+<div><label data-zh="距离" data-en="Distance">距离</label><input id="dist" type="number" value="10" min="0" step="any"></div>
+<div><label data-zh="用时（时:分:秒 或 分:秒）" data-en="Time (h:mm:ss or mm:ss)">用时（时:分:秒 或 分:秒）</label><input id="time" value="50:00"></div></div>
+<div class="row"><div><label data-zh="或：配速（分:秒 / 单位）" data-en="Or: pace (mm:ss per unit)">或：配速（分:秒 / 单位）</label><input id="pace" value="" placeholder="5:00"></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="说明：预测表按当前配速匀速推算，未考虑体力衰减，长距离实际成绩通常慢于匀速预测。" data-en="Note: predictions assume even pace with no fatigue; long races are usually slower than even-pace prediction.">说明：预测表按当前配速匀速推算，未考虑体力衰减，长距离实际成绩通常慢于匀速预测。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function upd(){try{var unit=$('unit').value;var dist=Number($('dist').value);var paceSecPerKm;
+  if($('pace').value.trim()){var p=PaceLogic.parseTime($('pace').value);paceSecPerKm=unit==='mi'?p/1.609344:p;}
+  else paceSecPerKm=PaceLogic.paceFrom(dist,PaceLogic.parseTime($('time').value),unit);
+  var finish=PaceLogic.timeFromPace(paceSecPerKm,dist,unit);
+  var paceShow=unit==='mi'?paceSecPerKm*1.609344:paceSecPerKm;
+  var preds=PaceLogic.predictions(paceSecPerKm);
+  $('out').textContent=(lang==='zh'?'配速：':'Pace: ')+PaceLogic.formatPace(paceShow)+' /'+unit+'\n'+(lang==='zh'?'该距离完赛时间：':'Finish time: ')+PaceLogic.formatTime(finish)+'\n'+
+   preds.map(function(x){return x.label+': '+PaceLogic.formatTime(x.seconds);}).join('\n');
+ }catch(e){$('out').textContent=(lang==='zh'?'错误：':'Error: ')+e.message;}}
+['unit','dist','time','pace'].forEach(function(id){$(id).addEventListener('input',upd);$(id).addEventListener('change',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

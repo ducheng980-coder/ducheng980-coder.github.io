@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>每日记账本</title>
+<meta name="description" content="本地记账：增删收支条目，按月汇总收支结余和分类统计，导出 CSV。数据只存在本机浏览器。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%2315803d%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E8%B4%A6%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="每日记账本" data-en="Daily Ledger">每日记账本</h1>
+<p data-zh="本地记账：增删收支条目，按月汇总收支结余和分类统计，导出 CSV。数据只存在本机浏览器。" data-en="Local ledger: add/delete income and expense entries, monthly totals and category stats, CSV export. Data stays in your browser.">本地记账：增删收支条目，按月汇总收支结余和分类统计，导出 CSV。数据只存在本机浏览器。</p>
+<div class="row"><div><label data-zh="日期" data-en="Date">日期</label><input id="date" type="date"></div>
+<div><label data-zh="类型" data-en="Type">类型</label><select id="type"><option value="expense" data-zh="支出" data-en="Expense">支出</option><option value="income" data-zh="收入" data-en="Income">收入</option></select></div>
+<div><label data-zh="分类" data-en="Category">分类</label><input id="cat" value="餐饮"></div>
+<div><label data-zh="金额（元）" data-en="Amount">金额（元）</label><input id="amt" type="number" min="0" step="0.01" value="20"></div></div>
+<label data-zh="备注" data-en="Note">备注</label><input id="note" value="">
+<button id="add" data-zh="添加条目" data-en="Add entry">添加条目</button>
+<div class="row"><div><label data-zh="查看月份" data-en="Month">查看月份</label><input id="month" type="month"></div></div>
+<button id="csv" data-zh="导出 CSV（全部）" data-en="Export CSV (all)">导出 CSV（全部）</button>
+<div class="out" id="out"></div><div id="list"></div>
+<p class="note" data-zh="说明：数据保存在浏览器 localStorage，清除浏览器数据会丢失，请定期导出 CSV 备份。本工具不提供财务建议。" data-en="Note: data is in localStorage; clearing browser data deletes it, so export CSV backups. No financial advice.">说明：数据保存在浏览器 localStorage，清除浏览器数据会丢失，请定期导出 CSV 备份。本工具不提供财务建议。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+var KEY='daily-ledger-v1';var entries=[];
+try{entries=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(entries))entries=[];}catch(e){entries=[];}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(entries));}catch(e){}}
+function todayStr(){var d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+$('date').value=todayStr();$('month').value=todayStr().slice(0,7);
+function upd(){var m=$('month').value;var s=LedgerLogic.summarize(entries,m||null);
+ var cats=Object.keys(s.byCategory).map(function(k){return k+': '+(lang==='zh'?'收 ':'in ')+s.byCategory[k].income.toFixed(2)+' / '+(lang==='zh'?'支 ':'out ')+s.byCategory[k].expense.toFixed(2);}).join('\n');
+ $('out').textContent=(lang==='zh'?'收入：':'Income: ')+s.income.toFixed(2)+'\n'+(lang==='zh'?'支出：':'Expense: ')+s.expense.toFixed(2)+'\n'+(lang==='zh'?'结余：':'Balance: ')+s.balance.toFixed(2)+'\n'+(lang==='zh'?'条目：':'Entries: ')+s.count+(cats?'\n'+cats:'');
+ var rows=entries.map(function(e,i){return{ e:e,i:i};}).filter(function(x){return !m||x.e.date.slice(0,7)===m;});
+ $('list').innerHTML=rows.length?('<table><tr><th>'+(lang==='zh'?'日期':'Date')+'</th><th>'+(lang==='zh'?'类型':'Type')+'</th><th>'+(lang==='zh'?'分类':'Category')+'</th><th>'+(lang==='zh'?'金额':'Amount')+'</th><th>'+(lang==='zh'?'备注':'Note')+'</th><th></th></tr>'+
+  rows.map(function(x){return '<tr><td>'+esc(x.e.date)+'</td><td>'+(x.e.type==='income'?(lang==='zh'?'收入':'Income'):(lang==='zh'?'支出':'Expense'))+'</td><td>'+esc(x.e.category)+'</td><td>'+Number(x.e.amount).toFixed(2)+'</td><td>'+esc(x.e.note||'')+'</td><td><button data-del="'+x.i+'">'+(lang==='zh'?'删除':'Delete')+'</button></td></tr>';}).join('')+'</table>'):'';
+ Array.prototype.forEach.call(document.querySelectorAll('[data-del]'),function(b){b.addEventListener('click',function(){entries.splice(Number(b.getAttribute('data-del')),1);save();upd();});});}
+$('add').addEventListener('click',function(){try{var e=LedgerLogic.validateEntry({date:$('date').value,type:$('type').value,category:$('cat').value,amount:Number($('amt').value),note:$('note').value});entries.push(e);save();upd();}catch(err){$('out').textContent=(lang==='zh'?'错误：':'Error: ')+err.message;}});
+$('month').addEventListener('input',upd);$('month').addEventListener('change',upd);
+$('csv').addEventListener('click',function(){download('ledger.csv','\ufeff'+LedgerLogic.toCSV(entries),'text/csv;charset=utf-8');});
+window.onLang=upd;upd();
+</script>
+</body>
+</html>

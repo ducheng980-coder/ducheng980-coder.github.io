@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>语音转文字</title>
+<meta name="description" content="用浏览器语音识别实时转写，结果可复制下载。识别由浏览器服务处理，并非完全离线。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23be185d%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E9%9F%B3%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="语音转文字" data-en="Speech to Text">语音转文字</h1>
+<p data-zh="用浏览器语音识别实时转写，结果可复制下载。识别由浏览器服务处理，并非完全离线。" data-en="Real-time transcription with browser speech recognition; copy or download the result. Recognition is handled by the browser service, not fully offline.">用浏览器语音识别实时转写，结果可复制下载。识别由浏览器服务处理，并非完全离线。</p>
+<div class="row"><div><label data-zh="识别语言" data-en="Language">识别语言</label><select id="langsel"><option value="zh-CN" data-zh="中文（普通话）" data-en="Chinese (Mandarin)">中文（普通话）</option><option value="en-US">English (US)</option><option value="yue-Hant-HK" data-zh="粤语" data-en="Cantonese">粤语</option></select></div></div>
+<button id="start" data-zh="开始识别" data-en="Start">开始识别</button><button id="stop" data-zh="停止" data-en="Stop">停止</button><button id="copy" data-zh="复制结果" data-en="Copy">复制结果</button><button id="dl" data-zh="下载 txt" data-en="Download txt">下载 txt</button>
+<div class="out" id="status"></div>
+<label data-zh="转写结果" data-en="Transcript">转写结果</label><textarea id="out" rows="10"></textarea>
+<p class="note" data-zh="兼容性与隐私：Chrome、Edge 支持较好，Firefox 等可能不支持（会明确提示）。识别通常由浏览器厂商的在线服务处理，音频可能离开本机，请勿用于敏感内容；本页面不保存录音。注意：真实麦克风识别尚未实机验证（UNKNOWN），依赖浏览器 SpeechRecognition 服务，并非完全离线，识别效果以你的浏览器为准。" data-en="Compatibility &amp; privacy: Chrome/Edge work best; unsupported browsers show a clear message. Recognition usually uses the browser vendor online service, so audio may leave your device; avoid sensitive content. This page saves no recording. Note: real-microphone recognition is not yet verified on a real device (UNKNOWN); it depends on the browser SpeechRecognition service and is not fully offline.">兼容性与隐私：Chrome、Edge 支持较好，Firefox 等可能不支持（会明确提示）。识别通常由浏览器厂商的在线服务处理，音频可能离开本机，请勿用于敏感内容；本页面不保存录音。注意：真实麦克风识别尚未实机验证（UNKNOWN），依赖浏览器 SpeechRecognition 服务，并非完全离线，识别效果以你的浏览器为准。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+var rec=null,finalText='';
+function setStatus(zh,en){$('status').textContent=lang==='zh'?zh:en;}
+function init(){if(!SpeechLogic.isSupported(window)){setStatus('当前浏览器不支持语音识别，请改用 Chrome 或 Edge。','Speech recognition is not supported in this browser; try Chrome or Edge.');$('start').disabled=true;return false;}
+ setStatus('就绪，点击开始识别并允许麦克风。','Ready. Click Start and allow the microphone.');return true;}
+$('start').addEventListener('click',function(){if(!init())return;var Ctor=window.SpeechRecognition||window.webkitSpeechRecognition;rec=new Ctor();
+ rec.lang=$('langsel').value;rec.continuous=true;rec.interimResults=true;
+ rec.onresult=function(e){var interim='';for(var i=e.resultIndex;i<e.results.length;i++){var t=e.results[i][0].transcript;if(e.results[i].isFinal)finalText=SpeechLogic.appendTranscript(finalText,t);else interim+=t;}
+  $('out').value=finalText+(interim?(finalText?' ':'')+interim:'');};
+ rec.onerror=function(e){setStatus('识别出错：'+e.error+'（请检查麦克风权限与网络）','Recognition error: '+e.error);};
+ rec.onend=function(){setStatus('已停止。','Stopped.');};
+ try{rec.start();setStatus('识别中…请说话。','Listening... please speak.');}catch(e){setStatus('启动失败：'+e.message,'Failed to start: '+e.message);}});
+$('stop').addEventListener('click',function(){if(rec)try{rec.stop();}catch(e){}});
+$('out').addEventListener('input',function(){finalText=$('out').value;});
+$('copy').addEventListener('click',function(){copyText($('out').value);});
+$('dl').addEventListener('click',function(){download('transcript.txt',$('out').value,'text/plain;charset=utf-8');});
+window.onLang=function(){init();};init();
+</script>
+</body>
+</html>

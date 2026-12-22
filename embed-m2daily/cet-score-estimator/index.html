@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大学英语四六级成绩估分器</title>
+<meta name="description" content="按听力 35%、阅读 35%、写译 30% 的 710 分制权重，用各部分得分率或对题数估算总分。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%234f46e5%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E7%BA%A7%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="大学英语四六级成绩估分器" data-en="CET Score Estimator">大学英语四六级成绩估分器</h1>
+<p data-zh="按听力 35%、阅读 35%、写译 30% 的 710 分制权重，用各部分得分率或对题数估算总分。" data-en="Estimate a CET score out of 710 from section rates or correct counts (listening 35%, reading 35%, writing/translation 30%).">按听力 35%、阅读 35%、写译 30% 的 710 分制权重，用各部分得分率或对题数估算总分。</p>
+<p data-zh="每部分填得分率（%），或填对题数/总题数（填了对题数则优先按对题数算）。" data-en="Enter a rate % per section, or correct/total (correct count takes priority).">每部分填得分率（%），或填对题数/总题数（填了对题数则优先按对题数算）。</p>
+<div class="row"><div><label data-zh="听力得分率%" data-en="Listening %">听力得分率%</label><input id="lr" type="number" value="70"></div><div><label data-zh="听力对题/总题" data-en="Listening correct/total">听力对题/总题</label><input id="lc" placeholder="18/25"></div></div>
+<div class="row"><div><label data-zh="阅读得分率%" data-en="Reading %">阅读得分率%</label><input id="rr" type="number" value="70"></div><div><label data-zh="阅读对题/总题" data-en="Reading correct/total">阅读对题/总题</label><input id="rc" placeholder="21/30"></div></div>
+<div class="row"><div><label data-zh="写译得分率%" data-en="Writing/translation %">写译得分率%</label><input id="wr" type="number" value="70"></div><div><label data-zh="写译估分率说明" data-en="Writing note">写译估分率说明</label><input value="主观题按自估得分率" disabled></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="说明：估分非官方成绩；官方赋分有常模调整，同一卷面分在不同场次换算结果可能不同。425 分仅为常见参考线。" data-en="Note: estimate only, not an official score; official scaling uses norm adjustment. 425 is a common reference line only.">说明：估分非官方成绩；官方赋分有常模调整，同一卷面分在不同场次换算结果可能不同。425 分仅为常见参考线。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function rate(rateId,countId){var c=$(countId)&&$(countId).value.trim();if(c){var p=c.split('/');if(p.length===2)return Number(p[0])/Number(p[1])*100;}return Number($(rateId).value);}
+function upd(){try{var r=CetLogic.estimate({listening:rate('lr','lc'),reading:rate('rr','rc'),writing:rate('wr',null)});
+ $('out').textContent=(lang==='zh'?'听力估分：':'Listening: ')+r.listening.toFixed(1)+' / 248.5\n'+(lang==='zh'?'阅读估分：':'Reading: ')+r.reading.toFixed(1)+' / 248.5\n'+(lang==='zh'?'写译估分：':'Writing/translation: ')+r.writing.toFixed(1)+' / 213\n'+(lang==='zh'?'总分估算：':'Estimated total: ')+r.total.toFixed(1)+' / 710'+(r.total>=425?(lang==='zh'?'（达到 425 参考线）':' (at/above 425 reference)'):(lang==='zh'?'（未到 425 参考线）':' (below 425 reference)'));
+ }catch(e){$('out').textContent=(lang==='zh'?'错误：':'Error: ')+e.message;}}
+['lr','lc','rr','rc','wr'].forEach(function(id){$(id).addEventListener('input',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

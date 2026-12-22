@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>灵活就业人员社保缴费测算器</title>
+<meta name="description" content="输入缴费基数，或社平工资加档位，测算养老、医保月缴与年缴。费率可改，不内置地方政策。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%230f766e%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E4%BF%9D%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="灵活就业人员社保缴费测算器" data-en="Flexible Worker Social Insurance Calculator">灵活就业人员社保缴费测算器</h1>
+<p data-zh="输入缴费基数，或社平工资加档位，测算养老、医保月缴与年缴。费率可改，不内置地方政策。" data-en="Enter a contribution base, or average wage plus tier, to estimate pension and medical monthly/yearly amounts. Rates are editable.">输入缴费基数，或社平工资加档位，测算养老、医保月缴与年缴。费率可改，不内置地方政策。</p>
+<div class="row"><div><label data-zh="缴费基数（元/月，直接填）" data-en="Base (CNY/month)">缴费基数（元/月，直接填）</label><input id="base" type="number" value="5000" min="0"></div>
+<div><label data-zh="或：社平工资（元/月）" data-en="Or: average wage">或：社平工资（元/月）</label><input id="avg" type="number" value="" min="0"></div>
+<div><label data-zh="档位（%，如 60）" data-en="Tier % (e.g. 60)">档位（%，如 60）</label><input id="tier" type="number" value="" min="0"></div></div>
+<div class="row"><div><label data-zh="养老保险费率（%）" data-en="Pension rate %">养老保险费率（%）</label><input id="pr" type="number" value="20" min="0" max="100"></div>
+<div><label data-zh="医保费率（%）" data-en="Medical rate %">医保费率（%）</label><input id="mr" type="number" value="8" min="0" max="100"></div>
+<div><label data-zh="或医保固定额（元/月，填了优先）" data-en="Or medical fixed amount/month">或医保固定额（元/月，填了优先）</label><input id="mf" type="number" value="" min="0"></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="免责声明：各地缴费基数上下限、费率、医保固定额政策不同，本工具仅按你填写的数字测算，不代表当地政策，请以当地社保/医保部门公布为准。" data-en="Disclaimer: bases, rates and medical amounts vary by locality. This only calculates from your inputs; check your local authority.">免责声明：各地缴费基数上下限、费率、医保固定额政策不同，本工具仅按你填写的数字测算，不代表当地政策，请以当地社保/医保部门公布为准。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function num(id){var v=$(id).value.trim();return v===''?null:Number(v);}
+function upd(){try{var r=FlexLogic.calc({base:num('base'),avgWage:num('avg'),tierPercent:num('tier'),pensionRate:num('pr'),medicalRate:num('mr'),medicalFixed:num('mf')});
+ $('out').textContent=(lang==='zh'?'缴费基数：':'Base: ')+r.base.toFixed(2)+'\n'+(lang==='zh'?'养老月缴：':'Pension/month: ')+r.pensionMonthly.toFixed(2)+'\n'+(lang==='zh'?'医保月缴：':'Medical/month: ')+r.medicalMonthly.toFixed(2)+'\n'+(lang==='zh'?'合计月缴：':'Total/month: ')+r.totalMonthly.toFixed(2)+'\n'+(lang==='zh'?'合计年缴：':'Total/year: ')+r.totalYearly.toFixed(2);
+ }catch(e){$('out').textContent=(lang==='zh'?'错误：':'Error: ')+e.message;}}
+['base','avg','tier','pr','mr','mf'].forEach(function(id){$(id).addEventListener('input',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>

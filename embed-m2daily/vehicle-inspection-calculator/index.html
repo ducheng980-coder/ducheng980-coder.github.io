@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>车辆年检时间计算器</title>
+<meta name="description" content="输入注册日期和车辆类型，按现行年检周期规则估算下次年检时间与剩余天数。">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%27%20viewBox%3D%270%200%2064%2064%27%3E%3Crect%20width%3D%2764%27%20height%3D%2764%27%20rx%3D%2714%27%20fill%3D%27%23b45309%27%2F%3E%3Ctext%20x%3D%2732%27%20y%3D%2742%27%20font-size%3D%2726%27%20text-anchor%3D%27middle%27%20fill%3D%27%23fff%27%20font-family%3D%27sans-serif%27%3E%E6%A3%80%3C%2Ftext%3E%3C%2Fsvg%3E">
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6;color:#222}
+textarea,input,select{width:100%;box-sizing:border-box;padding:8px;margin:4px 0 12px;font-size:15px}
+input[type=checkbox],input[type=range]{width:auto}input[type=range]{width:100%}
+button{padding:8px 18px;margin:4px 8px 4px 0;cursor:pointer;border:1px solid #bbb;border-radius:8px;background:#f6f6f6}
+#langBtn{float:right}.note{background:#fff7e6;padding:10px 14px;border-radius:8px;font-size:14px}
+.out{font-family:monospace;word-break:break-all;background:#f4f4f4;padding:10px;border-radius:8px;white-space:pre-wrap;min-height:24px;margin:8px 0}
+.row{display:flex;gap:12px;flex-wrap:wrap}.row>div{flex:1;min-width:140px}
+table{border-collapse:collapse;width:100%}td,th{border:1px solid #ddd;padding:6px 8px;text-align:left;font-size:14px}
+@media print{#langBtn,button,#form{display:none}}</style>
+</head>
+<body>
+<button id="langBtn" type="button">EN</button>
+<h1 data-zh="车辆年检时间计算器" data-en="Vehicle Inspection Calculator">车辆年检时间计算器</h1>
+<p data-zh="输入注册日期和车辆类型，按现行年检周期规则估算下次年检时间与剩余天数。" data-en="Enter registration date and vehicle type to estimate the next inspection date and days remaining.">输入注册日期和车辆类型，按现行年检周期规则估算下次年检时间与剩余天数。</p>
+<div class="row"><div><label data-zh="注册登记日期" data-en="Registration date">注册登记日期</label><input id="reg" type="date" value="2021-06-15"></div>
+<div><label data-zh="车辆类型" data-en="Vehicle type">车辆类型</label><select id="type"><option value="nonop-small" data-zh="非营运小微客车" data-en="Non-commercial small car">非营运小微客车</option><option value="motorcycle" data-zh="摩托车" data-en="Motorcycle">摩托车</option><option value="nonop-large" data-zh="非营运大中型客车" data-en="Non-commercial large passenger">非营运大中型客车</option><option value="truck" data-zh="载货汽车" data-en="Truck">载货汽车</option><option value="commercial-passenger" data-zh="营运客车" data-en="Commercial passenger">营运客车</option></select></div>
+<div><label data-zh="是否新能源" data-en="New energy vehicle">是否新能源</label><select id="nev"><option value="no" data-zh="否" data-en="No">否</option><option value="yes" data-zh="是（周期不变）" data-en="Yes (same cycle)">是（周期不变）</option></select></div></div>
+<div class="out" id="out"></div>
+<p class="note" data-zh="说明：非营运小微客车（及摩托车）口径为 6 年内免上线、第 2/4 年申领检验标志、第 6/8/10 年上线、10 年后每年上线；其他车型为简化周期。新能源车年检周期与同类燃油车相同。规则可能调整，请以交管部门/12123 为准；本工具假设以往年检均按期完成。" data-en="Note: non-commercial small cars: exempt on-site within 6 years (claim mark at years 2/4), on-site at 6/8/10, yearly after 10. Other types simplified. NEVs follow the same cycle. Check traffic authority; assumes past inspections were on time.">说明：非营运小微客车（及摩托车）口径为 6 年内免上线、第 2/4 年申领检验标志、第 6/8/10 年上线、10 年后每年上线；其他车型为简化周期。新能源车年检周期与同类燃油车相同。规则可能调整，请以交管部门/12123 为准；本工具假设以往年检均按期完成。</p>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+document.getElementById('langBtn').addEventListener('click',function(){
+ lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';document.title=lang==='zh'?document.querySelector('h1').dataset.zh:document.querySelector('h1').dataset.en;
+ document.querySelectorAll('[data-zh]').forEach(function(el){
+  if(el.classList.contains('ph'))el.placeholder=el.dataset[lang];else el.textContent=el.dataset[lang];});
+ if(window.onLang)window.onLang(lang);});
+document.querySelectorAll('.ph').forEach(function(el){el.placeholder=el.dataset.zh;});
+function $(id){return document.getElementById(id);}
+function esc(s){return String(s===null||s===undefined?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function download(name,content,type){var blob=content instanceof Blob?content:new Blob([content],{type:type||'text/plain;charset=utf-8'});
+ var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},2000);}
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(String(s)).catch(function(){});return;}
+ var ta=document.createElement('textarea');ta.value=String(s);document.body.appendChild(ta);ta.select();try{document.execCommand('copy');}catch(e){}ta.remove();}
+function upd(){try{var today=new Date();var iso=today.getFullYear()+'-'+String(today.getMonth()+1).padStart(2,'0')+'-'+String(today.getDate()).padStart(2,'0');
+ var r=VehicleLogic.nextInspection($('reg').value,$('type').value,$('nev').value==='yes',iso);
+ $('out').textContent=(lang==='zh'?'下次年检：':'Next inspection: ')+r.nextDate+'\n'+(lang==='zh'?'剩余天数：':'Days remaining: ')+r.daysRemaining+'\n'+(lang==='zh'?'办理方式：':'Action: ')+(lang==='zh'?r.action:r.actionEn)+'\n'+(lang==='zh'?'车龄约：':'Vehicle age: ')+r.ageYears+(lang==='zh'?' 年':' years');
+ }catch(e){$('out').textContent=(lang==='zh'?'错误：':'Error: ')+e.message;}}
+['reg','type','nev'].forEach(function(id){$(id).addEventListener('input',upd);$(id).addEventListener('change',upd);});window.onLang=upd;upd();
+</script>
+</body>
+</html>
