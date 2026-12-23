@@ -111,7 +111,7 @@
   </div>
   <button id="s-fetch">抓取</button>
 </div>
-<div class="querying" id="querying" style="display:none"><span class="spin"></span><span id="querying-text">系统正在抓取属性，请稍等几分钟</span>（剩余 <span class="cnt" id="querying-count">3:00</span>）</div>
+<div class="querying" id="querying" style="display:none"><span class="spin"></span><span id="querying-text">系统正在抓取属性，请稍等几分钟</span>（剩余 <span class="cnt" id="querying-count">180秒</span>）</div>
 <div class="err" id="err"></div>
 <div class="remind-banner" id="remind-banner" style="display:none"></div>
 <div class="cards" id="cards" style="display:none">
@@ -336,12 +336,10 @@ var WAIT_MS=180000; /* 点“抓取”后等待 3 分钟再显示结果：让用
 var API_BASE='https://zhuxian.mfxgj.com';
 /* 职业下拉固定列表：取自 2027 夜羽凰踪在售快照里的 23 个职业（真实数据，非编造）；其他服若有新增职业，后续数据落地后再补 */
 var ALL_PROFS=['万毒','九黎','天华','天音','太昊','归云','惊岚','昭冥','涅羽','炼血','烈山','牵机','画影','百灵','破军','英招','逐霜','释罗','长生','青云','青罗','鬼王','鬼道'];
-/* 剩余等待时间格式化为 分:秒，如 180000 -> "3:00"，119000 -> "1:59" */
+/* 剩余等待时间直接显示秒数，如 180000 -> "180秒"（店主2026-12-23令180秒，勿用3:00易误读300） */
 function fmtCountdown(ms){
   var s=Math.max(0, Math.ceil((ms||0)/1000));
-  var m=Math.floor(s/60);
-  var r=s%60;
-  return m+':'+(r<10?'0':'')+r;
+  return s+'秒';
 }
 function areaNames(catalog){
   if(!catalog||!catalog.areas) return [];
