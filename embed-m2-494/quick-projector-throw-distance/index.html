@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>投影投射距离计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">投影投射距离计算器</h1><p id="desc">按幕布对角线、宽高比与投射比，算出画面宽高和投影机到幕布的距离。</p>
+<label for="diag" data-zh="幕布对角线（英寸）" data-en="Screen diagonal (inches)">幕布对角线（英寸）</label>
+<input id="diag" type="number" step="any" value="100">
+<label for="aspect" data-zh="宽高比" data-en="Aspect ratio">宽高比</label>
+<select id="aspect"><option value="16:9" data-zh="16:9" data-en="16:9">16:9</option><option value="4:3" data-zh="4:3" data-en="4:3">4:3</option><option value="21:9" data-zh="21:9" data-en="21:9">21:9</option></select>
+<label for="ratio" data-zh="投射比（距离/画面宽）" data-en="Throw ratio (distance / image width)">投射比（距离/画面宽）</label>
+<input id="ratio" type="number" step="any" value="1.5">
+<button class="act" id="runBtn" type="button" data-zh="计算" data-en="Calculate">计算</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请结合实际情况复核。" data-en="Runs locally; no data is uploaded. Results are estimates; please double-check for your situation.">纯本地运行，不上传数据。结果为估算，请结合实际情况复核。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const f2=x=>x.toFixed(2);
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+function run(){const d=num("diag"),r=num("ratio"),parts=val("aspect").split(":").map(Number);
+ need(isFinite(d)&&d>0&&isFinite(r)&&r>0&&parts.length===2,"请填写大于0的数值。","Enter values above 0.");
+ const aw=parts[0],ah=parts[1],diagCm=d*2.54,k=diagCm/Math.hypot(aw,ah),w=aw*k,h=ah*k,dist=w*r;
+ out(L("画面宽："+f2(w)+" 厘米\n画面高："+f2(h)+" 厘米\n投射距离："+f2(dist/100)+" 米（"+f2(dist)+" 厘米）\n提示：投射比以投影机说明书标注为准，变焦范围两端都可代入复核。",
+ "Image width: "+f2(w)+" cm\nImage height: "+f2(h)+" cm\nThrow distance: "+f2(dist/100)+" m ("+f2(dist)+" cm)\nNote: use the throw ratio from your projector manual; check both ends of the zoom range."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"投影投射距离计算器":"Projector Throw Distance Calculator";
+ $("desc").textContent=lang==="zh"?"按幕布对角线、宽高比与投射比，算出画面宽高和投影机到幕布的距离。":"Screen width, height and projector distance from diagonal, aspect ratio and throw ratio.";
+ document.title=$("title").textContent;
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错：","Error: ")+e.message);}}
+});
+</script></body></html>

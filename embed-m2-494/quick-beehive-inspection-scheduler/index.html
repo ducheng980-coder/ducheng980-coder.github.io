@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜂箱巡检排期</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="蜂箱巡检排期" data-en="Beehive Inspection Scheduler">蜂箱巡检排期</h1>
+<p id="desc" data-zh="按蜂箱数量、起始日和间隔天数，排出多轮巡检日期和每轮耗时。" data-en="Schedule inspection rounds and time needed from hive count, start date and interval.">按蜂箱数量、起始日和间隔天数，排出多轮巡检日期和每轮耗时。</p>
+<label for="hives" data-zh="蜂箱数量" data-en="Number of hives">蜂箱数量</label><input id="hives" type="number" value="6">
+<label for="start" data-zh="第一轮巡检日期" data-en="First inspection date">第一轮巡检日期</label><input id="start" type="date" value="2026-01-05">
+<label for="interval" data-zh="间隔天数" data-en="Interval in days">间隔天数</label><input id="interval" type="number" value="10">
+<label for="rounds" data-zh="巡检轮数" data-en="Number of rounds">巡检轮数</label><input id="rounds" type="number" value="4">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const h=Math.floor(num("hives")),iv=Math.floor(num("interval")),rd=Math.floor(num("rounds"));
+const base=new Date(val("start")+"T00:00:00Z");
+if(!(h>0)||!(iv>0)||!(rd>0)||isNaN(base))return out(L("请填写蜂箱数量、日期、间隔和轮数。","Enter hive count, date, interval and rounds."));
+let lines=[];
+for(let i=0;i<rd;i++){const d=new Date(base.getTime()+i*iv*86400000);const ds=d.toISOString().slice(0,10);
+lines.push(L("第 "+(i+1)+" 轮："+ds,"Round "+(i+1)+": "+ds));}
+out(lines.join("\n")+L("\n每轮预计耗时："+(h*15)+" 分钟（每箱约 15 分钟）\n检查要点：蜂王产卵、蜜粉储备、蜂螨迹象、箱体通风。",
+"\nTime per round: "+(h*15)+" minutes (about 15 minutes per hive)\nCheck: queen laying, honey and pollen stores, varroa signs, ventilation."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

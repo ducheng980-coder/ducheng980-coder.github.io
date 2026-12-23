@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>鱼缸加热棒功率估算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">鱼缸加热棒功率估算器</h1><p id="desc">按水体体积与需要升高的水温，估算加热棒功率并推荐常见规格。</p>
+<label for="vol" data-zh="水体体积（升）" data-en="Water volume (litres)">水体体积（升）</label>
+<input id="vol" type="number" step="any" value="100">
+<label for="room" data-zh="室温（摄氏度）" data-en="Room temperature (C)">室温（摄氏度）</label>
+<input id="room" type="number" step="any" value="20">
+<label for="target" data-zh="目标水温（摄氏度）" data-en="Target water temperature (C)">目标水温（摄氏度）</label>
+<input id="target" type="number" step="any" value="26">
+<button class="act" id="runBtn" type="button" data-zh="计算" data-en="Calculate">计算</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请结合实际情况复核。" data-en="Runs locally; no data is uploaded. Results are estimates; please double-check for your situation.">纯本地运行，不上传数据。结果为估算，请结合实际情况复核。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const f2=x=>x.toFixed(2);
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+function run(){const v=num("vol"),room=num("room"),t=num("target");
+ need(isFinite(v)&&v>0&&isFinite(room)&&isFinite(t),"请填写有效数值，体积须大于0。","Enter valid values; volume must be above 0.");
+ const d=t-room;
+ if(d<=0){out(L("目标水温不高于室温，通常不需要加热棒；注意夏季水温过高风险。","Target is not above room temperature, so a heater is usually not needed; watch for summer overheating."));return;}
+ const w=v*d*0.25,sizes=[25,50,75,100,150,200,300,500,800,1000];
+ const rec=sizes.find(s=>s>=w)||Math.ceil(w/100)*100;
+ out(L("需升温："+f2(d)+" 摄氏度\n估算功率："+f2(w)+" W\n建议加热棒功率："+rec+" W\n提示：无盖、室温波动大时可上调一档，并配合温度计复核。",
+ "Temperature rise: "+f2(d)+" C\nEstimated wattage: "+f2(w)+" W\nRecommended heater: "+rec+" W\nTip: go one size up for open-top tanks or unstable room temperature, and verify with a thermometer."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"鱼缸加热棒功率估算器":"Aquarium Heater Wattage Estimator";
+ $("desc").textContent=lang==="zh"?"按水体体积与需要升高的水温，估算加热棒功率并推荐常见规格。":"Estimate heater wattage from water volume and the temperature rise needed, with a standard size suggestion.";
+ document.title=$("title").textContent;
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错：","Error: ")+e.message);}}
+});
+</script></body></html>

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>银行卡号Luhn校验</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">银行卡号Luhn校验</h1><p id="desc">用Luhn算法校验卡号校验位是否正确，并识别常见卡组织前缀。仅本地校验，不联网、不保存。</p>
+<label for="card" data-zh="卡号（可带空格或连字符）" data-en="Card number (spaces or hyphens allowed)">卡号（可带空格或连字符）</label>
+<input id="card" type="text" value="4242 4242 4242 4242">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const raw=val("card").replace(/[\s-]/g,"");
+ need(/^\d{12,19}$/.test(raw),"请输入12到19位数字卡号。","Enter a 12 to 19 digit card number.");
+ let sum=0,alt=false;
+ for(let i=raw.length-1;i>=0;i--){let d=+raw[i];if(alt){d*=2;if(d>9)d-=9;}sum+=d;alt=!alt;}
+ const ok=sum%10===0;
+ let brand=L("未知卡组织","Unknown issuer");
+ if(/^4/.test(raw))brand="Visa";else if(/^(5[1-5]|2[2-7])/.test(raw))brand="Mastercard";
+ else if(/^3[47]/.test(raw))brand="American Express";else if(/^62/.test(raw))brand="UnionPay";
+ else if(/^6(011|5)/.test(raw))brand="Discover";else if(/^35/.test(raw))brand="JCB";
+ const masked=raw.slice(0,4)+" **** **** "+raw.slice(-4);
+ out((ok?L("Luhn校验通过","Luhn check passed"):L("Luhn校验未通过","Luhn check failed"))+"\n"
+   +L("卡号: ","Card: ")+masked+"\n"+L("位数: ","Digits: ")+raw.length+"\n"
+   +L("卡组织: ","Issuer: ")+brand+"\n"
+   +L("提示: 校验通过只说明号码格式自洽，不代表账户真实存在。","Note: passing only means the number is self-consistent, not that an account exists."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"银行卡号Luhn校验":"Bank Card Luhn Checker";
+ $("desc").textContent=lang==="zh"?"用Luhn算法校验卡号校验位是否正确，并识别常见卡组织前缀。仅本地校验，不联网、不保存。":"Validate a card number with the Luhn algorithm and detect common issuer prefixes. Local only; nothing is sent or stored.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

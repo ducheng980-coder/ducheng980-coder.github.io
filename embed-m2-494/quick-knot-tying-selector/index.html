@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绳结选择助手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="绳结选择助手" data-en="Knot Tying Selector">绳结选择助手</h1>
+<p id="desc" data-zh="按用途选绳结：连接两绳、打绳圈、防脱结或系在柱子上。" data-en="Pick a knot by job: joining ropes, making a loop, a stopper, or hitching to a post.">按用途选绳结：连接两绳、打绳圈、防脱结或系在柱子上。</p>
+<label for="job" data-zh="绳结用途" data-en="What is the knot for">绳结用途</label><select id="job"><option value="join" data-zh="连接两根绳子" data-en="Join two ropes">连接两根绳子</option><option value="loop" data-zh="在绳端打固定绳圈" data-en="Fixed loop at rope end" selected>在绳端打固定绳圈</option><option value="stopper" data-zh="防脱/止滑结头" data-en="Stopper knot">防脱/止滑结头</option><option value="hitch" data-zh="把绳系在柱子或栏杆上" data-en="Hitch to a post or rail">把绳系在柱子或栏杆上</option></select>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const j=val("job");
+const data={join:["双渔人结","Double Fisherman Knot","两绳并排，各用绳端在对方主绳上绕两圈打结，再拉紧靠拢。","Lay ropes side by side; each end wraps twice around the other rope and ties off, then pull the knots together."],
+loop:["单套结","Bowline","绳上打小圈，绳端穿过小圈、绕过主绳再穿回，拉紧成固定绳圈。","Make a small loop, pass the end through it, around the standing part and back through; tighten for a fixed loop."],
+stopper:["8字结","Figure-Eight Knot","绳端绕主绳一圈后穿过绳圈，形状如数字8，拉紧。","Loop the end around the standing part and through the loop to form a figure eight; tighten."],
+hitch:["双套结","Clove Hitch","绳绕柱子两圈，第二次压住第一次，绳端从交叉处穿出拉紧。","Wrap the rope around the post twice, crossing over itself, and tuck the end under the last wrap."]};
+const d=data[j];
+out(L("推荐绳结："+d[0]+"\n打法："+d[2]+"\n提示：承重前先小力试拉，确认不滑脱。",
+"Recommended knot: "+d[1]+"\nHow to tie: "+d[3]+"\nTip: test with a light pull before loading it."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

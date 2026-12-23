@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>保龄球计分器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">保龄球计分器</h1><p id="desc">按顺序输入每球击倒瓶数（全中填10），自动算十局总分和逐局累计。</p>
+<label for="rolls" data-zh="每球瓶数（逗号分隔）" data-en="Pins per ball, comma separated">每球瓶数（逗号分隔）</label>
+<input id="rolls" type="text" value="10,7,3,9,0,10,0,8,8,2,0,6,10,10,10,8,1">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const r=val("rolls").split(/[,\s]+/).filter(Boolean).map(Number);
+ need(r.length>=11&&r.length<=21&&r.every(x=>Number.isInteger(x)&&x>=0&&x<=10),
+  "请按顺序填每球瓶数（0到10），全中填10。","Enter pins per ball in order, 0 to 10, strike = 10.");
+ let total=0,i=0;const frames=[];
+ for(let f=0;f<10;f++){
+  need(i<r.length,"球数不够打完十局。","Not enough balls for ten frames.");
+  if(r[i]===10){need(i+2<r.length,"全中后需要后面两球算加分。","A strike needs the next two balls.");
+   total+=10+r[i+1]+r[i+2];i+=1;}
+  else{need(i+1<r.length,"球数不够打完十局。","Not enough balls for ten frames.");
+   need(r[i]+r[i+1]<=10,"同一局两球合计不能超过10。","Two balls in a frame cannot exceed 10.");
+   if(r[i]+r[i+1]===10){need(i+2<r.length,"补中后需要下一球算加分。","A spare needs the next ball.");
+    total+=10+r[i+2];}
+   else total+=r[i]+r[i+1];
+   i+=2;}
+  frames.push(total);}
+ out(L("总分 ","Total score ")+total+"\n"
+  +L("逐局累计: ","Running total by frame: ")+frames.join(", ")+"\n"
+  +L("规则: 全中加后两球、补中加后一球，第十局可打三球，满分300。","Rules: strike adds next two balls, spare adds next one; tenth frame allows three balls; perfect game is 300."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"保龄球计分器":"Bowling Score Calculator";
+ $("desc").textContent=lang==="zh"?"按顺序输入每球击倒瓶数（全中填10），自动算十局总分和逐局累计。":"Enter pins per ball in order (10 for a strike) to get the ten-frame total and running scores.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

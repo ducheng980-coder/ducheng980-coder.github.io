@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>煮蛋时间计算</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">煮蛋时间计算</h1><p id="desc">按蛋重、起始温度和想要的熟度，算冷水下锅、水开后要煮几分钟。</p>
+<label for="w" data-zh="单个蛋重 (g)" data-en="Egg weight (g)">单个蛋重 (g)</label>
+<input id="w" type="text" value="60">
+<label for="start" data-zh="起始状态" data-en="Starting state">起始状态</label>
+<select id="start"><option value="room" data-zh="室温蛋" data-en="Room temperature" selected>室温蛋</option><option value="fridge" data-zh="冷藏蛋" data-en="From the fridge">冷藏蛋</option></select>
+<label for="done" data-zh="想要的熟度" data-en="Desired doneness">想要的熟度</label>
+<select id="done"><option value="soft" data-zh="溏心（蛋黄流心）" data-en="Soft, runny yolk" selected>溏心（蛋黄流心）</option><option value="jammy" data-zh="半熟（蛋黄凝胶状）" data-en="Jammy yolk">半熟（蛋黄凝胶状）</option><option value="hard" data-zh="全熟（蛋黄全凝固）" data-en="Hard boiled">全熟（蛋黄全凝固）</option></select>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const w=num("w");need(w>=30&&w<=100,"蛋重请填30到100克。","Egg weight should be 30 to 100 g.");
+ const base={soft:6,jammy:8,hard:11}[val("done")];
+ let mins=base*Math.sqrt(w/60)+(val("start")==="fridge"?1:0);
+ out(L("建议煮 ","Boil for ")+mins.toFixed(1)+L(" 分钟"," minutes")+"\n"
+  +L("做法: 冷水下锅，水开后开始计时；到时立刻捞出过冷水1分钟，蛋黄不再继续凝固，也更好剥壳。","Method: start in cold water, time from a rolling boil, then chill in cold water for 1 minute to stop cooking and ease peeling.")+"\n"
+  +L("说明: 以60克室温蛋为基准（溏心6/半熟8/全熟11分钟），按蛋重平方根修正，冷藏蛋加1分钟；高原地区需适当延长。","Basis: 60 g room-temperature egg (soft 6 / jammy 8 / hard 11 min), scaled by sqrt of weight, +1 min from fridge; add time at altitude."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"煮蛋时间计算":"Egg Boiling Time Calculator";
+ $("desc").textContent=lang==="zh"?"按蛋重、起始温度和想要的熟度，算冷水下锅、水开后要煮几分钟。":"Work out boiling minutes from egg weight, starting temperature and desired doneness.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

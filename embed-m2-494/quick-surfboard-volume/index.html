@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>冲浪板体积建议计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">冲浪板体积建议计算器</h1><p id="desc">按体重与水平系数估算冲浪板体积：初学约0.95、进阶约0.65、高级约0.40升每千克体重。</p>
+<label for="name" data-zh="名称" data-en="Name">名称</label>
+<input id="name" type="text" value="Surfer A">
+<label for="weight" data-zh="体重（千克）" data-en="Body weight (kg)">体重（千克）</label>
+<input id="weight" type="number" step="any" value="70">
+<label for="level" data-zh="水平" data-en="Level">水平</label>
+<select id="level"><option value="0.95" data-zh="初学" data-en="Beginner">初学</option><option value="0.65" data-zh="进阶" data-en="Intermediate" selected>进阶</option><option value="0.40" data-zh="高级" data-en="Advanced">高级</option></select>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。" data-en="Runs locally; no data is uploaded. Results are estimates; follow real measurements and maker guidance.">纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const w=num('weight'),f=num('level');
+   if(!(w>20&&w<200))return out(L('请输入有效数值：体重20到200千克。','Enter a valid weight: 20-200 kg.'));
+   const vol=(w*f).toFixed(1);
+   out(head()+L('建议体积 ','Recommended volume: ')+vol+L(' 升',' L')+'\n'+L('系数 ','Factor: ')+f+' L/kg');
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"冲浪板体积建议计算器":"Surfboard Volume Calculator";
+ $("desc").textContent=lang==="zh"?"按体重与水平系数估算冲浪板体积：初学约0.95、进阶约0.65、高级约0.40升每千克体重。":"Estimate surfboard volume from body weight and a level factor: about 0.95 L/kg beginner, 0.65 intermediate, 0.40 advanced.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+</script></body></html>

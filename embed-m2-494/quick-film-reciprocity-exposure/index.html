@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>胶片互易律曝光修正计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">胶片互易律曝光修正计算器</h1><p id="desc">用施瓦西指数修正胶片长曝光：修正时间等于测光时间的指数次方。</p>
+<label for="name" data-zh="胶片名称" data-en="Film name">胶片名称</label>
+<input id="name" type="text" value="Film A">
+<label for="t" data-zh="测光时间（秒）" data-en="Metered time (s)">测光时间（秒）</label>
+<input id="t" type="number" step="any" value="10">
+<label for="p" data-zh="施瓦西指数" data-en="Schwarzschild exponent">施瓦西指数</label>
+<input id="p" type="number" step="any" value="1.3">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const t=num('t'),p=num('p');
+   if(!(t>0&&p>0))return out(L('请输入大于0的数值。','Enter values above 0.'));
+   const c=Math.pow(t,p);
+   out(head()+L('修正曝光 '+c.toFixed(2)+' 秒\n约 '+(c/60).toFixed(2)+' 分钟','Corrected exposure: '+c.toFixed(2)+' s\nAbout '+(c/60).toFixed(2)+' minutes'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"胶片互易律曝光修正计算器":"Film Reciprocity Exposure Calculator";
+ $("desc").textContent=lang==="zh"?"用施瓦西指数修正胶片长曝光：修正时间等于测光时间的指数次方。":"Correct long film exposures with the Schwarzschild exponent: corrected time is metered time to that power.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+run();
+</script></body></html>

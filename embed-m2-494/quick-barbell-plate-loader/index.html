@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>杠铃片装载组合</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">杠铃片装载组合</h1><p id="desc">给定目标总重、杆重和现有杠铃片，算每侧怎么装片最接近目标。</p>
+<label for="target" data-zh="目标总重 (kg)" data-en="Target total (kg)">目标总重 (kg)</label>
+<input id="target" type="text" value="100">
+<label for="bar" data-zh="杠铃杆重 (kg)" data-en="Bar weight (kg)">杠铃杆重 (kg)</label>
+<input id="bar" type="text" value="20">
+<label for="plates" data-zh="现有片重（逗号分隔，每种每侧最多1片）" data-en="Plate sizes, comma separated (one per side each)">现有片重（逗号分隔，每种每侧最多1片）</label>
+<input id="plates" type="text" value="25,20,15,10,5,2.5,1.25">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const target=num("target"),bar=num("bar");
+ const plates=val("plates").split(/[,\s]+/).filter(Boolean).map(Number).filter(x=>x>0).sort((a,b)=>b-a);
+ need(target>bar&&bar>0&&plates.length,"目标总重须大于杆重，并填现有片重。","Target must exceed bar weight; list your plates.");
+ const perSide=(target-bar)/2;
+ let best=null;
+ const n=plates.length;
+ for(let mask=0;mask<(1<<n);mask++){let s=0;const pick=[];
+  for(let i=0;i<n;i++)if(mask>>i&1){s+=plates[i];pick.push(plates[i]);}
+  if(!best||Math.abs(s-perSide)<Math.abs(best.s-perSide)||(Math.abs(s-perSide)===Math.abs(best.s-perSide)&&pick.length<best.pick.length))best={s,pick};}
+ const total=bar+2*best.s;
+ out(L("每侧: ","Per side: ")+(best.pick.length?best.pick.map(x=>fmt(x,2)).join(" + "):L("不装片","no plates"))+"\n"
+  +L("实际总重 ","Actual total ")+fmt(total,2)+" kg"+(Math.abs(total-target)<0.001?L("，正好达到目标。",", exactly on target."):L("，与目标差 ",", off target by ")+fmt(Math.abs(total-target),2)+" kg")+"\n"
+  +L("提示: 两侧对称装片并上卡扣；每种片重按每侧1片计算。","Note: load both sides evenly and use collars; one plate of each size per side assumed."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"杠铃片装载组合":"Barbell Plate Loader";
+ $("desc").textContent=lang==="zh"?"给定目标总重、杆重和现有杠铃片，算每侧怎么装片最接近目标。":"Given target weight, bar weight and your plates, work out the per-side loading closest to target.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

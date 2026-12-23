@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>堆肥碳氮平衡检查</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="堆肥碳氮平衡检查" data-en="Compost Mix Balance Checker">堆肥碳氮平衡检查</h1>
+<p id="desc" data-zh="按绿料和褐料体积判断堆肥配比，算出还要补哪一种、补多少。" data-en="Check compost balance from greens and browns volume and how much of which to add.">按绿料和褐料体积判断堆肥配比，算出还要补哪一种、补多少。</p>
+<label for="greens" data-zh="绿料体积（升，如菜叶草屑）" data-en="Greens volume (litres, e.g. scraps and clippings)">绿料体积（升，如菜叶草屑）</label><input id="greens" type="number" value="20">
+<label for="browns" data-zh="褐料体积（升，如干叶纸板）" data-en="Browns volume (litres, e.g. dry leaves and cardboard)">褐料体积（升，如干叶纸板）</label><input id="browns" type="number" value="30">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const g=num("greens"),b=num("browns");
+if(!(g>0)||!(b>0))return out(L("请输入绿料和褐料的体积。","Enter greens and browns volumes."));
+const r=b/g;let zh,en;
+if(r<2.5){const add=2.5*g-b;zh="褐料偏少，建议再加褐料："+fmt(add)+" L";en="Too few browns. Add browns: "+fmt(add)+" L";}
+else if(r>3){const add=b/3-g;zh="绿料偏少，建议再加绿料："+fmt(add)+" L";en="Too few greens. Add greens: "+fmt(add)+" L";}
+else{zh="配比在理想区间，无需补料。";en="Ratio is in the ideal range; nothing to add.";}
+out(L("当前褐料:绿料 = "+r.toFixed(2)+" : 1（理想约 2.5-3 : 1）\n"+zh+"\n提示：保持湿润如拧干的海绵，每周翻堆一次。",
+"Current browns:greens = "+r.toFixed(2)+" : 1 (ideal about 2.5-3 : 1)\n"+en+"\nTip: keep as damp as a wrung-out sponge and turn weekly."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

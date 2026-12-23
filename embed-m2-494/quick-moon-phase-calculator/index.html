@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月相与月龄计算</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">月相与月龄计算</h1><p id="desc">输入日期，算当天月龄、月相名称和被照亮比例，方便安排观月和夜拍。</p>
+<label for="date" data-zh="日期（YYYY-MM-DD）" data-en="Date (YYYY-MM-DD)">日期（YYYY-MM-DD）</label>
+<input id="date" type="text" value="2026-12-23">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const m=val("date").match(/^(\d{4})-(\d{2})-(\d{2})$/);
+ need(m,"日期格式请用 YYYY-MM-DD。","Use YYYY-MM-DD.");
+ const d=Date.UTC(+m[1],+m[2]-1,+m[3],12);
+ need(isFinite(d)&&new Date(d).getUTCMonth()===+m[2]-1,"日期无效。","Invalid date.");
+ const syn=29.53058867,ref=Date.UTC(2000,0,6,18,14);
+ const age=(((d-ref)/86400000)%syn+syn)%syn;
+ const illum=(1-Math.cos(2*Math.PI*age/syn))/2*100;
+ const f=age/syn;
+ const names=[[0.03,"新月","New moon"],[0.22,"娥眉月","Waxing crescent"],[0.28,"上弦月","First quarter"],
+  [0.485,"盈凸月","Waxing gibbous"],[0.515,"满月","Full moon"],[0.72,"亏凸月","Waning gibbous"],
+  [0.78,"下弦月","Last quarter"],[0.97,"残月","Waning crescent"],[1.01,"新月","New moon"]];
+ const ph=names.find(x=>f<x[0]);
+ out(L("月龄 ","Moon age ")+age.toFixed(1)+L(" 天"," days")+"\n"
+  +L("月相: ","Phase: ")+L(ph[1],ph[2])+"\n"
+  +L("照亮比例约 ","Illumination about ")+illum.toFixed(1)+"%\n"
+  +L("距下一次满月约 ","Next full moon in about ")+fmt(((syn/2-age)%syn+syn)%syn,1)+L(" 天，距下一次新月约 "," days; next new moon in about ")+fmt(syn-age,1)+L(" 天。"," days."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"月相与月龄计算":"Moon Phase and Age Calculator";
+ $("desc").textContent=lang==="zh"?"输入日期，算当天月龄、月相名称和被照亮比例，方便安排观月和夜拍。":"Enter a date to get moon age, phase name and illumination for moon watching or night photos.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>简历生成工坊</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="简历生成工坊" data-en="Resume Builder">简历生成工坊</h1>
+<p class="desc" id="desc" data-zh="本地填写生成 A4 简历预览，可用浏览器打印另存 PDF；数据不上传。" data-en="Build an A4 resume preview locally; print to PDF via browser. Nothing uploaded.">本地填写生成 A4 简历预览，可用浏览器打印另存 PDF；数据不上传。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="name" data-zh="姓名" data-en="Full name">姓名</label><input id="name" type="text" value="张小明">
+<label for="jobTitle" data-zh="求职意向/职位" data-en="Job title">求职意向/职位</label><input id="jobTitle" type="text" value="前端开发工程师">
+<label for="contact" data-zh="联系方式" data-en="Contact">联系方式</label><input id="contact" type="text" value="zhang@example.com | 13800000000">
+<label for="summary" data-zh="个人简介" data-en="Summary">个人简介</label><textarea id="summary">3 年前端开发经验，熟悉 HTML/CSS/JavaScript。</textarea>
+<label for="exp" data-zh="工作经历（每行一条）" data-en="Experience (one per line)">工作经历（每行一条）</label><textarea id="exp">2022-至今 某科技公司 前端开发
+2020-2022 某软件公司 开发助理</textarea>
+<label for="edu" data-zh="教育背景" data-en="Education">教育背景</label><textarea id="edu">2016-2020 某大学 计算机本科</textarea>
+<label for="skills" data-zh="技能（逗号分隔）" data-en="Skills (comma separated)">技能（逗号分隔）</label><input id="skills" type="text" value="JavaScript, CSS, Git">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 895。" data-en="Runs fully locally; input is never uploaded. Tool No. 895.">纯本地运行，输入不上传；编号 895。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){const el=document.getElementById(id);return el&&el.value!=null?el.value:""}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+
+const DEFAULTS={
+ zh:{name:"张小明",jobTitle:"前端开发工程师",contact:"zhang@example.com | 13800000000",summary:"3 年前端开发经验，熟悉 HTML/CSS/JavaScript。",exp:"2022-至今 某科技公司 前端开发\n2020-2022 某软件公司 开发助理",edu:"2016-2020 某大学 计算机本科",skills:"JavaScript, CSS, Git"},
+ en:{name:"Alex Smith",jobTitle:"Frontend Developer",contact:"alex@example.com | +1 555 010 0000",summary:"3 years of frontend development experience with HTML/CSS/JavaScript.",exp:"2022-Present, Example Tech Co., Frontend Developer\n2020-2022, Example Software Co., Development Assistant",edu:"2016-2020, Example University, BSc Computer Science",skills:"JavaScript, CSS, Git"}
+};
+function swapDefaults(from,to){for(const id in DEFAULTS[to]){const el=document.getElementById(id);if(el&&el.value===DEFAULTS[from][id])el.value=DEFAULTS[to][id];}}
+function runTool(){
+showPreview(); preview.textContent='';
+let page=document.createElement('div');page.style.cssText='background:#fff;color:#222;border:1px solid #ccc;padding:36px 42px;max-width:720px;font-family:sans-serif;line-height:1.6';
+function add(tag,text,css){let e=document.createElement(tag);e.textContent=text;if(css)e.style.cssText=css;page.appendChild(e);return e}
+add('h1',val('name')||L('姓名','Name'),'margin:0;font-size:28px');
+add('div',val('jobTitle'),'color:#4f7cff;font-size:17px;margin:4px 0');
+add('div',val('contact'),'color:#555;font-size:14px;border-bottom:2px solid #4f7cff;padding-bottom:10px');
+[[L('个人简介','Summary'),val('summary')],[L('工作经历','Experience'),val('exp')],[L('教育背景','Education'),val('edu')],[L('技能','Skills'),val('skills')]].forEach(([h,body])=>{
+ if(!body.trim())return; add('h3',h,'margin:18px 0 6px;font-size:16px;color:#333');
+ body.split('\n').forEach(line=>add('p',line,'margin:2px 0;font-size:14px'));
+});
+let btn=document.createElement('button');btn.textContent=L('打印 / 另存 PDF','Print / Save as PDF');btn.style.cssText='margin-top:14px;padding:10px 18px;cursor:pointer';
+btn.onclick=()=>window.print(); preview.appendChild(page); preview.appendChild(btn);
+return L('简历已生成：','Resume generated: ')+val('name')+' - '+val('jobTitle')+'\n'+L('点击预览下方按钮打印或另存为 PDF。数据仅在本页本地处理。','Use the button under the preview to print or save as PDF. Data stays local.');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  const prev=lang; lang=lang==="zh"?"en":"zh"; swapDefaults(prev,lang);
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"ZH";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"简历生成工坊":"Resume Builder";
+  run();
+});
+run();
+</script></body></html>

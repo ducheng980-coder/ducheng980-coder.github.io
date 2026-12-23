@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>陶艺窑烧成曲线计划</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="陶艺窑烧成曲线计划" data-en="Pottery Kiln Firing Schedule Planner">陶艺窑烧成曲线计划</h1>
+<p id="desc" data-zh="按目标温度和两段升温速率，算出烧成各阶段时长和总时长。" data-en="Work out firing stage times and total duration from target temperature and ramp rates.">按目标温度和两段升温速率，算出烧成各阶段时长和总时长。</p>
+<label for="target" data-zh="目标温度（摄氏度）" data-en="Target temperature (C)">目标温度（摄氏度）</label><input id="target" type="number" value="1220">
+<label for="ramp1" data-zh="第一段升温速率（度/小时，至600度）" data-en="Stage 1 ramp (C/hour, to 600 C)">第一段升温速率（度/小时，至600度）</label><input id="ramp1" type="number" value="100">
+<label for="ramp2" data-zh="第二段升温速率（度/小时，600度至目标）" data-en="Stage 2 ramp (C/hour, 600 C to target)">第二段升温速率（度/小时，600度至目标）</label><input id="ramp2" type="number" value="150">
+<label for="hold" data-zh="保温时间（分钟）" data-en="Hold time (minutes)">保温时间（分钟）</label><input id="hold" type="number" value="30">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const t=num("target"),r1=num("ramp1"),r2=num("ramp2"),hold=num("hold");
+if(!(t>600)||!(r1>0)||!(r2>0)||!(hold>=0))return out(L("目标温度须高于 600 度，升温速率须为正数。","Target must exceed 600 C and ramps must be positive."));
+const s1=(600-25)/r1,s2=(t-600)/r2,total=s1+s2+hold/60;
+out(L("阶段一：25 -> 600 C，约 "+s1.toFixed(2)+" 小时\n阶段二：600 -> "+fmt(t)+" C，约 "+s2.toFixed(2)+" 小时\n保温："+fmt(hold)+" 分钟\n总时长："+total.toFixed(2)+" 小时（不含降温）\n提示：573 C 附近石英相变，升温宜放缓。",
+"Stage 1: 25 -> 600 C, about "+s1.toFixed(2)+" hours\nStage 2: 600 -> "+fmt(t)+" C, about "+s2.toFixed(2)+" hours\nHold: "+fmt(hold)+" minutes\nTotal time: "+total.toFixed(2)+" hours (excluding cooling)\nTip: slow the ramp near 573 C for the quartz inversion."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

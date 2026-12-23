@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜂箱蜜脾产量估算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">蜂箱蜜脾产量估算器</h1><p id="desc">按继箱数、每箱脾数、单脾重量与封盖填充率，估算可取蜂蜜重量。</p>
+<label for="name" data-zh="蜂群名称" data-en="Colony name">蜂群名称</label>
+<input id="name" type="text" value="Hive A">
+<label for="supers" data-zh="继箱数" data-en="Honey supers">继箱数</label>
+<input id="supers" type="number" step="any" value="2">
+<label for="frames" data-zh="每箱脾数" data-en="Frames per super">每箱脾数</label>
+<input id="frames" type="number" step="any" value="10">
+<label for="kg" data-zh="单脾满脾重量（千克）" data-en="Full frame weight (kg)">单脾满脾重量（千克）</label>
+<input id="kg" type="number" step="any" value="2.5">
+<label for="fill" data-zh="填充率（%）" data-en="Fill rate (%)">填充率（%）</label>
+<input id="fill" type="number" step="any" value="80">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const s=num('supers'),f=num('frames'),kg=num('kg'),fill=num('fill');
+   if(!(s>0&&f>0&&kg>0&&fill>0&&fill<=100))return out(L('请输入有效数值。','Enter valid values.'));
+   out(head()+L('蜜脾总数 '+fmt(s*f,5)+' 张\n预计蜂蜜 '+fmt(s*f*kg*fill/100,5)+' 千克','Total frames: '+fmt(s*f,5)+'\nEstimated honey: '+fmt(s*f*kg*fill/100,5)+' kg'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"蜂箱蜜脾产量估算器":"Beehive Honey Frame Yield Estimator";
+ $("desc").textContent=lang==="zh"?"按继箱数、每箱脾数、单脾重量与封盖填充率，估算可取蜂蜜重量。":"Estimate harvestable honey from supers, frames per super, frame weight and fill rate.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+run();
+</script></body></html>

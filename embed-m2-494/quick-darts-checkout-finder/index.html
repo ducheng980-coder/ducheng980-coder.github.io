@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飞镖结镖路线查找器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">飞镖结镖路线查找器</h1><p id="desc">输入剩余分数，查找三镖内以双倍区或牛眼结镖的路线，并识别无解分数。</p>
+<label for="remain" data-zh="剩余分数（2到170）" data-en="Remaining score (2 to 170)">剩余分数（2到170）</label>
+<input id="remain" type="number" step="1" value="170">
+<button class="act" id="runBtn" type="button" data-zh="计算" data-en="Calculate">计算</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请结合实际情况复核。" data-en="Runs locally; no data is uploaded. Results are estimates; please double-check for your situation.">纯本地运行，不上传数据。结果为估算，请结合实际情况复核。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const f2=x=>x.toFixed(2);
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+function run(){const target=num("remain");
+ need(Number.isInteger(target)&&target>=2&&target<=170,"剩余分数须为2到170的整数。","Remaining score must be an integer from 2 to 170.");
+ const singles=[],doubles=[],triples=[];
+ for(let i=20;i>=1;i--){singles.push({label:""+i,value:i});doubles.push({label:"D"+i,value:2*i});triples.push({label:"T"+i,value:3*i});}
+ const bull={label:"Bull",value:50},outer={label:"25",value:25};
+ const finishers=[bull].concat(doubles);
+ const setups=triples.concat([bull,outer],singles,doubles);
+ let route=null;
+ for(const f of finishers)if(f.value===target)route=[f];
+ if(!route)outerLoop:for(const a of setups)for(const f of finishers)if(a.value+f.value===target){route=[a,f];break outerLoop;}
+ if(!route)outerLoop2:for(const a of setups)for(const b of setups)for(const f of finishers)if(a.value+b.value+f.value===target){route=[a,b,f];break outerLoop2;}
+ if(!route){out(L("剩余 "+target+" 分三镖内无结镖路线（无解分数），请先打一镖留下可结分数。","No checkout within three darts from "+target+" (a bogey number); set up a finishable score first."));return;}
+ const labels=route.map(d=>d.label).join(" → ");
+ out(L("剩余分数："+target+"\n结镖路线："+labels+"\n需要镖数："+route.length+"，最后一镖须命中双倍区或牛眼。",
+ "Remaining score: "+target+"\nCheckout route: "+labels+"\nDarts needed: "+route.length+"; the last dart must land in a double or the bull."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"飞镖结镖路线查找器":"Darts Checkout Route Finder";
+ $("desc").textContent=lang==="zh"?"输入剩余分数，查找三镖内以双倍区或牛眼结镖的路线，并识别无解分数。":"Find a checkout route within three darts finishing on a double or the bull, and spot impossible scores.";
+ document.title=$("title").textContent;
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错：","Error: ")+e.message);}}
+});
+</script></body></html>

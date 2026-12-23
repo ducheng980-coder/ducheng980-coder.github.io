@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>泳池加氯剂量计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">泳池加氯剂量计算器</h1><p id="desc">按泳池容积、游离氯提升量与产品有效氯含量，算出加氯产品用量。</p>
+<label for="name" data-zh="泳池名称" data-en="Pool name">泳池名称</label>
+<input id="name" type="text" value="Pool A">
+<label for="vol" data-zh="泳池容积（升）" data-en="Pool volume (L)">泳池容积（升）</label>
+<input id="vol" type="number" step="any" value="50000">
+<label for="cur" data-zh="当前游离氯（毫克/升）" data-en="Current free chlorine (mg/L)">当前游离氯（毫克/升）</label>
+<input id="cur" type="number" step="any" value="1">
+<label for="tgt" data-zh="目标游离氯（毫克/升）" data-en="Target free chlorine (mg/L)">目标游离氯（毫克/升）</label>
+<input id="tgt" type="number" step="any" value="3">
+<label for="strength" data-zh="产品有效氯含量（%）" data-en="Product available chlorine (%)">产品有效氯含量（%）</label>
+<input id="strength" type="number" step="any" value="65">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const vol=num('vol'),cur=num('cur'),tgt=num('tgt'),st=num('strength');
+   if(!(vol>0&&tgt>cur&&cur>=0&&st>0&&st<=100))return out(L('请输入有效数值：目标游离氯须高于当前值。','Enter valid values: target free chlorine must exceed current.'));
+   const pure=vol*(tgt-cur)/1000,prod=pure/(st/100);
+   out(head()+L('需纯氯 '+pure.toFixed(2)+' 克\n产品用量 '+prod.toFixed(2)+' 克','Pure chlorine needed: '+pure.toFixed(2)+' g\nProduct dose: '+prod.toFixed(2)+' g'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"泳池加氯剂量计算器":"Pool Chlorine Dose Calculator";
+ $("desc").textContent=lang==="zh"?"按泳池容积、游离氯提升量与产品有效氯含量，算出加氯产品用量。":"Dose a chlorine product from pool volume, free-chlorine rise and available chlorine strength.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+run();
+</script></body></html>

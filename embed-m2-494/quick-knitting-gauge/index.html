@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>编织针数行数计算</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">编织针数行数计算</h1><p id="desc">用小样密度换算成品需要的起针数和编织行数。</p>
+<label for="gs" data-zh="小样密度：每10cm针数" data-en="Gauge: stitches per 10 cm">小样密度：每10cm针数</label>
+<input id="gs" type="text" value="20">
+<label for="gr" data-zh="小样密度：每10cm行数" data-en="Gauge: rows per 10 cm">小样密度：每10cm行数</label>
+<input id="gr" type="text" value="28">
+<label for="w" data-zh="成品宽度 (cm)" data-en="Finished width (cm)">成品宽度 (cm)</label>
+<input id="w" type="text" value="50">
+<label for="len" data-zh="成品长度 (cm)" data-en="Finished length (cm)">成品长度 (cm)</label>
+<input id="len" type="text" value="60">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const gs=num("gs"),gr=num("gr"),w=num("w"),len=num("len");
+ need(gs>0&&gr>0&&w>0&&len>0,"请填正数。","Enter positive numbers.");
+ const sts=Math.round(gs*w/10),rows=Math.round(gr*len/10);
+ out(L("起针 ","Cast on ")+sts+L(" 针"," stitches")+"\n"
+  +L("编织 ","Work ")+rows+L(" 行"," rows")+"\n"
+  +L("成品约 ","Finished size about ")+fmt(w,1)+" x "+fmt(len,1)+" cm\n"
+  +L("提示: 小样先洗后量；花样有重复单元时，把针数向上取整到完整花样再加边针。","Note: wash the swatch before measuring; round up to full pattern repeats and add edge stitches."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"编织针数行数计算":"Knitting Gauge Calculator";
+ $("desc").textContent=lang==="zh"?"用小样密度换算成品需要的起针数和编织行数。":"Convert your swatch gauge into cast-on stitches and row counts for the finished piece.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

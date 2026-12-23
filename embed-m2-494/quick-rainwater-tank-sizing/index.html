@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>雨水收集桶容量估算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">雨水收集桶容量估算器</h1><p id="desc">按屋顶面积、降雨量与径流系数，估算一次降雨可收集的雨水量与建议桶容。</p>
+<label for="name" data-zh="场地名称" data-en="Site name">场地名称</label>
+<input id="name" type="text" value="Roof A">
+<label for="area" data-zh="屋顶面积（平方米）" data-en="Roof area (m2)">屋顶面积（平方米）</label>
+<input id="area" type="number" step="any" value="100">
+<label for="rain" data-zh="降雨量（毫米）" data-en="Rainfall (mm)">降雨量（毫米）</label>
+<input id="rain" type="number" step="any" value="20">
+<label for="coeff" data-zh="径流系数（0到1）" data-en="Runoff coefficient (0 to 1)">径流系数（0到1）</label>
+<input id="coeff" type="number" step="any" value="0.8">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const a=num('area'),r=num('rain'),c=num('coeff');
+   if(!(a>0&&r>=0&&c>0&&c<=1))return out(L('请输入有效数值：径流系数在0到1之间。','Enter valid values: runoff coefficient between 0 and 1.'));
+   const litres=a*r*c;
+   out(head()+L('可收集雨水 '+fmt(litres,6)+' 升\n建议桶容至少 '+fmt(litres,6)+' 升','Harvestable rainwater: '+fmt(litres,6)+' L\nRecommended tank: at least '+fmt(litres,6)+' L'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"雨水收集桶容量估算器":"Rainwater Tank Sizing Estimator";
+ $("desc").textContent=lang==="zh"?"按屋顶面积、降雨量与径流系数，估算一次降雨可收集的雨水量与建议桶容。":"Estimate harvestable rainwater and tank size from roof area, rainfall and runoff coefficient.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+run();
+</script></body></html>

@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>酸面团酵种喂养计划</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="酸面团酵种喂养计划" data-en="Sourdough Starter Feeding Planner">酸面团酵种喂养计划</h1>
+<p id="desc" data-zh="按酵种重量、喂养比例和室温，算出面粉与水的用量及预计峰值时间。" data-en="Work out flour, water and expected peak time from starter weight, feeding ratio and room temperature.">按酵种重量、喂养比例和室温，算出面粉与水的用量及预计峰值时间。</p>
+<label for="starter" data-zh="酵种重量（克）" data-en="Starter weight (g)">酵种重量（克）</label><input id="starter" type="number" value="50">
+<label for="ratio" data-zh="喂养比例（酵种:面粉:水）" data-en="Feeding ratio (starter:flour:water)">喂养比例（酵种:面粉:水）</label><select id="ratio"><option value="1" data-zh="1:1:1" data-en="1:1:1">1:1:1</option><option value="2" data-zh="1:2:2" data-en="1:2:2" selected>1:2:2</option><option value="3" data-zh="1:3:3" data-en="1:3:3">1:3:3</option><option value="5" data-zh="1:5:5" data-en="1:5:5">1:5:5</option></select>
+<label for="temp" data-zh="室温（摄氏度）" data-en="Room temperature (C)">室温（摄氏度）</label><input id="temp" type="number" value="24">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const s=num("starter"),r=num("ratio"),t=num("temp");
+if(!(s>0)||!(r>0)||!isFinite(t))return out(L("请输入有效的酵种重量、比例和室温。","Enter a valid starter weight, ratio and temperature."));
+const flour=s*r,water=s*r,total=s+flour+water;
+const peak=(4+2*r)*Math.pow(2,(24-t)/10);
+out(L("保留酵种："+fmt(s)+" g\n面粉："+fmt(flour)+" g\n水："+fmt(water)+" g\n喂养后总重："+fmt(total)+" g\n预计峰值时间：约 "+peak.toFixed(1)+" 小时后（室温 "+fmt(t)+" C）\n提示：峰值时酵种体积最大、顶部微微回落，此时做面包活力最好。",
+"Keep starter: "+fmt(s)+" g\nFlour: "+fmt(flour)+" g\nWater: "+fmt(water)+" g\nTotal after feeding: "+fmt(total)+" g\nExpected peak: about "+peak.toFixed(1)+" hours later (room "+fmt(t)+" C)\nTip: at peak the starter is at maximum volume and just starting to fall; that is the best time to bake."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

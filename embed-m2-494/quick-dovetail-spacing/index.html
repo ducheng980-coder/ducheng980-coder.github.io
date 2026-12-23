@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>木工燕尾榫间距计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">木工燕尾榫间距计算器</h1><p id="desc">按板宽与榫头个数均分燕尾榫：榫距等于板宽除以个数，榫头宽端约占榫距六成。</p>
+<label for="name" data-zh="名称" data-en="Name">名称</label>
+<input id="name" type="text" value="Drawer A">
+<label for="width" data-zh="板宽（毫米）" data-en="Board width (mm)">板宽（毫米）</label>
+<input id="width" type="number" step="any" value="240">
+<label for="tails" data-zh="榫头个数" data-en="Number of tails">榫头个数</label>
+<input id="tails" type="number" step="any" value="4">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。" data-en="Runs locally; no data is uploaded. Results are estimates; follow real measurements and maker guidance.">纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const w=num('width'),n=Math.round(num('tails'));
+   if(!(w>0&&n>=1&&n<=30))return out(L('请输入有效数值：板宽大于0，榫头1到30个。','Enter valid values: width above 0, 1-30 tails.'));
+   const pitch=w/n;
+   out(head()+L('榫距 ','Dovetail pitch: ')+fmt(pitch)+L(' 毫米',' mm')+'\n'+L('榫头宽端约 ','Tail wide end: about ')+fmt(pitch*0.6)+L(' 毫米',' mm')+'\n'+L('榫眼窄端约 ','Pin width: about ')+fmt(pitch*0.4)+L(' 毫米',' mm'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"木工燕尾榫间距计算器":"Dovetail Spacing Calculator";
+ $("desc").textContent=lang==="zh"?"按板宽与榫头个数均分燕尾榫：榫距等于板宽除以个数，榫头宽端约占榫距六成。":"Divide a board into evenly spaced dovetails: pitch is board width over tail count, tail wide end about 60% of pitch.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+</script></body></html>

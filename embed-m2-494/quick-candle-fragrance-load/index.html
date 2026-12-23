@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蜡烛香精添加量计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">蜡烛香精添加量计算器</h1><p id="desc">按蜡重百分比算香精克数、成品总重与可灌装的杯数。</p>
+<label for="wax" data-zh="蜡重（克）" data-en="Wax weight (g)">蜡重（克）</label>
+<input id="wax" type="number" step="any" value="500">
+<label for="load" data-zh="香精添加比例（占蜡重%）" data-en="Fragrance load (% of wax weight)">香精添加比例（占蜡重%）</label>
+<input id="load" type="number" step="any" value="8">
+<label for="jar" data-zh="每杯容量（克）" data-en="Jar capacity (g each)">每杯容量（克）</label>
+<input id="jar" type="number" step="any" value="180">
+<button class="act" id="runBtn" type="button" data-zh="计算" data-en="Calculate">计算</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请结合实际情况复核。" data-en="Runs locally; no data is uploaded. Results are estimates; please double-check for your situation.">纯本地运行，不上传数据。结果为估算，请结合实际情况复核。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const f2=x=>x.toFixed(2);
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+function run(){const wax=num("wax"),load=num("load"),jar=num("jar");
+ need([wax,jar].every(x=>isFinite(x)&&x>0)&&isFinite(load)&&load>=0&&load<=30,"请填写有效数值，添加比例建议在0到30之间。","Enter valid values; load should be between 0 and 30.");
+ const frag=wax*load/100,total=wax+frag,jars=Math.ceil(total/jar);
+ out(L("香精用量："+f2(frag)+" 克\n成品总重："+f2(total)+" 克\n可灌装："+jars+" 杯（每杯约 "+f2(total/jars)+" 克）\n提示：勿超过蜡材与香精供应商给出的上限。",
+ "Fragrance oil: "+f2(frag)+" g\nTotal batch weight: "+f2(total)+" g\nJars filled: "+jars+" (about "+f2(total/jars)+" g each)\nNote: never exceed the maximum load stated by your wax and fragrance suppliers."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"蜡烛香精添加量计算器":"Candle Fragrance Load Calculator";
+ $("desc").textContent=lang==="zh"?"按蜡重百分比算香精克数、成品总重与可灌装的杯数。":"Fragrance oil grams by load percentage of wax weight, total batch weight and jars filled.";
+ document.title=$("title").textContent;
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错：","Error: ")+e.message);}}
+});
+</script></body></html>

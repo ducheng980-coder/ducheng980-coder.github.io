@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>面包面团含水量计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">面包面团含水量计算器</h1><p id="desc">计入酵头（鲁邦种）自带面粉与水，算出面团真实含水量、盐比例与总重。</p>
+<label for="flour" data-zh="主面粉（克）" data-en="Main flour (g)">主面粉（克）</label>
+<input id="flour" type="number" step="any" value="500">
+<label for="water" data-zh="主加水（克）" data-en="Main water (g)">主加水（克）</label>
+<input id="water" type="number" step="any" value="350">
+<label for="starter" data-zh="酵头用量（克）" data-en="Starter used (g)">酵头用量（克）</label>
+<input id="starter" type="number" step="any" value="100">
+<label for="starterHyd" data-zh="酵头含水量（%）" data-en="Starter hydration (%)">酵头含水量（%）</label>
+<input id="starterHyd" type="number" step="any" value="100">
+<label for="salt" data-zh="盐（克）" data-en="Salt (g)">盐（克）</label>
+<input id="salt" type="number" step="any" value="10">
+<button class="act" id="runBtn" type="button" data-zh="计算" data-en="Calculate">计算</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请结合实际情况复核。" data-en="Runs locally; no data is uploaded. Results are estimates; please double-check for your situation.">纯本地运行，不上传数据。结果为估算，请结合实际情况复核。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const f2=x=>x.toFixed(2);
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+function run(){const f=num("flour"),w=num("water"),s=num("starter"),sh=num("starterHyd"),salt=num("salt");
+ need([f,w,s,salt].every(x=>isFinite(x)&&x>=0)&&f>0&&isFinite(sh)&&sh>=0,"请填写有效数值，主面粉须大于0。","Enter valid values; main flour must be above 0.");
+ const sFlour=s/(1+sh/100),sWater=s-sFlour,tf=f+sFlour,tw=w+sWater,hyd=tw/tf*100;
+ out(L("酵头含面粉："+f2(sFlour)+" 克，水："+f2(sWater)+" 克\n总面粉："+f2(tf)+" 克，总水："+f2(tw)+" 克\n实际含水量："+f2(hyd)+"%\n盐占总面粉："+f2(salt/tf*100)+"%\n面团总重："+f2(tf+tw+salt)+" 克",
+ "Starter flour: "+f2(sFlour)+" g, starter water: "+f2(sWater)+" g\nTotal flour: "+f2(tf)+" g, total water: "+f2(tw)+" g\nTrue hydration: "+f2(hyd)+"%\nSalt as % of total flour: "+f2(salt/tf*100)+"%\nTotal dough weight: "+f2(tf+tw+salt)+" g"));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"面包面团含水量计算器":"Bread Dough Hydration Calculator";
+ $("desc").textContent=lang==="zh"?"计入酵头（鲁邦种）自带面粉与水，算出面团真实含水量、盐比例与总重。":"True dough hydration including flour and water carried in by the starter, plus salt percentage and total weight.";
+ document.title=$("title").textContent;
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错：","Error: ")+e.message);}}
+});
+</script></body></html>

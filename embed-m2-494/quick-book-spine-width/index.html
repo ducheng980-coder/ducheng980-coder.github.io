@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>书脊厚度估算</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button" data-zh="EN" data-en="ZH">EN</button>
+<h1 id="title">书脊厚度估算</h1><p id="desc">按页数、单张纸厚和封面余量估算书脊厚度，做封面排版时先留准尺寸。</p>
+<label for="pages" data-zh="内页页数（面数）" data-en="Page count (sides)">内页页数（面数）</label>
+<input id="pages" type="text" value="320">
+<label for="sheet" data-zh="单张纸厚 (mm)" data-en="Sheet thickness (mm)">单张纸厚 (mm)</label>
+<input id="sheet" type="text" value="0.10">
+<label for="cover" data-zh="封面与装订余量 (mm)" data-en="Cover and binding allowance (mm)">封面与装订余量 (mm)</label>
+<input id="cover" type="text" value="2">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value.trim();
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=2)=>{if(!isFinite(x))return String(x);return Number(x.toFixed(d)).toString();};
+function need(cond,zh,en){if(!cond)throw new Error(L(zh,en));}
+
+
+function run(){
+ const p=num("pages"),s=num("sheet"),c=num("cover");
+ need(p>0&&s>0&&c>=0,"页数与纸厚填正数，余量不小于0。","Positive pages and thickness; allowance >= 0.");
+ const sheets=Math.ceil(p/2),spine=sheets*s+c;
+ out(L("书脊约 ","Spine about ")+spine.toFixed(1)+" mm\n"
+  +L("内页共 ","Sheets: ")+sheets+L(" 张（每张2面）"," (2 sides each)")+"\n"
+  +L("提示: 70g纸约0.09mm、80g约0.10mm、100g约0.12mm；精装另加纸板厚度，定稿前向印厂确认。","Note: 70 gsm about 0.09 mm, 80 gsm 0.10, 100 gsm 0.12; hardcover adds board thickness. Confirm with your printer."));
+}
+
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"书脊厚度估算":"Book Spine Width Estimator";
+ $("desc").textContent=lang==="zh"?"按页数、单张纸厚和封面余量估算书脊厚度，做封面排版时先留准尺寸。":"Estimate spine width from page count, sheet thickness and cover allowance for cover layout.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){out(L("出错: ","Error: ")+e.message);}}
+});
+</script></body></html>

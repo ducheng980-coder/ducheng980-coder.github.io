@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>育苗盘播种规划</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="育苗盘播种规划" data-en="Seed Starting Tray Planner">育苗盘播种规划</h1>
+<p id="desc" data-zh="按育苗盘穴数和各品种数量，排出播种布局图和剩余空穴。" data-en="Lay out a seed tray by cell count and variety quantities, with empty cells counted.">按育苗盘穴数和各品种数量，排出播种布局图和剩余空穴。</p>
+<label for="cells" data-zh="育苗盘规格" data-en="Tray size">育苗盘规格</label><select id="cells"><option value="32" data-zh="32 穴（4x8）" data-en="32 cells (4x8)">32 穴（4x8）</option><option value="50" data-zh="50 穴（5x10）" data-en="50 cells (5x10)">50 穴（5x10）</option><option value="72" data-zh="72 穴（6x12）" data-en="72 cells (6x12)" selected>72 穴（6x12）</option><option value="128" data-zh="128 穴（8x16）" data-en="128 cells (8x16)">128 穴（8x16）</option></select>
+<label for="vars" data-zh="品种与数量（如 Tomato:24,Pepper:24）" data-en="Varieties and counts (e.g. Tomato:24,Pepper:24)">品种与数量（如 Tomato:24,Pepper:24）</label><input id="vars" type="text" value="Tomato:24,Pepper:24,Cucumber:12">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const cells=Math.floor(num("cells"));
+const cols={32:8,50:10,72:12,128:16}[cells]||12;
+const items=val("vars").split(",").map(s=>s.trim()).filter(Boolean).map(s=>{const p=s.split(":");return{name:(p[0]||"").trim(),n:Math.floor(parseFloat(p[1]))};});
+if(!items.length||items.some(i=>!i.name||!(i.n>0)))return out(L("品种格式应为 名称:数量，逗号分隔。","Use Name:count for each variety, comma separated."));
+const total=items.reduce((a,i)=>a+i.n,0);
+if(total>cells)return out(L("总数 "+total+" 超过育苗盘 "+cells+" 穴，请减少数量。","Total "+total+" exceeds the "+cells+"-cell tray; reduce counts."));
+let grid=[],idx=0;const letters="ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+items.forEach((it,k)=>{for(let i=0;i<it.n;i++)grid.push(letters[k%26]);});
+while(grid.length<cells)grid.push(".");
+let rows=[];for(let r=0;r<cells/cols;r++)rows.push(grid.slice(r*cols,(r+1)*cols).join(" "));
+const legend=items.map((it,k)=>letters[k%26]+" = "+it.name+" x "+it.n).join("; ");
+out(L("已播："+total+" 穴，空穴："+(cells-total)+"\n"+legend+"\n布局图（. 为空穴）：\n"+rows.join("\n"),
+"Sown: "+total+" cells, empty cells: "+(cells-total)+"\n"+legend+"\nLayout (. = empty):\n"+rows.join("\n")));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

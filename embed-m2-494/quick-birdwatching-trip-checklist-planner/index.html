@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>观鸟行程清单计划</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="观鸟行程清单计划" data-en="Birdwatching Trip Checklist Planner">观鸟行程清单计划</h1>
+<p id="desc" data-zh="按栖息地和季节生成观鸟目标清单、装备和最佳观察时段。" data-en="Build a birdwatching target list, gear list and best viewing time by habitat and season.">按栖息地和季节生成观鸟目标清单、装备和最佳观察时段。</p>
+<label for="habitat" data-zh="栖息地" data-en="Habitat">栖息地</label><select id="habitat"><option value="wetland" data-zh="湿地/湖边" data-en="Wetland / lakeside" selected>湿地/湖边</option><option value="forest" data-zh="林地" data-en="Forest">林地</option><option value="grassland" data-zh="草原/农田" data-en="Grassland / farmland">草原/农田</option></select>
+<label for="season" data-zh="季节" data-en="Season">季节</label><select id="season"><option value="spring" data-zh="春季" data-en="Spring" selected>春季</option><option value="summer" data-zh="夏季" data-en="Summer">夏季</option><option value="autumn" data-zh="秋季" data-en="Autumn">秋季</option><option value="winter" data-zh="冬季" data-en="Winter">冬季</option></select>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const h=val("habitat"),s=val("season");
+const birds={wetland:[["苍鹭、白鹭、普通翠鸟、黑水鸡、东方大苇莺","Grey heron, little egret, common kingfisher, moorhen, reed warbler"]],
+forest:[["大山雀、红嘴蓝鹊、啄木鸟、乌鸫、珠颈斑鸠","Great tit, red-billed blue magpie, woodpecker, blackbird, spotted dove"]],
+grassland:[["云雀、麻雀、喜鹊、戴胜、红隼","Skylark, sparrow, magpie, hoopoe, common kestrel"]]};
+const extra={spring:["迁徙季多留意过境鸟，鸣声最活跃。","Migration season: watch for passage birds; song is at its peak."],
+summer:["清晨活动最频繁，避开正午高温。","Most active at dawn; avoid midday heat."],
+autumn:["候鸟南迁，湿地和林缘是热点。","Birds move south; wetlands and forest edges are hotspots."],
+winter:["留意越冬水鸟和混群的山雀。","Look for wintering waterbirds and mixed tit flocks."]};
+out(L("目标鸟种："+birds[h][0][0]+"\n"+extra[s][0]+"\n装备：双筒望远镜、记录本、遮阳帽、饮用水\n最佳时段：日出后两小时内。",
+"Target birds: "+birds[h][0][1]+"\n"+extra[s][1]+"\nGear: binoculars, notebook, sun hat, drinking water\nBest time: within two hours after sunrise."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

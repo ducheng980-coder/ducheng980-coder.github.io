@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>钢笔墨水轮换计划</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="钢笔墨水轮换计划" data-en="Fountain Pen Ink Rotation Planner">钢笔墨水轮换计划</h1>
+<p id="desc" data-zh="填入钢笔和墨水清单，排出逐周轮换表，避免墨水在笔里干涸。" data-en="Enter pens and inks to build a weekly rotation so ink does not dry in unused pens.">填入钢笔和墨水清单，排出逐周轮换表，避免墨水在笔里干涸。</p>
+<label for="pens" data-zh="钢笔（逗号分隔）" data-en="Pens (comma separated)">钢笔（逗号分隔）</label><input id="pens" type="text" value="A,B,C">
+<label for="inks" data-zh="墨水（逗号分隔）" data-en="Inks (comma separated)">墨水（逗号分隔）</label><input id="inks" type="text" value="Blue,Black,Green,Red">
+<label for="weeks" data-zh="计划周数" data-en="Weeks to plan">计划周数</label><input id="weeks" type="number" value="4">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const pens=val("pens").split(",").map(s=>s.trim()).filter(Boolean);
+const inks=val("inks").split(",").map(s=>s.trim()).filter(Boolean);
+const weeks=Math.floor(num("weeks"));
+if(!pens.length||!inks.length||!(weeks>0))return out(L("请填写钢笔、墨水和计划周数。","Enter pens, inks and weeks to plan."));
+let lines=[];
+for(let w=0;w<weeks;w++){const pairs=pens.map((p,i)=>L(p+" 用 "+inks[(i+w)%inks.length],p+" uses "+inks[(i+w)%inks.length]));
+lines.push(L("第 "+(w+1)+" 周：","Week "+(w+1)+": ")+pairs.join("; "));}
+out(lines.join("\n")+L("\n提示：换墨前用清水冲洗笔尖至水清为止。","\nTip: flush the nib with clean water until it runs clear before changing ink."));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

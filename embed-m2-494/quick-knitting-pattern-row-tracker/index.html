@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>织毛衣花样行数追踪</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}@media(max-width:560px){main{margin:0;border-radius:0}}</style></head><body><main>
+<button id="langBtn" type="button">EN / ZH</button>
+<h1 id="title" data-zh="织毛衣花样行数追踪" data-en="Knitting Pattern Row Tracker">织毛衣花样行数追踪</h1>
+<p id="desc" data-zh="填入花样循环和已织行数，告诉你下一行织什么、还剩多少行。" data-en="Enter a pattern repeat and rows done to see the next row instruction and rows remaining.">填入花样循环和已织行数，告诉你下一行织什么、还剩多少行。</p>
+<label for="pattern" data-zh="花样循环（逗号分隔，如 K2,P2）" data-en="Pattern repeat (comma separated, e.g. K2,P2)">花样循环（逗号分隔，如 K2,P2）</label><input id="pattern" type="text" value="K2,P2,K4,P2">
+<label for="done" data-zh="已织行数" data-en="Rows completed">已织行数</label><input id="done" type="number" value="7">
+<label for="target" data-zh="目标总行数" data-en="Target total rows">目标总行数</label><input id="target" type="number" value="40">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+function run(){const parts=val("pattern").split(",").map(s=>s.trim()).filter(Boolean);
+const done=Math.floor(num("done")),target=Math.floor(num("target"));
+if(!parts.length||!(done>=0)||!(target>0))return out(L("请填写花样循环、已织行数和目标行数。","Enter the pattern repeat, rows done and target rows."));
+if(done>=target)return out(L("已达到目标 "+target+" 行，可以收针了。","Target of "+target+" rows reached; you can cast off."));
+const next=parts[done%parts.length],repeats=Math.floor(done/parts.length);
+out(L("下一行（第 "+(done+1)+" 行）："+next+"\n已完成完整循环："+repeats+" 次\n距离目标还剩："+(target-done)+" 行\n本循环顺序："+parts.join(" -> "),
+"Next row (row "+(done+1)+"): "+next+"\nFull repeats completed: "+repeats+"\nRows remaining to target: "+(target-done)+"\nRepeat order: "+parts.join(" -> ")));}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ document.title=$("title").textContent;
+ try{run();}catch(e){}
+});
+run();
+</script></body></html>

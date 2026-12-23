@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>房间混响时间RT60计算器</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN</button>
+<h1 id="title">房间混响时间RT60计算器</h1><p id="desc">用赛宾公式估算混响时间：0.161乘房间体积再除以总吸声量（平方米赛宾）。</p>
+<label for="name" data-zh="名称" data-en="Name">名称</label>
+<input id="name" type="text" value="Room A">
+<label for="len" data-zh="长（米）" data-en="Length (m)">长（米）</label>
+<input id="len" type="number" step="any" value="5">
+<label for="wid" data-zh="宽（米）" data-en="Width (m)">宽（米）</label>
+<input id="wid" type="number" step="any" value="4">
+<label for="hei" data-zh="高（米）" data-en="Height (m)">高（米）</label>
+<input id="hei" type="number" step="any" value="3">
+<label for="abs" data-zh="总吸声量（平方米赛宾）" data-en="Total absorption (m2 sabins)">总吸声量（平方米赛宾）</label>
+<input id="abs" type="number" step="any" value="20">
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。" data-en="Runs locally; no data is uploaded. Results are estimates; follow real measurements and maker guidance.">纯本地运行，不上传数据。结果为估算，请以实际测量与厂家说明为准。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);return Number(x.toPrecision(d)).toString();};
+const head=()=>L("名称：","Name: ")+val("name")+"\n";
+function run(){
+const v=num('len')*num('wid')*num('hei'),a=num('abs');
+   if(!(v>0&&a>0))return out(L('请输入有效数值：尺寸与吸声量都大于0。','Enter valid values: dimensions and absorption above 0.'));
+   const rt=0.161*v/a;
+   out(head()+L('房间体积 ','Room volume: ')+fmt(v)+L(' 立方米',' m3')+'\n'+L('混响时间 ','Reverberation time: ')+rt.toFixed(2)+L(' 秒',' s'));
+}
+$("runBtn").addEventListener("click",()=>{try{run();}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("langBtn").textContent=lang==="zh"?"EN":"ZH";
+ $("title").textContent=lang==="zh"?"房间混响时间RT60计算器":"Room Reverberation Time RT60 Calculator";
+ $("desc").textContent=lang==="zh"?"用赛宾公式估算混响时间：0.161乘房间体积再除以总吸声量（平方米赛宾）。":"Estimate reverberation time with the Sabine formula: 0.161 times room volume divided by total absorption in square-metre sabins.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if($("result").textContent){try{run();}catch(e){}}
+});
+</script></body></html>
