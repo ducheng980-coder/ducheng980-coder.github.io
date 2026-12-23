@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PEM/CRT证书生成工坊 | PEM Certificate Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#065f46"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">证</text></svg><span data-zh="PEM/CRT证书生成工坊" data-en="PEM Certificate Generator">PEM/CRT证书生成工坊</span></h1>
+<p class="sub" data-zh="本地生成自签名 X.509 证书（ECDSA P-256），输出 PEM 证书、私钥与指纹。" data-en="Generate a self-signed X.509 certificate (ECDSA P-256) locally with PEM cert, key and fingerprint.">本地生成自签名 X.509 证书（ECDSA P-256），输出 PEM 证书、私钥与指纹。</p>
+<div class="card">
+<label><span data-zh='通用名 CN' data-en='Common name (CN)'>通用名 CN</span> <input type="text" id="cnIn" data-ph-zh="如：example.local" data-ph-en="e.g. example.local" placeholder="如：example.local"></label><label><span data-zh='有效天数' data-en='Valid days'>有效天数</span> <input type="number" id="daysIn" step="1"></label><p class="hint" data-zh="自签名证书仅供本地开发/测试，浏览器不会默认信任；私钥请妥善保管，勿外传。" data-en="Self-signed certs are for local dev/test; browsers will not trust them by default. Keep the private key safe.">自签名证书仅供本地开发/测试，浏览器不会默认信任；私钥请妥善保管，勿外传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成证书" data-en="Generate certificate">生成证书</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function derLen(n){if(n<128)return[n];const bytes=[];
+ while(n>0){bytes.unshift(n&255);n>>=8}return[0x80|bytes.length,...bytes]}
+const tlv=(tag,content)=>new Uint8Array([tag,...derLen(content.length),...content]);
+const seq=(...parts)=>tlv(0x30,new Uint8Array(parts.flatMap(p=>[...p])));
+const setOf=(...parts)=>tlv(0x31,new Uint8Array(parts.flatMap(p=>[...p])));
+function oidBytes(oid){const parts=oid.split(".").map(Number);
+ const out=[parts[0]*40+parts[1]];
+ for(const v of parts.slice(2)){const stack=[v&127];let x=v>>7;
+  while(x>0){stack.unshift((x&127)|128);x>>=7}out.push(...stack)}
+ return tlv(0x06,new Uint8Array(out))}
+function derInt(bytes){let b=[...bytes];
+ while(b.length>1&&b[0]===0&&(b[1]&128)===0)b.shift();
+ if(b[0]&128)b.unshift(0);return tlv(0x02,new Uint8Array(b))}
+const utf8Str=s=>tlv(0x0C,utf8(s));
+function utcTime(date){const p=(v,n)=>String(v).padStart(n||2,"0");
+ const s=p(date.getUTCFullYear()%100)+p(date.getUTCMonth()+1)+p(date.getUTCDate())+
+  p(date.getUTCHours())+p(date.getUTCMinutes())+p(date.getUTCSeconds())+"Z";
+ return tlv(0x17,utf8(s))}
+function pemEncode(label,der){const b64=btoa(String.fromCharCode(...der));
+ const lines=b64.match(/.{1,64}/g).join("\n");
+ return "-----BEGIN "+label+"-----\n"+lines+"\n-----END "+label+"-----"}
+async function calc(){showErr("");const cn=$("cnIn").value.trim(),days=num("daysIn");
+ if(!cn||cn.length>64){showErr(t("请输入通用名 CN（1-64 字符）。","Enter a common name (1-64 chars)."));return}
+ if(!Number.isInteger(days)||days<1||days>3650){showErr(t("有效天数须在 1-3650 之间。","Valid days must be 1-3650."));return}
+ if(!crypto.subtle){showErr(t("此环境不支持 WebCrypto（需安全上下文）。","WebCrypto unavailable (secure context required)."));return}
+ const keys=await crypto.subtle.generateKey({name:"ECDSA",namedCurve:"P-256"},true,["sign","verify"]);
+ const spki=new Uint8Array(await crypto.subtle.exportKey("spki",keys.publicKey));
+ const pkcs8=new Uint8Array(await crypto.subtle.exportKey("pkcs8",keys.privateKey));
+ const serial=new Uint8Array(8);crypto.getRandomValues(serial);serial[0]&=0x7F;
+ const now=new Date(),until=new Date(now.getTime()+days*86400000);
+ const algId=seq(oidBytes("1.2.840.10045.4.3.2")); // ecdsa-with-SHA256
+ const name=seq(setOf(seq(oidBytes("2.5.4.3"),utf8Str(cn))));
+ const tbs=seq(
+  tlv(0xA0,derInt(new Uint8Array([2]))),       // version v3
+  derInt(serial),algId,name,
+  seq(utcTime(now),utcTime(until)),
+  name,spki);
+ const sigRaw=new Uint8Array(await crypto.subtle.sign(
+  {name:"ECDSA",hash:"SHA-256"},keys.privateKey,tbs));
+ const r=sigRaw.slice(0,32),s=sigRaw.slice(32,64);
+ const sigDer=seq(derInt(r),derInt(s));
+ const cert=seq(tbs,algId,tlv(0x03,new Uint8Array([0,...sigDer])));
+ const fp=new Uint8Array(await crypto.subtle.digest("SHA-256",cert));
+ showOut(t("自签名证书生成完成（ECDSA P-256，SHA256withECDSA）：\n",
+           "Self-signed certificate generated (ECDSA P-256, SHA256withECDSA):\n")+
+  "CN = "+cn+t("，有效天数 = ","; valid days = ")+days+"\n"+
+  t("证书指纹 SHA-256 = ","Certificate fingerprint SHA-256 = ")+toHex(fp).toUpperCase()+"\n"+
+  pemEncode("CERTIFICATE",cert)+"\n"+
+  pemEncode("PRIVATE KEY",pkcs8))}
+function sample(){$("cnIn").value="example.local";$("daysIn").value=365;return calc()}
+
+</script></body></html>

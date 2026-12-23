@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSS动画生成工坊</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="CSS动画生成工坊" data-en="CSS Animation Generator">CSS动画生成工坊</h1>
+<p class="desc" id="desc" data-zh="选择动效、时长与缓动，生成 @keyframes 代码并预览。" data-en="Pick an effect, duration and easing; get @keyframes CSS with preview.">选择动效、时长与缓动，生成 @keyframes 代码并预览。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="fx" data-zh="动效" data-en="Effect">动效</label><select id="fx"><option value="bounce" data-zh="弹跳" data-en="Bounce" selected>弹跳</option><option value="fade" data-zh="淡入" data-en="Fade in">淡入</option><option value="slide" data-zh="滑入" data-en="Slide in">滑入</option><option value="spin" data-zh="旋转" data-en="Spin">旋转</option><option value="pulse" data-zh="脉冲" data-en="Pulse">脉冲</option></select>
+<label for="dur" data-zh="时长（秒）" data-en="Duration (s)">时长（秒）</label><input id="dur" type="number" value="1.2">
+<label for="ease" data-zh="缓动" data-en="Easing">缓动</label><select id="ease"><option value="ease" data-zh="ease" data-en="ease" selected>ease</option><option value="linear" data-zh="linear" data-en="linear">linear</option><option value="ease-in-out" data-zh="ease-in-out" data-en="ease-in-out">ease-in-out</option><option value="cubic-bezier(.68,-0.55,.27,1.55)" data-zh="回弹曲线" data-en="Spring curve">回弹曲线</option></select>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 869。" data-en="Runs fully locally; input is never uploaded. Tool No. 869.">纯本地运行，输入不上传；编号 869。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+const frames={bounce:'0%,100%{transform:translateY(0)}50%{transform:translateY(-30px)}',fade:'from{opacity:0}to{opacity:1}',slide:'from{transform:translateX(-60px);opacity:0}to{transform:none;opacity:1}',spin:'from{transform:rotate(0)}to{transform:rotate(360deg)}',pulse:'0%,100%{transform:scale(1)}50%{transform:scale(1.15)}'};
+let fx=val('fx'),dur=Math.max(0.1,num('dur')||1),ease=val('ease');
+let css='@keyframes my-'+fx+' {\n  '+frames[fx].replace(/}/g,'}\n  ').trim()+'\n}\n.animated {\n  animation: my-'+fx+' '+dur+'s '+ease+' infinite;\n}';
+showPreview(); let st=document.getElementById('dynStyle'); if(!st){st=document.createElement('style');st.id='dynStyle';document.head.appendChild(st)}
+st.textContent='@keyframes pv-'+fx+'{'+frames[fx]+'}';
+preview.style.cssText='width:90px;height:90px;background:#ff8a4f;border-radius:16px;animation:pv-'+fx+' '+dur+'s '+ease+' infinite';
+preview.textContent=L('预览','Preview');
+return css;
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"CSS动画生成工坊":"CSS Animation Generator";
+  run();
+});
+run();
+</script></body></html>

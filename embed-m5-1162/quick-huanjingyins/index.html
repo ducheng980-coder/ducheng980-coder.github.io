@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>环境音效生成工坊 | Ambient Sound Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0e7490"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">音</text></svg><span data-zh="环境音效生成工坊" data-en="Ambient Sound Generator">环境音效生成工坊</span></h1>
+<p class="sub" data-zh="WebAudio 本地合成雨声/海浪/白噪/粉噪/棕噪/风声，真实播放可调音量，不下载音频文件。" data-en="Synthesise rain, ocean, white/pink/brown noise and wind locally with WebAudio. Real playback, adjustable volume, no audio files downloaded.">WebAudio 本地合成雨声/海浪/白噪/粉噪/棕噪/风声，真实播放可调音量，不下载音频文件。</p>
+<div class="card">
+<label><span data-zh='音效类型' data-en='Sound type'>音效类型</span> <select id="typeIn">
+<option value="rain" data-zh='雨声' data-en='Rain'>雨声</option>
+<option value="ocean" data-zh='海浪' data-en='Ocean waves'>海浪</option>
+<option value="white" data-zh='白噪声' data-en='White noise'>白噪声</option>
+<option value="pink" data-zh='粉噪声' data-en='Pink noise'>粉噪声</option>
+<option value="brown" data-zh='棕噪声' data-en='Brown noise'>棕噪声</option>
+<option value="wind" data-zh='风声' data-en='Wind'>风声</option></select></label>
+<label><span data-zh='音量（0-100）' data-en='Volume (0-100)'>音量（0-100）</span>
+<input type="number" id="volIn" value="50" min="0" max="100"></label>
+<button type="button" id="stopBtn" data-zh='停止播放' data-en='Stop'>停止播放</button>
+<p class="hint" data-zh='声音由浏览器 WebAudio 实时合成，无音频文件、无外部请求；耳机使用请注意音量。' data-en='Sound is synthesised live by WebAudio; no audio files, no external requests. Mind headphone volume.'>声音由浏览器 WebAudio 实时合成，无音频文件、无外部请求；耳机使用请注意音量。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成并播放" data-en="Generate &amp; play">生成并播放</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+let actx=null,nodes=[];
+function stopAll(){nodes.forEach(n=>{try{n.stop?n.stop():n.disconnect()}catch(e){}});nodes=[]}
+$("stopBtn").addEventListener("click",()=>{stopAll();
+ showOut(t("已停止播放。","Playback stopped."))});
+const CONF={rain:["雨声","Rain","highpass 800Hz + lowpass 6000Hz"],
+ ocean:["海浪","Ocean waves","lowpass 500Hz + 0.1Hz LFO"],
+ white:["白噪声","White noise","full band"],
+ pink:["粉噪声","Pink noise","-3dB/octave filter"],
+ brown:["棕噪声","Brown noise","integrated, lowpass 400Hz"],
+ wind:["风声","Wind","bandpass 400Hz + 0.07Hz LFO"]};
+function noiseBuffer(ctx,kind){const len=ctx.sampleRate*2,buf=ctx.createBuffer(1,len,ctx.sampleRate);
+ const d=buf.getChannelData(0);let last=0,b0=0,b1=0,b2=0;
+ for(let i=0;i<len;i++){const w=Math.random()*2-1;
+  if(kind==="brown"){last=(last+0.02*w)/1.02;d[i]=last*3.5}
+  else if(kind==="pink"){b0=0.997*b0+0.029591*w;b1=0.985*b1+0.032534*w;b2=0.95*b2+0.048056*w;
+   d[i]=(b0+b1+b2+w*0.05)*0.7}
+  else d[i]=w*0.7}
+ return buf}
+async function calc(){showErr("");const type=$("typeIn").value,vol=num("volIn");
+ if(!CONF[type]){showErr(t("请选择音效类型。","Choose a sound type."));return}
+ if(!Number.isFinite(vol)||vol<0||vol>100){showErr(t("音量须为 0-100。","Volume must be 0-100."));return}
+ const name=t(CONF[type][0],CONF[type][1]);
+ let state=t("参数已生成","parameters generated"),rate="-";
+ try{
+  const AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC)throw new Error("no-webaudio");
+  if(!actx)actx=new AC();
+  stopAll();
+  const src=actx.createBufferSource();
+  src.buffer=noiseBuffer(actx,type==="pink"?"pink":type==="brown"?"brown":"white");
+  src.loop=true;
+  const gain=actx.createGain();gain.gain.value=vol/100*0.6;
+  let head=src;
+  const addFilter=(ft,f)=>{const fl=actx.createBiquadFilter();fl.type=ft;fl.frequency.value=f;
+   head.connect(fl);head=fl;nodes.push(fl);return fl};
+  if(type==="rain"){addFilter("highpass",800);addFilter("lowpass",6000)}
+  if(type==="ocean"){addFilter("lowpass",500);
+   const lfo=actx.createOscillator(),lg=actx.createGain();
+   lfo.frequency.value=0.1;lg.gain.value=vol/100*0.3;
+   lfo.connect(lg);lg.connect(gain.gain);lfo.start();nodes.push(lfo)}
+  if(type==="brown")addFilter("lowpass",400);
+  if(type==="wind"){const bp=addFilter("bandpass",400);bp.Q.value=0.8;
+   const lfo=actx.createOscillator(),lg=actx.createGain();
+   lfo.frequency.value=0.07;lg.gain.value=180;
+   lfo.connect(lg);lg.connect(bp.frequency);lfo.start();nodes.push(lfo)}
+  head.connect(gain);gain.connect(actx.destination);
+  src.start();nodes.push(src,gain);
+  rate=actx.sampleRate+" Hz";
+  await Promise.race([actx.resume(),new Promise(r=>setTimeout(r,800))]);
+  state=actx.state==="running"?t("正在播放（点「停止播放」结束）","playing (use Stop to end)")
+    :t("已生成，浏览器状态 "+actx.state+"（点页面任意处后再点生成可播放）","generated, browser state "+actx.state+" (click the page, then Generate again to play)");
+ }catch(e){state=t("当前环境无可用声卡/WebAudio，仅报告参数","no audio device/WebAudio here; parameters only")}
+ showOut(t("环境音效已生成："+name+"\n合成方式：WebAudio 噪声缓冲（2 秒循环）+ "+CONF[type][2]
+   +"\n采样率："+rate+"，音量："+vol+"/100\n状态："+state,
+  "Ambient sound generated: "+name+"\nSynthesis: WebAudio noise buffer (2s loop) + "+CONF[type][2]
+   +"\nsample rate: "+rate+", volume: "+vol+"/100\nState: "+state))}
+function sample(){$("typeIn").value="rain";$("volIn").value="50";calc()}
+
+</script></body></html>

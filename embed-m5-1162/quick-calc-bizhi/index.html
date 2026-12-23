@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>壁纸用量快算台 | Wallpaper Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#9333ea"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">纸</text></svg><span data-zh="壁纸用量快算台" data-en="Wallpaper Calculator">壁纸用量快算台</span></h1>
+<p class="sub" data-zh="按房间长宽高算墙面面积，扣减门窗，按壁纸卷规格与损耗率用面积法/幅数法取大值算卷数。" data-en="Wall area from room dimensions minus doors and windows; rolls by area method and strip method (larger wins), with waste allowance.">按房间长宽高算墙面面积，扣减门窗，按壁纸卷规格与损耗率用面积法/幅数法取大值算卷数。</p>
+<div class="card">
+<label><span data-zh='房间长（m）' data-en='Room length (m)'>房间长（m）</span> <input type="number" id="lenIn" step="0.1"></label>
+<label><span data-zh='房间宽（m）' data-en='Room width (m)'>房间宽（m）</span> <input type="number" id="widIn" step="0.1"></label>
+<label><span data-zh='层高（m）' data-en='Ceiling height (m)'>层高（m）</span> <input type="number" id="heiIn" step="0.1"></label><br>
+<label><span data-zh='门数量' data-en='Doors'>门数量</span> <input type="number" id="doorN" value="1"></label>
+<label><span data-zh='单门面积（㎡）' data-en='Area per door (㎡)'>单门面积（㎡）</span> <input type="number" id="doorA" value="2" step="0.1"></label>
+<label><span data-zh='窗数量' data-en='Windows'>窗数量</span> <input type="number" id="winN" value="1"></label>
+<label><span data-zh='单窗面积（㎡）' data-en='Area per window (㎡)'>单窗面积（㎡）</span> <input type="number" id="winA" value="1.5" step="0.1"></label><br>
+<label><span data-zh='壁纸卷宽（m）' data-en='Roll width (m)'>壁纸卷宽（m）</span> <input type="number" id="rollW" value="0.53" step="0.01"></label>
+<label><span data-zh='壁纸卷长（m）' data-en='Roll length (m)'>壁纸卷长（m）</span> <input type="number" id="rollL" value="10" step="0.5"></label>
+<label><span data-zh='损耗率（%）' data-en='Waste (%)'>损耗率（%）</span> <input type="number" id="wasteIn" value="10"></label>
+<p class="hint" data-zh='对花壁纸损耗更大，建议损耗率调高并多备一卷同批次。' data-en='Pattern-match wallpaper wastes more; raise the waste rate and keep a spare roll from the same batch.'>对花壁纸损耗更大，建议损耗率调高并多备一卷同批次。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算卷数" data-en="Calculate rolls">计算卷数</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");
+ const L=num("lenIn"),W=num("widIn"),H=num("heiIn"),dN=num("doorN"),dA=num("doorA"),
+  wN=num("winN"),wA=num("winA"),rW=num("rollW"),rL=num("rollL"),waste=num("wasteIn");
+ if(!need([[L,"房间长","Room length"],[W,"房间宽","Room width"],[H,"层高","Ceiling height"],
+   [rW,"卷宽","Roll width"],[rL,"卷长","Roll length"]]))return;
+ if(!need([[dN,"门数量","Doors",1],[dA,"单门面积","Area per door",1],
+   [wN,"窗数量","Windows",1],[wA,"单窗面积","Area per window",1],[waste,"损耗率","Waste",1]]))return;
+ if(waste>100){showErr(t("损耗率不能超过 100%。","Waste must not exceed 100%."));return}
+ const per=2*(L+W),gross=per*H,deduct=dN*dA+wN*wA,net=gross-deduct;
+ if(net<=0){showErr(t("门窗扣减面积已超过墙面总面积，请核对输入。","Door/window deductions exceed total wall area; check inputs."));return}
+ const needArea=net*(1+waste/100),rollArea=rW*rL;
+ const byArea=Math.ceil(needArea/rollArea);
+ const strips=Math.ceil(per/rW),perRoll=Math.floor(rL/H);
+ if(perRoll<1){showErr(t("一卷长度不足一幅墙高，请换更长的卷或核对层高。","One roll is shorter than the wall height; use a longer roll or check the height."));return}
+ const byStrip=Math.ceil(strips/perRoll*(1+waste/100));
+ const rec=Math.max(byArea,byStrip);
+ showOut(t("墙面周长 = "+fmt(per)+" m，墙面毛面积 = "+fmt(gross)+" ㎡，门窗扣减 = "+fmt(deduct)+" ㎡\n"
+   +"墙面净面积 = "+fmt(net)+" ㎡，加损耗 "+fmt(waste)+"% 后需覆盖 "+fmt(needArea)+" ㎡\n"
+   +"单卷面积 = "+fmt(rollArea)+" ㎡（"+fmt(rW)+"×"+fmt(rL)+" m），面积法需 "+byArea+" 卷\n"
+   +"幅数法：需 "+strips+" 幅，每卷可裁 "+perRoll+" 幅，需 "+byStrip+" 卷\n"
+   +"建议购买 = "+rec+" 卷（两法取大）",
+  "Perimeter = "+fmt(per)+" m, gross wall area = "+fmt(gross)+" ㎡, door/window deduction = "+fmt(deduct)+" ㎡\n"
+   +"Net wall area = "+fmt(net)+" ㎡, with "+fmt(waste)+"% waste cover "+fmt(needArea)+" ㎡\n"
+   +"Roll area = "+fmt(rollArea)+" ㎡ ("+fmt(rW)+"×"+fmt(rL)+" m), area method: "+byArea+" roll(s)\n"
+   +"Strip method: "+strips+" strips, "+perRoll+" per roll, "+byStrip+" roll(s)\n"
+   +"Recommended rolls = "+rec+" (larger of the two methods)"))}
+function sample(){$("lenIn").value="4";$("widIn").value="3";$("heiIn").value="2.8";
+ $("doorN").value="1";$("doorA").value="2";$("winN").value="1";$("winA").value="1.5";
+ $("rollW").value="0.53";$("rollL").value="10";$("wasteIn").value="10";calc()}
+
+</script></body></html>

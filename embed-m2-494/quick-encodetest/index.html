@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>字符编码检测小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="字符编码检测小帮手" data-en="Character Encoding Helper">字符编码检测小帮手</h1>
+<p class="desc" id="desc" data-zh="分析文本的 UTF-8 字节，或检测粘贴的十六进制字节更像 UTF-8/GBK/Big5/Shift-JIS。" data-en="Analyze UTF-8 bytes of text, or detect whether pasted hex bytes look like UTF-8/GBK/Big5/Shift-JIS.">分析文本的 UTF-8 字节，或检测粘贴的十六进制字节更像 UTF-8/GBK/Big5/Shift-JIS。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="mode" data-zh="模式" data-en="Mode">模式</label><select id="mode"><option value="text" data-zh="文本 → 字节分析" data-en="Text to bytes" selected>文本 → 字节分析</option><option value="hex" data-zh="十六进制字节 → 编码检测" data-en="Hex bytes to encoding">十六进制字节 → 编码检测</option></select>
+<label for="input" data-zh="输入" data-en="Input">输入</label><textarea id="input">你好，世界</textarea>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 880。" data-en="Runs fully locally; input is never uploaded. Tool No. 880.">纯本地运行，输入不上传；编号 880。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let mode=val('mode'), inp=val('input');
+if(mode==='text'){
+ let bytes=new TextEncoder().encode(inp);
+ let hex=[...bytes].map(b=>b.toString(16).padStart(2,'0').toUpperCase()).join(' ');
+ let chars=[...inp].map(c=>c+' U+'+c.codePointAt(0).toString(16).toUpperCase().padStart(4,'0')).join('  ');
+ return L('字符数：','Characters: ')+[...inp].length+L('，UTF-8 字节数：',', UTF-8 bytes: ')+bytes.length+'\nUTF-8 hex: '+hex+'\n'+L('码点：','Code points: ')+chars;
+}
+let hexs=inp.replace(/0x/gi,'').replace(/[^0-9a-f]/gi,'');
+if(hexs.length<2||hexs.length%2) throw new Error(L('十六进制字节无效','Invalid hex bytes'));
+let bytes=new Uint8Array(hexs.length/2);for(let i=0;i<bytes.length;i++)bytes[i]=parseInt(hexs.substr(i*2,2),16);
+let bom=bytes[0]===0xEF&&bytes[1]===0xBB&&bytes[2]===0xBF?'UTF-8 BOM':bytes[0]===0xFF&&bytes[1]===0xFE?'UTF-16LE BOM':bytes[0]===0xFE&&bytes[1]===0xFF?'UTF-16BE BOM':L('无 BOM','no BOM');
+let lines=[L('字节数：','Bytes: ')+bytes.length+'，'+bom];
+['utf-8','gbk','big5','shift-jis'].forEach(enc=>{
+ try{let s=new TextDecoder(enc,{fatal:true}).decode(bytes);lines.push(enc+L('：可严格解码 → ',' : strict decode OK -> ')+s)}
+ catch(e){try{let s=new TextDecoder(enc).decode(bytes);lines.push(enc+L('：含替换字符 → ',' : has replacement chars -> ')+s)}catch(e2){lines.push(enc+L('：不支持',' : unsupported'))}}
+});
+lines.push(L('提示：短字节串多种编码都可能解码成功，需结合来源判断。','Hint: short byte strings may decode under several encodings; judge with source context.'));
+return lines.join('\n');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"字符编码检测小帮手":"Character Encoding Helper";
+  run();
+});
+run();
+</script></body></html>

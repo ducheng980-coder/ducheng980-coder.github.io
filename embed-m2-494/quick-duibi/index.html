@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>等额本息本金对比小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">等额本息本金对比小帮手</h1><p id="desc">对比两种还款方式的月供与总利息。</p>
+<label data-zh="贷款本金（元）" data-en="Principal (CNY)">贷款本金（元）</label><input id="principal" type="number" value="1000000" ><label data-zh="期限（年）" data-en="Term (years)">期限（年）</label><input id="years" type="number" value="20" ><label data-zh="年利率 %" data-en="Annual rate %">年利率 %</label><input id="rate" type="number" value="3.5" >
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+function run(){let P=num("principal"),n=Math.round(num("years")*12),r=num("rate")/100/12;
+ if(!(P>0&&n>0&&r>=0))return out(L("请输入有效的本金、期限与利率。","Enter valid principal, term and rate."));
+ let m1=r===0?P/n:P*r*Math.pow(1+r,n)/(Math.pow(1+r,n)-1),tot1=m1*n;
+ let first=P/n+P*r,last=P/n+P/n*r,tot2=P+P*r*(n+1)/2;
+ out(L(`等额本息：月供 ${m1.toFixed(2)} 元，总利息 ${(tot1-P).toFixed(2)} 元\n等额本金：首月 ${first.toFixed(2)} 元，末月 ${last.toFixed(2)} 元（逐月递减），总利息 ${(tot2-P).toFixed(2)} 元\n等额本金少付利息 ${(tot1-tot2).toFixed(2)} 元，但前期月供更高。`,
+       `Equal installment: ${m1.toFixed(2)}/month, total interest ${(tot1-P).toFixed(2)}\nEqual principal: first ${first.toFixed(2)}, last ${last.toFixed(2)} (declining), total interest ${(tot2-P).toFixed(2)}\nEqual principal saves ${(tot1-tot2).toFixed(2)} interest but starts higher.`));}
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"等额本息本金对比小帮手":"Equal Installment vs Equal Principal";
+ $("desc").textContent=lang==="zh"?"对比两种还款方式的月供与总利息。":"Compare monthly payments and total interest of the two repayment methods.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(true&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

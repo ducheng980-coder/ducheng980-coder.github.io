@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JSON 结构视图小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="JSON 结构视图小帮手" data-en="JSON Tree Viewer">JSON 结构视图小帮手</h1>
+<p class="desc" id="desc" data-zh="解析 JSON 并以树形缩进展示类型与路径，可按关键词过滤。" data-en="Parse JSON into an indented tree with types and paths; filter by keyword.">解析 JSON 并以树形缩进展示类型与路径，可按关键词过滤。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="json" data-zh="JSON 文本" data-en="JSON text">JSON 文本</label><textarea id="json">{&quot;name&quot;:&quot;demo&quot;,&quot;tags&quot;:[&quot;a&quot;,&quot;b&quot;],&quot;meta&quot;:{&quot;count&quot;:2,&quot;ok&quot;:true}}</textarea>
+<label for="filter" data-zh="过滤关键词（可选）" data-en="Filter keyword (optional)">过滤关键词（可选）</label><input id="filter" type="text" value="">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 896。" data-en="Runs fully locally; input is never uploaded. Tool No. 896.">纯本地运行，输入不上传；编号 896。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let data; try{data=JSON.parse(val('json'))}catch(e){throw new Error('JSON '+L('解析失败：','parse error: ')+e.message)}
+let kw=val('filter').trim().toLowerCase(), lines=[], nodes=0, maxDepth=0;
+function walk(v,path,depth,key){
+ nodes++; maxDepth=Math.max(maxDepth,depth);
+ let type=Array.isArray(v)?'array':v===null?'null':typeof v;
+ let leaf=(v===null||typeof v!=='object');
+ let line='  '.repeat(depth)+(key!==null?key+': ':'')+(leaf?JSON.stringify(v):type==='array'?'['+v.length+']':'{'+Object.keys(v).length+'}')+'  ('+type+')  '+path;
+ if(!kw||line.toLowerCase().includes(kw)) lines.push(line);
+ if(!leaf){ if(Array.isArray(v))v.forEach((x,i)=>walk(x,path+'['+i+']',depth+1,String(i)));
+ else Object.entries(v).forEach(([k,x])=>walk(x,path+'.'+k,depth+1,k)); }
+}
+walk(data,'$',0,null);
+return L('节点数：','Nodes: ')+nodes+L('，最大深度：',', max depth: ')+maxDepth+'\n'+lines.join('\n');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"JSON 结构视图小帮手":"JSON Tree Viewer";
+  run();
+});
+run();
+</script></body></html>

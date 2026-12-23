@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CRC小帮手 | CRC-16 Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#155e75"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">CRC</text></svg><span data-zh="CRC小帮手" data-en="CRC-16 Calculator">CRC小帮手</span></h1>
+<p class="sub" data-zh="计算文本的 CRC-16 校验值，支持 MODBUS、CCITT、ARC 等标准变体。本地计算。" data-en="Compute CRC-16 checksums for text with MODBUS, CCITT, ARC and other standard variants. Local only.">计算文本的 CRC-16 校验值，支持 MODBUS、CCITT、ARC 等标准变体。本地计算。</p>
+<div class="card">
+<label><span data-zh='变体' data-en='Variant'>变体</span> <select id="variantIn"><option value="all" data-zh="全部变体" data-en="All variants">全部变体</option><option value="modbus" data-zh="CRC-16/MODBUS" data-en="CRC-16/MODBUS">CRC-16/MODBUS</option><option value="ccitt-false" data-zh="CRC-16/CCITT-FALSE" data-en="CRC-16/CCITT-FALSE">CRC-16/CCITT-FALSE</option><option value="xmodem" data-zh="CRC-16/XMODEM" data-en="CRC-16/XMODEM">CRC-16/XMODEM</option><option value="arc" data-zh="CRC-16/ARC" data-en="CRC-16/ARC">CRC-16/ARC</option><option value="usb" data-zh="CRC-16/USB" data-en="CRC-16/USB">CRC-16/USB</option><option value="x25" data-zh="CRC-16/X-25" data-en="CRC-16/X-25">CRC-16/X-25</option></select></label><label><span data-zh='输入文本' data-en='Input text'>输入文本</span> <textarea id="inp"></textarea></label><p class="hint" data-zh="全部在本地浏览器处理，不上传。" data-en="All processing is local in your browser; nothing is uploaded.">全部在本地浏览器处理，不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算 CRC-16" data-en="Compute CRC-16">计算 CRC-16</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function reflect(v,bits){let r=0;for(let i=0;i<bits;i++){r=(r<<1)|((v>>i)&1)}return r>>>0}
+function crcGeneric(bytes,width,poly,init,refIn,refOut,xorOut){
+ const top=1<<(width-1),mask=width===32?0xFFFFFFFF:((1<<width)-1);
+ let crc=init;
+ for(let b of bytes){if(refIn)b=reflect(b,8);
+  crc^=(b<<(width-8));
+  for(let i=0;i<8;i++)crc=(crc&top)?(((crc<<1)^poly)&mask):((crc<<1)&mask)}
+ if(refOut)crc=reflect(crc,width);
+ return (crc^xorOut)>>>0}
+
+const VARIANTS={
+ "modbus":["CRC-16/MODBUS",0x8005,0xFFFF,true,true,0x0000],
+ "ccitt-false":["CRC-16/CCITT-FALSE",0x1021,0xFFFF,false,false,0x0000],
+ "xmodem":["CRC-16/XMODEM",0x1021,0x0000,false,false,0x0000],
+ "arc":["CRC-16/ARC",0x8005,0x0000,true,true,0x0000],
+ "usb":["CRC-16/USB",0x8005,0xFFFF,true,true,0xFFFF],
+ "x25":["CRC-16/X-25",0x1021,0xFFFF,true,true,0xFFFF]};
+function calc(){showErr("");const text=$("inp").value,variant=$("variantIn").value;
+ if(!text){showErr(t("请输入要计算的文本。","Enter text to checksum."));return}
+ const bytes=utf8(text);
+ const keys=variant==="all"?Object.keys(VARIANTS):[variant];
+ if(keys.some(k=>!VARIANTS[k])){showErr(t("请选择 CRC 变体。","Choose a CRC variant."));return}
+ const lines=keys.map(k=>{const[name,poly,init,ri,ro,xo]=VARIANTS[k];
+  const v=crcGeneric(bytes,16,poly,init,ri,ro,xo);
+  return name+" = 0x"+v.toString(16).toUpperCase().padStart(4,"0")+" ("+v+")"});
+ showOut(t("计算完成，输入字节数 = "+bytes.length+"：\n","Done, input bytes = "+bytes.length+":\n")+lines.join("\n"))}
+function sample(){$("variantIn").value="all";$("inp").value="123456789";calc()}
+
+</script></body></html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mermaid小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="Mermaid小帮手" data-en="Mermaid Flowchart (Local Subset)">Mermaid小帮手</h1>
+<p class="desc" id="desc" data-zh="本地解析 Mermaid flowchart/graph 子集并渲染 SVG，不加载 CDN。支持 A[文本] --&gt; B、--&gt;|标签|、方向 TD/LR。" data-en="Parse a Mermaid flowchart/graph subset locally and render SVG. No CDN. Supports A[Label] --&gt; B, --&gt;|label|, TD/LR.">本地解析 Mermaid flowchart/graph 子集并渲染 SVG，不加载 CDN。支持 A[文本] --&gt; B、--&gt;|标签|、方向 TD/LR。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="src" data-zh="Mermaid 代码" data-en="Mermaid code">Mermaid 代码</label><textarea id="src">flowchart TD
+  A[开始] --&gt; B{判断}
+  B --&gt;|是| C[执行]
+  B --&gt;|否| D[结束]</textarea>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 881。" data-en="Runs fully locally; input is never uploaded. Tool No. 881.">纯本地运行，输入不上传；编号 881。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let lines=val('src').split('\n').map(s=>s.trim()).filter(Boolean);
+let dir='TD', nodes=new Map(), edges=[];
+function reg(tok){let m=tok.trim().match(/^([A-Za-z0-9_]+)(?:\[(.*?)\]|\{(.*?)\}|\((.*?)\))?$/);if(!m)return null;let id=m[1],label=m[2]||m[3]||m[4]||id;if(!nodes.has(id))nodes.set(id,label);else if(label!==id)nodes.set(id,label);return id}
+lines.forEach(line=>{
+ let dm=line.match(/^(?:flowchart|graph)\s+(TD|TB|LR|RL|BT)/i); if(dm){dir=dm[1].toUpperCase();return}
+ let parts=line.split(/-->(?:\|([^|]*)\|)?/);
+ if(parts.length>=3){let a=reg(parts[0]),b=reg(parts[2]);if(a&&b)edges.push([a,b,parts[1]||''])}
+ else reg(line);
+});
+if(!nodes.size) throw new Error(L('未解析到节点','No nodes parsed'));
+let ids=[...nodes.keys()], horiz=(dir==='LR'||dir==='RL');
+let W=horiz?ids.length*170+40:420, H=horiz?180:ids.length*90+40;
+showPreview(); preview.textContent='';
+let svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width',Math.min(W,860));svg.setAttribute('height',H);svg.setAttribute('viewBox','0 0 '+W+' '+H);
+const pos={}; ids.forEach((id,i)=>{pos[id]=horiz?[60+i*170,90]:[210,50+i*90]});
+function el(n,attrs,text){let e=document.createElementNS('http://www.w3.org/2000/svg',n);for(let k in attrs)e.setAttribute(k,attrs[k]);if(text)e.textContent=text;svg.appendChild(e);return e}
+edges.forEach(([a,b,lab])=>{let[x1,y1]=pos[a],[x2,y2]=pos[b];el('line',{x1:x1,y1:y1+(horiz?0:24),x2:x2,y2:y2-(horiz?0:24),stroke:'#666','stroke-width':2,'marker-end':'none'});if(lab)el('text',{x:(x1+x2)/2+6,y:(y1+y2)/2,'font-size':13,fill:'#333'},lab)});
+ids.forEach(id=>{let[x,y]=pos[id];el('rect',{x:x-62,y:y-24,width:124,height:48,rx:10,fill:'#e8efff',stroke:'#4f7cff'});el('text',{x:x,y:y+5,'text-anchor':'middle','font-size':15,fill:'#222'},nodes.get(id))});
+preview.appendChild(svg);
+return L('方向 ','Direction ')+dir+L('，节点 ',' , nodes ')+ids.length+L(' 个，边 ',' , edges ')+edges.length+L(' 条（本地子集渲染）',' (local subset rendering)')+'\n'+edges.map(e=>e[0]+' -> '+e[1]+(e[2]?' ('+e[2]+')':'')).join('\n');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"Mermaid小帮手":"Mermaid Flowchart (Local Subset)";
+  run();
+});
+run();
+</script></body></html>

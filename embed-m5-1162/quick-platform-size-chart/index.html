@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>平台尺寸速查表小帮手 | Platform Size Chart</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0891b2"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">寸</text></svg><span data-zh="平台尺寸速查表小帮手" data-en="Platform Size Chart">平台尺寸速查表小帮手</span></h1>
+<p class="sub" data-zh="自媒体平台头像/封面/视频尺寸速查：公众号、小红书、抖音、B站、视频号等，可按平台或用途搜索，结果可一键复制。" data-en="Quick lookup of avatar, cover and video sizes for WeChat, Xiaohongshu, Douyin, Bilibili, Channels and more. Search by platform or use, copy the result.">自媒体平台头像/封面/视频尺寸速查：公众号、小红书、抖音、B站、视频号等，可按平台或用途搜索，结果可一键复制。</p>
+<div class="card">
+<label><span data-zh='关键词（平台/用途，留空看全部）' data-en='Keyword (platform/use, empty = all)'>关键词（平台/用途，留空看全部）</span>
+<input type="text" id="kwIn" data-ph-zh='如：小红书 / 封面' data-ph-en='e.g. Xiaohongshu / cover' placeholder="如：小红书 / 封面"></label>
+<p class="hint" data-zh='数据为自写整理汇总，平台规格会调整，请以平台最新规则为准。' data-en='Sizes are compiled by hand and platforms change specs; follow the latest platform rules.'>数据为自写整理汇总，平台规格会调整，请以平台最新规则为准。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="搜索尺寸" data-en="Search sizes">搜索尺寸</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+// [platform zh, platform en, item zh, item en, size, ratio]
+const DATA=[
+["公众号","WeChat Official Account","文章封面大图","Article cover (large)","900×383","2.35:1"],
+["公众号","WeChat Official Account","文章封面小图","Article cover (small)","200×200","1:1"],
+["公众号","WeChat Official Account","头像","Avatar","240×240","1:1"],
+["公众号","WeChat Official Account","正文配图","In-article image","1080×864","5:4"],
+["小红书","Xiaohongshu","图文封面","Note cover","1080×1440","3:4"],
+["小红书","Xiaohongshu","图文方图","Square note image","1080×1080","1:1"],
+["小红书","Xiaohongshu","视频竖屏","Vertical video","1080×1920","9:16"],
+["小红书","Xiaohongshu","头像","Avatar","400×400","1:1"],
+["抖音","Douyin","视频竖屏","Vertical video","1080×1920","9:16"],
+["抖音","Douyin","视频封面","Video cover","1080×1440","3:4"],
+["抖音","Douyin","头像","Avatar","400×400","1:1"],
+["B站","Bilibili","视频封面","Video cover","1146×717","16:10"],
+["B站","Bilibili","视频横屏","Landscape video","1920×1080","16:9"],
+["B站","Bilibili","头像","Avatar","400×400","1:1"],
+["视频号","WeChat Channels","视频竖屏","Vertical video","1080×1920","9:16"],
+["视频号","WeChat Channels","封面","Cover","1080×1440","3:4"],
+["视频号","WeChat Channels","头像","Avatar","400×400","1:1"],
+["快手","Kuaishou","视频竖屏","Vertical video","1080×1920","9:16"],
+["快手","Kuaishou","封面","Cover","1080×1440","3:4"],
+["微博","Weibo","配图","Post image","1080×1080","1:1"],
+["微博","Weibo","头图","Header image","980×300","约 3.27:1"],
+["知乎","Zhihu","文章封面","Article cover","690×280","约 2.46:1"],
+["YouTube","YouTube","视频封面","Thumbnail","1280×720","16:9"],
+["YouTube","YouTube","频道横幅","Channel banner","2560×1440","16:9"]];
+function calc(){showErr("");const kw=$("kwIn").value.trim().toLowerCase();
+ const hit=DATA.filter(d=>!kw||(d[0]+d[1]+d[2]+d[3]+d[4]).toLowerCase().includes(kw));
+ if(!hit.length){showErr(t("未找到匹配尺寸，换个关键词（如：封面、头像、抖音）。","No matching size; try another keyword (cover, avatar, Douyin)."));return}
+ showOut(t("共 "+hit.length+" 条尺寸（自写整理，以平台最新规则为准）：\n","Found "+hit.length+" size(s) (hand-compiled; follow the latest platform rules):\n")
+  +hit.map(d=>t(d[0],d[1])+" · "+t(d[2],d[3])+"："+d[4]+"（"+d[5]+"）").join("\n")
+  +t("\n点「复制结果」可复制整表。","\nUse Copy result to copy the whole list."))}
+function sample(){$("kwIn").value=t("小红书","Xiaohongshu");calc()}
+
+</script></body></html>

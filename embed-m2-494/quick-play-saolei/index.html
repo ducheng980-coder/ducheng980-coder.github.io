@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>扫雷小游戏小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">扫雷小游戏小帮手</h1><p id="desc">9×9共10雷。点击翻开，切换旗帜模式可插旗；点运行新局。</p>
+<div id="board" class="board"></div><button class="act sec" id="flagBtn" type="button" data-zh="🚩 旗帜模式：关" data-en="Flag mode: off">🚩 旗帜模式：关</button>
+<button class="act" id="runBtn" type="button" data-zh="新局" data-en="New Game">新局</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let mines=new Set(),open=new Set(),flags=new Set(),flagMode=false,dead=false,started=false;const N=9,M=10;
+const key=(x,y)=>y*N+x;
+function neigh(x,y){let a=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){let i=x+dx,j=y+dy;if(i>=0&&j>=0&&i<N&&j<N&&(dx||dy))a.push([i,j]);}return a;}
+function plant(sx,sy){mines.clear();while(mines.size<M){let x=Math.floor(Math.random()*N),y=Math.floor(Math.random()*N);
+ if(Math.abs(x-sx)<=1&&Math.abs(y-sy)<=1)continue;mines.add(key(x,y));}}
+function reveal(x,y){if(open.has(key(x,y))||flags.has(key(x,y)))return;open.add(key(x,y));
+ let c=neigh(x,y).filter(([i,j])=>mines.has(key(i,j))).length;
+ if(c===0)neigh(x,y).forEach(([i,j])=>reveal(i,j));}
+function draw(){const bd=$("board");bd.style.gridTemplateColumns=`repeat(${N},36px)`;bd.replaceChildren();
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const b=document.createElement("button");b.className="cell";b.style.width="36px";b.style.height="36px";let k=key(x,y);
+  if(open.has(k)){b.classList.add("pop");let c=neigh(x,y).filter(([i,j])=>mines.has(key(i,j))).length;b.textContent=mines.has(k)?"💣":(c||"");}
+  else b.textContent=flags.has(k)?"🚩":"";
+  b.onclick=()=>{if(dead)return;if(flagMode){flags.has(k)?flags.delete(k):flags.add(k);draw();status();return;}
+   if(!started){plant(x,y);started=true;}
+   if(mines.has(k)){open.add(k);dead=true;draw();out(L("💥 踩到雷了！点运行再来一局。","💥 Boom! You hit a mine. Press Run to retry."));return;}
+   reveal(x,y);draw();status();};
+  bd.appendChild(b);}}
+function status(){if(dead)return;let left=N*N-M-open.size;
+ out(left===0?L("🎉 扫雷成功，全部安全格已翻开！","🎉 You win! All safe cells revealed.")
+             :L(`已翻开 ${open.size} 格，还剩 ${left} 个安全格，旗帜 ${flags.size}/${M}。`,`Revealed ${open.size}; ${left} safe cells left; flags ${flags.size}/${M}.`));}
+function run(){mines.clear();open.clear();flags.clear();dead=false;started=false;draw();status();}
+function init(){run();$("flagBtn").onclick=()=>{flagMode=!flagMode;
+ $("flagBtn").textContent=flagMode?L("🚩 旗帜模式：开","Flag mode: on"):L("🚩 旗帜模式：关","Flag mode: off");};}
+refresh=status;
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"扫雷小游戏小帮手":"Minesweeper";
+ $("desc").textContent=lang==="zh"?"9×9共10雷。点击翻开，切换旗帜模式可插旗；点运行新局。":"9x9 with 10 mines. Click to reveal; toggle flag mode to plant flags. Press Run for a new game.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

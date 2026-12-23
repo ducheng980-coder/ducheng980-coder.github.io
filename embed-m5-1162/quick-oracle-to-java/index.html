@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Oracle转Java实体小帮手 | Oracle to Java Entity</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b91c1c"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Or</text></svg><span data-zh="Oracle转Java实体小帮手" data-en="Oracle to Java Entity">Oracle转Java实体小帮手</span></h1>
+<p class="sub" data-zh="解析 Oracle CREATE TABLE 生成 Java 实体类，NUMBER 按精度映射。本地处理。" data-en="Parse an Oracle CREATE TABLE into a Java entity; NUMBER maps by precision. Local only.">解析 Oracle CREATE TABLE 生成 Java 实体类，NUMBER 按精度映射。本地处理。</p>
+<div class="card">
+<label><input type="checkbox" id="lombokIn"> <span data-zh="使用 Lombok @Data" data-en="Use Lombok @Data">使用 Lombok @Data</span></label><label><span data-zh='Oracle 建表语句' data-en='Oracle CREATE TABLE'>Oracle 建表语句</span> <textarea id="inp"></textarea></label><p class="hint" data-zh="全部在本地浏览器处理，不上传。" data-en="All processing is local in your browser; nothing is uploaded.">全部在本地浏览器处理，不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成实体类" data-en="Generate entity">生成实体类</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function camel(s,upper){const parts=s.toLowerCase().split(/[_\s]+/).filter(Boolean);
+ return parts.map((p,i)=>i===0&&!upper?p:p[0].toUpperCase()+p.slice(1)).join("")}
+function parseCreateTable(sql){
+ const m=sql.match(/create\s+table\s+(?:if\s+not\s+exists\s+)?["'`]?([\w.]+)["'`]?\s*\(([\s\S]*)\)\s*;?\s*$/i);
+ if(!m)throw new Error(t("未找到 CREATE TABLE 语句（需含括号内字段定义）","no CREATE TABLE statement with column definitions found"));
+ const table=m[1].split(".").pop();let body=m[2];
+ // split top-level commas
+ const parts=[];let depth=0,cur="",inStr=null;
+ for(const ch of body){if(inStr){cur+=ch;if(ch===inStr)inStr=null;continue}
+  if(ch==="'"||ch==='"'){inStr=ch;cur+=ch;continue}
+  if(ch==="(")depth++;if(ch===")")depth--;
+  if(ch===","&&depth===0){parts.push(cur);cur=""}else cur+=ch}
+ if(cur.trim())parts.push(cur);
+ const cols=[],skip=/^(primary\s+key|unique|key|index|constraint|foreign\s+key|check)\b/i;
+ for(const part of parts){const s=part.trim();if(!s||skip.test(s))continue;
+  const cm=s.match(/^["'`]?(\w+)["'`]?\s+([A-Za-z][A-Za-z0-9]*)(\s*\(([^)]*)\))?([\s\S]*)$/);
+  if(!cm)continue;
+  const comment=(cm[5].match(/comment\s+'([^']*)'/i)||[])[1]||"";
+  cols.push({name:cm[1],type:cm[2].toLowerCase(),args:(cm[4]||"").trim(),rest:cm[5],comment})}
+ if(!cols.length)throw new Error(t("没有解析到字段定义","no column definitions parsed"));
+ return{table,cols}}
+function javaEntity(sql,db,lombok){
+ const{table,cols}=parseCreateTable(sql);
+ const cls=camel(table,true);
+ const mapType=c=>{
+  if(db==="oracle"){
+   if(c.type==="number"){const[a,b]=c.args.split(",").map(v=>parseInt(v));
+    if(b>0)return"java.math.BigDecimal";if(!a||a<=9)return"Integer";if(a<=18)return"Long";return"java.math.BigDecimal"}
+   if(["varchar2","nvarchar2","char","nchar","clob"].includes(c.type))return"String";
+   if(c.type==="date"||c.type.startsWith("timestamp"))return"java.time.LocalDateTime";
+   if(c.type==="blob")return"byte[]";if(["binary_float","float"].includes(c.type))return"Float";
+   if(["binary_double","double"].includes(c.type))return"Double";return"String"}
+  const m={tinyint:"Integer",smallint:"Integer",mediumint:"Integer",int:"Integer",integer:"Integer",
+   bigint:"Long",varchar:"String",char:"String",text:"String",mediumtext:"String",longtext:"String",
+   datetime:"java.time.LocalDateTime",timestamp:"java.time.LocalDateTime",date:"java.time.LocalDate",
+   time:"java.time.LocalTime",decimal:"java.math.BigDecimal",numeric:"java.math.BigDecimal",
+   float:"Float",double:"Double",bit:"Boolean",boolean:"Boolean",bool:"Boolean",json:"String",blob:"byte[]"};
+  if(c.type==="tinyint"&&c.args==="1")return"Boolean";
+  return m[c.type]||"String"};
+ const imports=new Set();cols.forEach(c=>{const jt=mapType(c);if(jt.includes("."))imports.add(jt)});
+ const short=jt=>jt.split(".").pop();
+ const lines=[];
+ lines.push(t("// 由 "+db.toUpperCase()+" CREATE TABLE 本地生成，共 "+cols.length+" 个字段",
+              "// Generated locally from "+db.toUpperCase()+" CREATE TABLE, "+cols.length+" fields"));
+ [...imports].sort().forEach(i=>lines.push("import "+i+";"));
+ if(lombok)lines.push("import lombok.Data;");
+ lines.push("");
+ if(lombok)lines.push("@Data");
+ lines.push("public class "+cls+" {");
+ for(const c of cols){
+  if(c.comment)lines.push("    /** "+c.comment+" */");
+  lines.push("    private "+short(mapType(c))+" "+camel(c.name,false)+";  // "+c.name+" "+c.type+(c.args?"("+c.args+")":""))}
+ if(!lombok){lines.push("");
+  for(const c of cols){const jt=short(mapType(c)),f=camel(c.name,false),cap=camel(c.name,true);
+   lines.push("    public "+jt+" get"+cap+"() { return "+f+"; }");
+   lines.push("    public void set"+cap+"("+jt+" "+f+") { this."+f+" = "+f+"; }")}}
+ lines.push("}");
+ return{cls,cols,code:lines.join("\n")}}
+
+function calc(){showErr("");const sql=$("inp").value;
+ if(!sql.trim()){showErr(t("请输入 Oracle 建表语句。","Enter an Oracle CREATE TABLE statement."));return}
+ try{const r=javaEntity(sql,"oracle",$("lombokIn").checked);
+  showOut(t("生成完成：实体类 "+r.cls+"，共 "+r.cols.length+" 个字段（NUMBER 按精度映射）：\n",
+            "Generated entity "+r.cls+" with "+r.cols.length+" fields (NUMBER mapped by precision):\n")+r.code)}
+ catch(e){showErr(e.message)}}
+function sample(){$("lombokIn").checked=false;
+ $("inp").value="CREATE TABLE ORDER_INFO (\n  ID NUMBER(18) PRIMARY KEY,\n  ORDER_NO VARCHAR2(32),\n  AMOUNT NUMBER(12,2),\n  STATUS NUMBER(3),\n  CREATED_AT DATE\n)";calc()}
+
+</script></body></html>

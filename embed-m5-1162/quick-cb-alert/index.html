@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>新债申购提醒小帮手 | Convertible Bond Subscription Calendar</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#15803d"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">债</text></svg><span data-zh="新债申购提醒小帮手" data-en="Convertible Bond Subscription Calendar">新债申购提醒小帮手</span></h1>
+<p class="sub" data-zh="本地打新日历：录入可转债名称/申购日/代码，按提前天数生成提醒清单与日历文本。不联网、不发送邮件，数据只在本机页面。" data-en="Local subscription calendar: enter convertible bond name, subscription date and code to build a reminder checklist and calendar text. No network, no email; data stays on this page.">本地打新日历：录入可转债名称/申购日/代码，按提前天数生成提醒清单与日历文本。不联网、不发送邮件，数据只在本机页面。</p>
+<div class="card">
+<label style="display:block"><span data-zh='申购清单（每行：名称,申购日期YYYY-MM-DD,代码）' data-en='List (one per line: name, date YYYY-MM-DD, code)'>申购清单（每行：名称,申购日期YYYY-MM-DD,代码）</span>
+<textarea id="inp" data-ph-zh='如：示例转债A,2026-12-25,113001' data-ph-en='e.g. Sample CB A,2026-12-25,113001' placeholder="如：示例转债A,2026-12-25,113001"></textarea></label>
+<label><span data-zh='今天日期（基准日）' data-en='Today (reference date)'>今天日期（基准日）</span> <input type="date" id="refIn"></label>
+<label><span data-zh='提前提醒天数' data-en='Remind days before'>提前提醒天数</span> <input type="number" id="leadIn" value="1" min="0" max="30"></label>
+<p class="hint" data-zh='本工具不联网、不发送邮件、不自动抓取发行信息；清单请自行核对公告后录入，生成结果可复制到自己的日历/备忘录。' data-en='This tool uses no network and sends no email; it does not fetch issuance data. Verify announcements yourself, then copy the result into your own calendar or notes.'>本工具不联网、不发送邮件、不自动抓取发行信息；清单请自行核对公告后录入，生成结果可复制到自己的日历/备忘录。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成提醒清单" data-en="Build reminders">生成提醒清单</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function parseDate(s){const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s);if(!m)return null;
+ const d=new Date(+m[1],+m[2]-1,+m[3]);
+ return(d.getFullYear()===+m[1]&&d.getMonth()===+m[2]-1&&d.getDate()===+m[3])?d:null}
+const dstr=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+function calc(){showErr("");const lines=$("inp").value.split(/\n/).map(s=>s.trim()).filter(Boolean);
+ if(!lines.length){showErr(t("请录入至少一条申购信息。","Enter at least one subscription entry."));return}
+ const ref=parseDate($("refIn").value);
+ if(!ref){showErr(t("请填写有效的基准日（今天日期）。","Enter a valid reference date."));return}
+ const lead=num("leadIn");
+ if(!Number.isInteger(lead)||lead<0||lead>30){showErr(t("提前提醒天数须为 0-30 的整数。","Remind days must be an integer 0-30."));return}
+ const items=[];
+ for(const ln of lines){const p=ln.split(/[,，]/).map(s=>s.trim());
+  if(p.length<2||!p[0]){showErr(t("格式不对："+ln+"（应为 名称,日期,代码）","Bad format: "+ln+" (name, date, code)"));return}
+  const d=parseDate(p[1]);
+  if(!d){showErr(t("日期无效："+ln,"Invalid date: "+ln));return}
+  items.push({name:p[0],date:d,code:p[2]||"-"})}
+ items.sort((a,b)=>a.date-b.date);
+ const dayMs=86400000;
+ const rows=items.map(it=>{const diff=Math.round((it.date-ref)/dayMs);
+  const remind=new Date(it.date.getTime()-lead*dayMs);
+  const status=diff<0?t("已过期 "+(-diff)+" 天","expired "+(-diff)+" day(s) ago")
+    :diff===0?t("就是今天","today"):t("还有 "+diff+" 天","in "+diff+" day(s)");
+  return "· "+it.name+"（"+it.code+"）"+t("申购日 ","subscribes ")+dstr(it.date)+"，"+status
+   +"；"+t("提醒日 ","remind on ")+dstr(remind)+"（"+t("提前 ","")+lead+t(" 天）"," day(s) before)")});
+ const ics=items.map(it=>{const r=new Date(it.date.getTime()-lead*dayMs);
+  return "BEGIN:VEVENT\nDTSTART;VALUE=DATE:"+dstr(r).replace(/-/g,"")+"\nSUMMARY:"+t("打新提醒：","CB reminder: ")+it.name+" "+dstr(it.date)+"\nEND:VEVENT"}).join("\n");
+ showOut(t("打新日历（基准日 "+dstr(ref)+"，提前 "+lead+" 天提醒）：\n","Subscription calendar (reference "+dstr(ref)+", remind "+lead+" day(s) before):\n")
+  +rows.join("\n")
+  +t("\n\n日历文本（可复制导入自己的日历）：\n"," \n\nCalendar text (copy into your own calendar):\n").replace(" \n","\n")+ics
+  +t("\n\n说明：不联网、不发送邮件，发行信息请以公告为准。","\n\nNote: no network, no email sent; check official announcements for issuance details."))}
+function sample(){$("inp").value=t("示例转债A,2026-12-25,113001\n示例转债B,2026-12-23,128002\n示例转债C,2026-12-20,110003",
+ "Sample CB A,2026-12-25,113001\nSample CB B,2026-12-23,128002\nSample CB C,2026-12-20,110003");
+ $("refIn").value="2026-12-23";$("leadIn").value="1";calc()}
+
+</script></body></html>

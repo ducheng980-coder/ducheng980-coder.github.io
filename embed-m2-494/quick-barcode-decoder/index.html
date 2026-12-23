@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>条形码识别器小帮手</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6fb;color:#1c2434}
+header{background:linear-gradient(135deg,#2456c8,#6a3df0);color:#fff;padding:22px 18px}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px}
+h1{margin:0 0 6px;font-size:26px}.desc{margin:0;opacity:.92;font-size:14px;line-height:1.55}
+#langBtn{float:right;background:#fff;color:#2456c8;border:0;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer}
+main{padding:18px 0 34px}.card{background:#fff;border:1px solid #e2e7f2;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(30,50,100,.05)}
+label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
+textarea,input,select{width:100%;padding:10px;border:1px solid #c9d2e4;border-radius:9px;font-size:15px;font-family:inherit;background:#fff;color:#1c2434}
+textarea{min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.act{background:#2456c8;color:#fff;border:0;border-radius:9px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer}
+button.alt{background:#eef2fb;color:#2456c8;border:1px solid #c9d6f5;border-radius:9px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer}
+#out{margin-top:16px;background:#0f1830;color:#d7e6ff;border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.6;min-height:52px}
+.note{font-size:13px;color:#5b6a85;line-height:1.6;margin-top:12px}
+#pad{height:260px;border:2px dashed #8fb0ee;border-radius:12px;background:#eef4ff;display:flex;align-items:center;justify-content:center;color:#2456c8;font-weight:700;user-select:none;touch-action:none;cursor:crosshair;text-align:center;padding:10px}
+.meter{height:14px;background:#e6ebf5;border-radius:999px;overflow:hidden;margin-top:10px}#bar{height:100%;width:0;background:#d33;transition:width .25s}
+.imgs{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:flex-end}.imgs figure{margin:0;text-align:center;font-size:12px;color:#5b6a85}
+.imgs img{border:1px solid #dbe2f0;border-radius:6px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px}
+a.dl{display:inline-block;margin:6px 8px 0 0;background:#eef2fb;color:#2456c8;border:1px solid #c9d6f5;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:600;font-size:13px}
+</style></head>
+<body><header><div class="wrap"><button id="langBtn" type="button">English</button>
+<h1 data-k="title"></h1><p class="desc" data-k="desc"></p></div></header>
+<main><div class="wrap"><div class="card">
+<label data-k="img"></label><input id="file" type="file" accept="image/*">
+<label data-k="manual"></label><input id="in" value="5901234123457">
+<div class="btns"><button class="act" id="run" data-k="run"></button></div>
+<div id="out" aria-live="polite"></div>
+<p class="note" data-k="note"></p>
+</div></div></main>
+<script>
+const I18N={"zh": {"title": "条形码识别器小帮手", "desc": "上传图片本地识别 EAN-13/EAN-8/UPC-A（纯 JS 解码，不依赖 BarcodeDetector）；也可手动输入号码校验解析。", "img": "条码图片", "manual": "手动输入号码（EAN-13/EAN-8/UPC-A/ISBN-13）", "run": "解析校验", "note": "识别在本机浏览器内完成，图片不上传。纯本地零外联。", "unsup": "纯 JS 本地解码就绪：上传清晰的 EAN-13/EAN-8/UPC-A 条码图片即可识别。", "sup": "本地解码就绪（BarcodeDetector 可用，格式）", "found": "识别结果", "none": "图片中未识别到条码", "err": "错误", "valid": "校验位正确", "invalid": "校验位错误，应为", "type": "类型", "unknown": "未知格式（仅显示内容）"}, "en": {"title": "Barcode Decoder", "desc": "Decode EAN-13/EAN-8/UPC-A images locally with a pure-JS decoder (no BarcodeDetector needed); manual parsing also available.", "img": "Barcode image", "manual": "Manual number (EAN-13/EAN-8/UPC-A/ISBN-13)", "run": "Parse and verify", "note": "Decoding happens in your browser; images are never uploaded. Fully local.", "unsup": "Pure-JS local decoder ready: upload a clear EAN-13/EAN-8/UPC-A barcode image.", "sup": "Local decoder ready (BarcodeDetector available). Formats", "found": "Decoded", "none": "No barcode found in the image", "err": "Error", "valid": "Check digit is correct", "invalid": "Check digit is wrong; expected", "type": "Type", "unknown": "Unknown format (content only)"}};
+
+let lang='zh';
+const $=id=>document.getElementById(id);
+function t(k){return (I18N[lang]&&I18N[lang][k])||k}
+function applyLang(){
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.title=t('title');
+ document.querySelectorAll('[data-k]').forEach(e=>{e.textContent=t(e.dataset.k)});
+ document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph)});
+ $('langBtn').textContent=lang==='zh'?'English':'中文';
+ if(window.onLang)window.onLang();
+}
+$('langBtn').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang()});
+function show(s){$('out').textContent=s}
+const enc=new TextEncoder(),dec=new TextDecoder();
+function bytesToB64(b){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function b64ToBytes(s){const bin=atob(s.replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b}
+function hexOf(b){return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+applyLang();
+
+
+
+async function imageGray(file){
+ const bmp=await createImageBitmap(file);
+ const maxSide=1600, scale=Math.min(1,maxSide/Math.max(bmp.width,bmp.height));
+ const w=Math.max(1,Math.round(bmp.width*scale)),h=Math.max(1,Math.round(bmp.height*scale));
+ const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+ const ctx=cv.getContext('2d',{willReadFrequently:true});
+ ctx.fillStyle='#fff';ctx.fillRect(0,0,w,h);ctx.drawImage(bmp,0,0,w,h);
+ const d=ctx.getImageData(0,0,w,h).data,g=new Uint8Array(w*h);
+ for(let i=0;i<w*h;i++)g[i]=Math.round(0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2]);
+ return{g,w,h};
+}
+function otsu(g){
+ const hist=new Array(256).fill(0);for(const v of g)hist[v]++;
+ let sum=0;for(let i=0;i<256;i++)sum+=i*hist[i];
+ let sumB=0,wB=0,best=-1,thr=127;
+ for(let i=0;i<256;i++){wB+=hist[i];if(!wB)continue;const wF=g.length-wB;if(!wF)break;
+  sumB+=i*hist[i];const mB=sumB/wB,mF=(sum-sumB)/wF,between=wB*wF*(mB-mF)*(mB-mF);
+  if(between>best){best=between;thr=i}}
+ return thr;
+}
+
+const L_PAT=['0001101','0011001','0010011','0111101','0100011','0110001','0101111','0111011','0110111','0001011'];
+const G_PAT=['0100111','0110011','0011011','0100001','0011101','0111001','0000101','0010001','0001001','0010111'];
+const R_PAT=L_PAT.map(p=>p.split('').map(c=>c==='1'?'0':'1').join(''));
+const PARITY=['LLLLLL','LLGLGG','LLGGLG','LLGGGL','LGLLGG','LGGLLG','LGGGLL','LGLGLG','LGLGGL','LGGLGL'];
+function decodeEanBits(bits){
+ const s=bits.join('');
+ if(s.length===95){
+  if(s.slice(0,3)!=='101'||s.slice(45,50)!=='01010'||s.slice(92)!=='101')return null;
+  let parity='',left='';
+  for(let i=0;i<6;i++){const p=s.slice(3+i*7,10+i*7);
+   let d=L_PAT.indexOf(p);if(d>=0){parity+='L';left+=d;continue}
+   d=G_PAT.indexOf(p);if(d>=0){parity+='G';left+=d;continue}return null}
+  const first=PARITY.indexOf(parity);if(first<0)return null;
+  let right='';
+  for(let i=0;i<6;i++){const d=R_PAT.indexOf(s.slice(50+i*7,57+i*7));if(d<0)return null;right+=d}
+  const num=String(first)+left+right;
+  const chk=checkDigit(num,[1,3]);if(num[12]!==chk)return null;
+  return{format:num[0]==='0'?'UPC-A / EAN-13':'EAN-13',rawValue:num};
+ }
+ if(s.length===67){
+  if(s.slice(0,3)!=='101'||s.slice(31,36)!=='01010'||s.slice(64)!=='101')return null;
+  let num='';
+  for(let i=0;i<4;i++){const d=L_PAT.indexOf(s.slice(3+i*7,10+i*7));if(d<0)return null;num+=d}
+  for(let i=0;i<4;i++){const d=R_PAT.indexOf(s.slice(36+i*7,43+i*7));if(d<0)return null;num+=d}
+  if(num[7]!==checkDigit(num,[3,1]))return null;
+  return{format:'EAN-8',rawValue:num};
+ }
+ return null;
+}
+function decodeBarcodePure(img){
+ const{g,w,h}=img,thr=otsu(g),votes=new Map();
+ const lines=[];
+ for(let f=0.15;f<=0.851;f+=0.05){const y=Math.min(h-1,Math.floor(h*f));const row=[];for(let x=0;x<w;x++)row.push(g[y*w+x]<=thr?1:0);lines.push(row)}
+ for(let f=0.15;f<=0.851;f+=0.05){const x=Math.min(w-1,Math.floor(w*f));const col=[];for(let y=0;y<h;y++)col.push(g[y*w+x]<=thr?1:0);lines.push(col)}
+ for(const line of lines){
+  let a=line.indexOf(1),b=line.lastIndexOf(1);if(a<0||b-a<40)continue;
+  const seg=line.slice(a,b+1);
+  for(const total of[95,67]){
+   const bits=[];for(let i=0;i<total;i++){const pos=Math.floor((i+0.5)*seg.length/total);bits.push(seg[Math.min(seg.length-1,pos)])}
+   for(const cand of[bits,bits.slice().reverse()]){
+    const r=decodeEanBits(cand);
+    if(r){const k=r.format+'|'+r.rawValue;votes.set(k,(votes.get(k)||0)+1)}
+   }
+  }
+ }
+ let best=null,bestN=0;
+ for(const[k,n]of votes)if(n>bestN){bestN=n;best=k}
+ if(!best)return null;
+ const[format,rawValue]=best.split('|');
+ return{format,rawValue,votes:bestN};
+}
+
+let last=null,lastErr=null,detector=null;
+async function initDet(){last={kind:'unsup'};
+ if('BarcodeDetector' in window){try{const fmts=await BarcodeDetector.getSupportedFormats();
+  detector=new BarcodeDetector();last={kind:'sup',fmts}}catch(e){detector=null}}
+ render()}
+function checkDigit(digits,weights){let sum=0;for(let i=0;i<digits.length-1;i++)sum+=+digits[i]*weights[i%weights.length];
+ return String((10-(sum%10))%10)}
+function parseManual(s){s=s.replace(/[\s-]/g,'');
+ if(!/^\d+$/.test(s))return{kind:'unknown',s};
+ let type=null,exp=null;
+ if(s.length===13){type=(s.startsWith('978')||s.startsWith('979'))?'ISBN-13 / EAN-13':'EAN-13';exp=checkDigit(s,[1,3])}
+ else if(s.length===12){type='UPC-A';exp=checkDigit(s,[3,1])}
+ else if(s.length===8){type='EAN-8';exp=checkDigit(s,[3,1])}
+ if(!type)return{kind:'unknown',s};
+ return{kind:'manual',s,type,exp,ok:s[s.length-1]===exp}}
+function render(){if(lastErr!==null){show(t('err')+': '+lastErr);return}
+ if(!last){show(t('desc'));return}
+ if(last.kind==='sup')show('✓ '+t('sup')+': '+last.fmts.join(', '));
+ else if(last.kind==='unsup')show('⚠ '+t('unsup'));
+ else if(last.kind==='found')show(t('found')+':\n'+last.items.map(x=>x.format+': '+x.rawValue).join('\n'));
+ else if(last.kind==='none')show(t('none'));
+ else if(last.kind==='unknown')show(t('unknown')+': '+last.s);
+ else show(t('type')+': '+last.type+'\n'+last.s+'\n'+(last.ok?'✓ '+t('valid'):'✗ '+t('invalid')+' '+last.exp))}
+window.onLang=render;
+$('run').addEventListener('click',()=>{last=parseManual($('in').value.trim());lastErr=null;render()});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+ try{
+  if(detector){try{const bmp=await createImageBitmap(f);const codes=await detector.detect(bmp);
+   if(codes.length){last={kind:'found',items:codes.map(c=>({format:c.format,rawValue:c.rawValue}))};render();return}}catch(err){}}
+  const img=await imageGray(f);const r=decodeBarcodePure(img);
+  last=r?{kind:'found',items:[{format:r.format+' (pure JS)',rawValue:r.rawValue}]}:{kind:'none'};
+ }catch(err){lastErr=String(err.message||err)}render()});
+initDet();
+
+applyLang();
+</script></body></html>

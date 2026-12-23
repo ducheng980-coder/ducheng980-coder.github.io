@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>哈希全家桶小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">哈希全家桶小帮手</h1><p id="desc">MD5/SHA1（纯JS自写）+ SHA256/384/512（SubtleCrypto）。</p>
+<label data-zh="输入文本" data-en="Input text">输入文本</label><textarea id="txt" rows="4">abc</textarea>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+function md5hex(str){const K=[];for(let i=0;i<64;i++)K[i]=Math.floor(Math.abs(Math.sin(i+1))*4294967296);
+ const S=[7,12,17,22,7,12,17,22,7,12,17,22,7,12,17,22,5,9,14,20,5,9,14,20,5,9,14,20,5,9,14,20,
+ 4,11,16,23,4,11,16,23,4,11,16,23,4,11,16,23,6,10,15,21,6,10,15,21,6,10,15,21,6,10,15,21];
+ let bytes=[...new TextEncoder().encode(str)];let bitLen=bytes.length*8;
+ bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+ for(let i=0;i<8;i++)bytes.push(Math.floor(bitLen/Math.pow(2,8*i))%256);
+ let a0=0x67452301,b0=0xefcdab89,c0=0x98badcfe,d0=0x10325476;
+ const rot=(x,c)=>(x<<c)|(x>>>(32-c));
+ for(let off=0;off<bytes.length;off+=64){let M=[];
+  for(let i=0;i<16;i++)M[i]=bytes[off+i*4]|bytes[off+i*4+1]<<8|bytes[off+i*4+2]<<16|bytes[off+i*4+3]<<24;
+  let A=a0,B=b0,C=c0,D=d0;
+  for(let i=0;i<64;i++){let F,g;
+   if(i<16){F=(B&C)|(~B&D);g=i;}else if(i<32){F=(D&B)|(~D&C);g=(5*i+1)%16;}
+   else if(i<48){F=B^C^D;g=(3*i+5)%16;}else{F=C^(B|~D);g=(7*i)%16;}
+   F=(F+A+K[i]+M[g])|0;A=D;D=C;C=B;B=(B+rot(F,S[i]))|0;}
+  a0=(a0+A)|0;b0=(b0+B)|0;c0=(c0+C)|0;d0=(d0+D)|0;}
+ return[a0,b0,c0,d0].map(x=>[0,8,16,24].map(s=>((x>>>s)&255).toString(16).padStart(2,"0")).join("")).join("");}
+function sha1hex(str){let bytes=[...new TextEncoder().encode(str)];let bitLen=bytes.length*8;
+ bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+ for(let i=7;i>=0;i--)bytes.push(Math.floor(bitLen/Math.pow(2,8*i))%256);
+ let h=[0x67452301,0xEFCDAB89,0x98BADCFE,0x10325476,0xC3D2E1F0];
+ const rot=(x,c)=>(x<<c)|(x>>>(32-c));
+ for(let off=0;off<bytes.length;off+=64){let w=[];
+  for(let i=0;i<16;i++)w[i]=(bytes[off+i*4]<<24)|(bytes[off+i*4+1]<<16)|(bytes[off+i*4+2]<<8)|bytes[off+i*4+3];
+  for(let i=16;i<80;i++)w[i]=rot(w[i-3]^w[i-8]^w[i-14]^w[i-16],1);
+  let[a,b,c,d,e]=h;
+  for(let i=0;i<80;i++){let f,k;
+   if(i<20){f=(b&c)|(~b&d);k=0x5A827999;}else if(i<40){f=b^c^d;k=0x6ED9EBA1;}
+   else if(i<60){f=(b&c)|(b&d)|(c&d);k=0x8F1BBCDC;}else{f=b^c^d;k=0xCA62C1D6;}
+   let t=(rot(a,5)+f+e+k+w[i])|0;e=d;d=c;c=rot(b,30);b=a;a=t;}
+  h=h.map((x,i)=>(x+[a,b,c,d,e][i])|0);}
+ return h.map(x=>(x>>>0).toString(16).padStart(8,"0")).join("");}
+async function subtle(name,s){let buf=await crypto.subtle.digest(name,new TextEncoder().encode(s));
+ return[...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,"0")).join("");}
+async function run(){let s=val("txt");
+ let[sha256,sha384,sha512]=await Promise.all([subtle("SHA-256",s),subtle("SHA-384",s),subtle("SHA-512",s)]);
+ out(`MD5: ${md5hex(s)}\nSHA1: ${sha1hex(s)}\nSHA256: ${sha256}\nSHA384: ${sha384}\nSHA512: ${sha512}`);}
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"哈希全家桶小帮手":"Hash Toolkit";
+ $("desc").textContent=lang==="zh"?"MD5/SHA1（纯JS自写）+ SHA256/384/512（SubtleCrypto）。":"MD5/SHA1 (pure JS) + SHA-256/384/512 (SubtleCrypto).";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(true&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

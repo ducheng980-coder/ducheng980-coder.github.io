@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>GIF滤镜小帮手 | GIF Filter Maker</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#9333ea"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">滤</text></svg><span data-zh="GIF滤镜小帮手" data-en="GIF Filter Maker">GIF滤镜小帮手</span></h1>
+<p class="sub" data-zh="给 GIF 或图片帧逐帧套用灰度、复古、反色等 10 种滤镜，本地导出。" data-en="Apply one of 10 filters (grayscale, sepia, invert and more) to every GIF frame, locally.">给 GIF 或图片帧逐帧套用灰度、复古、反色等 10 种滤镜，本地导出。</p>
+<div class="card">
+<p><label><span data-zh='上传 GIF 或多张图片帧' data-en='Upload a GIF or image frames'>上传 GIF 或多张图片帧</span> <input type=file id=fileIn accept=image/*,.gif multiple></label></p><p class="hint" data-zh="可上传 GIF（本地解码逐帧处理）或多张图片合成帧；未上传时使用内置示例帧。全部本地处理，不上传。" data-en="Upload a GIF (decoded locally frame by frame) or multiple images as frames; built-in sample frames are used otherwise. All local.">可上传 GIF（本地解码逐帧处理）或多张图片合成帧；未上传时使用内置示例帧。全部本地处理，不上传。</p><p><label><span data-zh='滤镜' data-en='Filter'>滤镜</span> <select id="filterIn"><option value="gray" data-zh="灰度" data-en="Grayscale">灰度</option><option value="sepia" data-zh="复古" data-en="Sepia">复古</option><option value="invert" data-zh="反色" data-en="Invert">反色</option><option value="threshold" data-zh="黑白阈值" data-en="Threshold">黑白阈值</option><option value="posterize" data-zh="色调分离" data-en="Posterize">色调分离</option><option value="bright" data-zh="提亮" data-en="Brighten">提亮</option><option value="contrast" data-zh="高对比" data-en="Contrast">高对比</option><option value="saturate" data-zh="高饱和" data-en="Saturate">高饱和</option><option value="hue" data-zh="色相旋转" data-en="Hue rotate">色相旋转</option><option value="blur" data-zh="模糊" data-en="Blur">模糊</option></select></label></p><p><canvas id="prev" width="320" height="240"></canvas></p><p id="dl"></p>
+<p><button type="button" class="primary" id="goBtn" data-zh="套滤镜导出" data-en="Filter &amp; export">套滤镜导出</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+// ---- GIF engine: self-written LZW encoder + GIF decoder, Canvas frames ----
+function mkCanvas(w,h){const c=document.createElement("canvas");c.width=Math.max(1,Math.round(w));c.height=Math.max(1,Math.round(h));return c}
+function cloneCanvas(c){const n=mkCanvas(c.width,c.height);n.getContext("2d").drawImage(c,0,0);return n}
+function sampleFrames(seed,transparent){
+ const frames=[],W=320,H=240;
+ for(let i=0;i<8;i++){const c=mkCanvas(W,H),x=c.getContext("2d");
+  if(!transparent){const g=x.createLinearGradient(0,0,W,H);
+   g.addColorStop(0,"hsl("+((seed*37)%360)+",70%,82%)");g.addColorStop(1,"hsl("+((seed*37+90)%360)+",70%,62%)");
+   x.fillStyle=g;x.fillRect(0,0,W,H);
+   x.fillStyle="rgba(255,255,255,.55)";for(let k=0;k<5;k++){x.beginPath();x.arc(40+k*60,205,16,0,7);x.fill()}}
+  const bx=40+i*34,by=120-Math.abs(Math.sin(i/7*Math.PI))*70;
+  x.fillStyle="hsl("+((seed*53+i*24)%360)+",85%,45%)";x.beginPath();x.arc(bx,by,30,0,7);x.fill();
+  x.fillStyle="#fff";x.beginPath();x.arc(bx-10,by-10,9,0,7);x.fill();
+  x.fillStyle=transparent?"#2456c8":"#17335f";x.font="bold 26px system-ui";x.fillText("Frame "+(i+1),18,36);
+  frames.push({c,delay:140})}
+ return frames}
+function lzwEncode(indices,minCode){
+ const clear=1<<minCode,eoi=clear+1;let dict=new Map(),next=eoi+1,codeSize=minCode+1;
+ const out=[];let bitBuf=0,bitCnt=0;
+ const emit=code=>{bitBuf|=code<<bitCnt;bitCnt+=codeSize;
+  while(bitCnt>=8){out.push(bitBuf&255);bitBuf>>=8;bitCnt-=8}};
+ emit(clear);let prefix=indices[0];
+ for(let i=1;i<indices.length;i++){const k=indices[i],key=(prefix<<8)|k;
+  if(dict.has(key)){prefix=dict.get(key)}
+  else{emit(prefix);
+   if(next<4096){dict.set(key,next++);if(next-1>=(1<<codeSize)&&codeSize<12)codeSize++}
+   else{emit(clear);dict=new Map();next=eoi+1;codeSize=minCode+1}
+   prefix=k}}
+ emit(prefix);emit(eoi);if(bitCnt>0)out.push(bitBuf&255);
+ return out}
+function lzwDecode(data,minCode,expected){
+ const clear=1<<minCode,eoi=clear+1;
+ let dict,codeSize,next;
+ const reset=()=>{dict=[];for(let i=0;i<clear;i++)dict.push([i]);dict.push(null);dict.push(null);codeSize=minCode+1;next=eoi+1};
+ reset();let bitPos=0;const out=[];let prev=null;
+ const read=()=>{let v=0;for(let i=0;i<codeSize;i++){const byte=data[bitPos>>3];if(byte===undefined)return -1;
+   v|=((byte>>(bitPos&7))&1)<<i;bitPos++}return v};
+ while(out.length<expected){const code=read();if(code<0||code===eoi)break;
+  if(code===clear){reset();prev=null;continue}
+  let entry;
+  if(dict[code])entry=dict[code];
+  else if(code===next&&prev)entry=prev.concat(prev[0]);
+  else break;
+  for(const v of entry)out.push(v);
+  if(prev&&next<4096){dict[next++]=prev.concat(entry[0]);
+   if(next-1>=(1<<codeSize)&&codeSize<12)codeSize++}
+  prev=entry}
+ return out}
+function encodeGIF(frames){
+ if(!frames.length)throw new Error("no frames");
+ const W=frames[0].c.width,H=frames[0].c.height;
+ const datas=frames.map(f=>{const c=mkCanvas(W,H);c.getContext("2d").drawImage(f.c,0,0,W,H);
+  return c.getContext("2d").getImageData(0,0,W,H).data});
+ let hasTrans=false;const colors=new Map();
+ for(const d of datas)for(let i=0;i<d.length;i+=4){
+  if(d[i+3]<128){hasTrans=true;continue}
+  const key=(d[i]<<16)|(d[i+1]<<8)|d[i+2];if(!colors.has(key))colors.set(key,colors.size)}
+ const limit=hasTrans?255:256;let palette=[],indexOf;
+ if(colors.size<=limit){palette=[...colors.keys()].map(k=>[(k>>16)&255,(k>>8)&255,k&255]);
+  if(hasTrans)palette.unshift([0,0,0]);
+  const m=new Map([...colors.keys()].map((k,i)=>[k,i+(hasTrans?1:0)]));
+  indexOf=(r,g,b)=>m.get((r<<16)|(g<<8)|b)}
+ else{ // uniform quantization
+  if(hasTrans){palette.push([0,0,0]);
+   for(let r=0;r<6;r++)for(let g=0;g<6;g++)for(let b=0;b<7;b++)palette.push([r*51,g*51,Math.round(b*255/6)]);
+   indexOf=(r,g,b)=>1+Math.round(r/51)*42+Math.round(g/51)*7+Math.round(b*6/255)}
+  else{for(let r=0;r<8;r++)for(let g=0;g<8;g++)for(let b=0;b<4;b++)palette.push([Math.round(r*255/7),Math.round(g*255/7),b*85]);
+   indexOf=(r,g,b)=>Math.round(r*7/255)*32+Math.round(g*7/255)*4+Math.round(b/85)}}
+ while(palette.length<256)palette.push([0,0,0]);
+ const bytes=[];const pushS=s=>{for(const ch of s)bytes.push(ch.charCodeAt(0))};
+ const push16=v=>{bytes.push(v&255,(v>>8)&255)};
+ pushS("GIF89a");push16(W);push16(H);bytes.push(0xF7,0,0);
+ for(const p of palette)bytes.push(p[0],p[1],p[2]);
+ bytes.push(0x21,0xFF,11);pushS("NETSCAPE2.0");bytes.push(3,1,0,0,0);
+ frames.forEach((f,fi)=>{
+  const delayCs=Math.max(2,Math.round((f.delay||100)/10));
+  bytes.push(0x21,0xF9,4,((hasTrans?2:1)<<2)|(hasTrans?1:0));
+  push16(delayCs);bytes.push(hasTrans?0:0,0);
+  bytes.push(0x2C);push16(0);push16(0);push16(W);push16(H);bytes.push(0);
+  const d=datas[fi],idx=new Uint8Array(W*H);
+  for(let i=0,p=0;i<d.length;i+=4,p++)idx[p]=d[i+3]<128&&hasTrans?0:indexOf(d[i],d[i+1],d[i+2]);
+  bytes.push(8);
+  const comp=lzwEncode(idx,8);
+  for(let i=0;i<comp.length;i+=255){const chunk=comp.slice(i,i+255);bytes.push(chunk.length,...chunk)}
+  bytes.push(0)});
+ bytes.push(0x3B);
+ return new Uint8Array(bytes)}
+function decodeGIF(bytes){
+ const s=String.fromCharCode(...bytes.slice(0,6));
+ if(s!=="GIF87a"&&s!=="GIF89a")throw new Error(t("不是 GIF 文件","not a GIF file"));
+ let p=6;const u16=()=>bytes[p++]|(bytes[p++]<<8);
+ const W=u16(),H=u16(),packed=bytes[p++];p+=2;
+ let gct=null;
+ if(packed&0x80){const n=3*(1<<((packed&7)+1));gct=bytes.slice(p,p+n);p+=n}
+ const canvas=mkCanvas(W,H),ctx=canvas.getContext("2d");
+ const frames=[];let delay=100,transIdx=-1,disposal=0;
+ const skipSub=()=>{let n;while((n=bytes[p++])>0)p+=n};
+ while(p<bytes.length){const id=bytes[p++];
+  if(id===0x3B)break;
+  if(id===0x21){const label=bytes[p++];
+   if(label===0xF9){const sz=bytes[p++];const pk=bytes[p];disposal=(pk>>2)&7;
+    delay=(bytes[p+1]|(bytes[p+2]<<8))*10;transIdx=(pk&1)?bytes[p+3]:-1;p+=sz;p++}
+   else if(label===0xFF||label===0x01){const sz=bytes[p++];p+=sz;skipSub()}
+   else skipSub();
+   continue}
+  if(id!==0x2C)break;
+  const left=u16(),top=u16(),w=u16(),h=u16(),pk=bytes[p++];
+  let ct=gct;
+  if(pk&0x80){const n=3*(1<<((pk&7)+1));ct=bytes.slice(p,p+n);p+=n}
+  const minCode=bytes[p++];const data=[];
+  let n;while((n=bytes[p++])>0){for(let i=0;i<n;i++)data.push(bytes[p++])}
+  const idx=lzwDecode(data,minCode,w*h);
+  const prevSnap=disposal===3?cloneCanvas(canvas):null;
+  const img=ctx.createImageData(w,h);
+  const rows=[];if(pk&0x40){for(const[st,step]of[[0,8],[4,8],[2,4],[1,2]])for(let y=st;y<h;y+=step)rows.push(y)}
+  else for(let y=0;y<h;y++)rows.push(y);
+  rows.forEach((y,ri)=>{for(let x=0;x<w;x++){const v=idx[ri*w+x]||0,o=(y*w+x)*4;
+   if(v===transIdx){img.data[o+3]=0}
+   else{img.data[o]=ct[v*3]||0;img.data[o+1]=ct[v*3+1]||0;img.data[o+2]=ct[v*3+2]||0;img.data[o+3]=255}}});
+  const tmp=mkCanvas(w,h);tmp.getContext("2d").putImageData(img,0,0);
+  ctx.drawImage(tmp,left,top);
+  frames.push({c:cloneCanvas(canvas),delay:delay||100});
+  if(disposal===2)ctx.clearRect(left,top,w,h);
+  else if(disposal===3&&prevSnap){ctx.clearRect(0,0,W,H);ctx.drawImage(prevSnap,0,0)}
+  delay=100;transIdx=-1;disposal=0}
+ if(!frames.length)throw new Error(t("GIF 中没有帧","no frames in GIF"));
+ return frames}
+async function filesToFrames(files){
+ const frames=[];
+ for(const file of files){
+  if(/gif/i.test(file.type)||/\.gif$/i.test(file.name)){
+   frames.push(...decodeGIF(new Uint8Array(await file.arrayBuffer())))}
+  else{const bmp=await createImageBitmap(file);
+   const scale=Math.min(1,480/bmp.width),c=mkCanvas(bmp.width*scale,bmp.height*scale);
+   c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+   frames.push({c,delay:200})}}
+ if(!frames.length)throw new Error(t("没有可用的图片帧","no usable frames"));
+ const W=frames[0].c.width,H=frames[0].c.height;
+ return frames.map(f=>{if(f.c.width===W&&f.c.height===H)return f;
+  const c=mkCanvas(W,H),x=c.getContext("2d");
+  const sc=Math.min(W/f.c.width,H/f.c.height);
+  x.drawImage(f.c,(W-f.c.width*sc)/2,(H-f.c.height*sc)/2,f.c.width*sc,f.c.height*sc);
+  return{c,delay:f.delay}})}
+let frameCache=null,frameCacheKey="";
+async function getFrames(seed,transparent){
+ const inp=$("fileIn");
+ if(inp&&inp.files&&inp.files.length){
+  const key=[...inp.files].map(f=>f.name+f.size).join("|");
+  if(frameCache&&frameCacheKey===key)return frameCache.map(f=>({c:cloneCanvas(f.c),delay:f.delay}));
+  const fr=await filesToFrames([...inp.files]);
+  frameCache=fr;frameCacheKey=key;
+  return fr.map(f=>({c:cloneCanvas(f.c),delay:f.delay}))}
+ return sampleFrames(seed,transparent)}
+function mapFrames(frames,fn){return frames.map((f,i)=>{const c=fn(f.c,i);return{c,delay:f.delay}})}
+function finishGIF(frames,zhExtra,enExtra,name){
+ const bytes=encodeGIF(frames);
+ const back=decodeGIF(bytes);
+ const prev=$("prev");if(prev){prev.width=frames[0].c.width;prev.height=frames[0].c.height;
+  const x=prev.getContext("2d");x.clearRect(0,0,prev.width,prev.height);x.drawImage(frames[0].c,0,0)}
+ downloadLink(new Blob([bytes],{type:"image/gif"}),name||"result.gif","下载 GIF 结果","Download GIF result");
+ showOut(t("GIF 已生成（本地编码，未上传）\n","GIF created locally (nothing uploaded)\n")+
+  t("帧数 = ","Frames = ")+frames.length+"\n"+
+  t("尺寸 = ","Size = ")+frames[0].c.width+"×"+frames[0].c.height+"\n"+
+  t("文件大小 = ","File size = ")+bytes.length+" B\n"+
+  t("文件头 = ","Header = ")+String.fromCharCode(...bytes.slice(0,6))+"\n"+
+  t("回读校验帧数 = ","Re-decoded frames = ")+back.length+"\n"+
+  t(zhExtra,enExtra))}
+function gridPos(pos,W,H,tw,th,pad){
+ pad=pad||12;const col=pos%3,row=Math.floor(pos/3);
+ const x=col===0?pad:col===1?(W-tw)/2:W-tw-pad;
+ const y=row===0?pad+th:row===1?(H+th)/2:H-pad;
+ return[x,y]}
+
+function applyFilter(c,name){
+ const n2=mkCanvas(c.width,c.height),x=n2.getContext("2d");
+ const css={bright:"brightness(1.35)",contrast:"contrast(1.45)",saturate:"saturate(2)",
+  hue:"hue-rotate(90deg)",blur:"blur(2px)"}[name];
+ if(css){x.filter=css;x.drawImage(c,0,0);return n2}
+ x.drawImage(c,0,0);const img=x.getImageData(0,0,c.width,c.height),d=img.data;
+ for(let i=0;i<d.length;i+=4){let r=d[i],g=d[i+1],b=d[i+2];
+  if(name==="gray"){const v=0.299*r+0.587*g+0.114*b;r=g=b=v}
+  else if(name==="sepia"){const nr=0.393*r+0.769*g+0.189*b,ng=0.349*r+0.686*g+0.168*b,nb=0.272*r+0.534*g+0.131*b;r=nr;g=ng;b=nb}
+  else if(name==="invert"){r=255-r;g=255-g;b=255-b}
+  else if(name==="threshold"){const v=(0.299*r+0.587*g+0.114*b)>128?255:0;r=g=b=v}
+  else if(name==="posterize"){const q=v=>Math.round(v/64)*64;r=q(r);g=q(g);b=q(b)}
+  d[i]=r;d[i+1]=g;d[i+2]=b}
+ x.putImageData(img,0,0);return n2}
+async function calc(){showErr("");const f=$("filterIn").value;
+if(!["gray","sepia","invert","threshold","posterize","bright","contrast","saturate","hue","blur"].includes(f)){
+ showErr(t("请选择滤镜。","Choose a filter."));return}
+const frames=await getFrames(1167,false);
+finishGIF(mapFrames(frames,c=>applyFilter(c,f)),"滤镜已逐帧应用："+f,"Filter applied to every frame: "+f,"filtered.gif")}
+function sample(){$("filterIn").value="sepia";return calc()}
+
+</script></body></html>

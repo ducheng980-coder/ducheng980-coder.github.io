@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CSS变量主题生成工坊</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="CSS变量主题生成工坊" data-en="CSS Variable Theme Generator">CSS变量主题生成工坊</h1>
+<p class="desc" id="desc" data-zh="【换题】原题 CSS Grid 与 871 等价，换为 CSS 变量主题生成：主色推导深浅色与深色模式变量。" data-en="[Replacement] Original CSS Grid duplicates No.871; replaced with a CSS variable theme generator with dark mode.">【换题】原题 CSS Grid 与 871 等价，换为 CSS 变量主题生成：主色推导深浅色与深色模式变量。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="primary" data-zh="主色" data-en="Primary color">主色</label><input id="primary" type="color" value="#4f7cff">
+<label for="bg" data-zh="背景色" data-en="Background">背景色</label><input id="bg" type="color" value="#ffffff">
+<label for="radius" data-zh="圆角 px" data-en="Radius px">圆角 px</label><input id="radius" type="number" value="10">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 909。" data-en="Runs fully locally; input is never uploaded. Tool No. 909.">纯本地运行，输入不上传；编号 909。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+function shade(hex,f){let c=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16));c=c.map(v=>Math.max(0,Math.min(255,Math.round(f<0?v*(1+f):v+(255-v)*f))));return '#'+c.map(v=>v.toString(16).padStart(2,'0')).join('').toUpperCase()}
+let p=val('primary'), bg=val('bg'), r=num('radius')||0;
+let css=':root {\n  --color-primary: '+p.toUpperCase()+';\n  --color-primary-hover: '+shade(p,-0.12)+';\n  --color-primary-light: '+shade(p,0.85)+';\n  --color-bg: '+bg.toUpperCase()+';\n  --color-text: #1A1A1A;\n  --color-border: '+shade(bg,-0.12)+';\n  --radius: '+r+'px;\n}\n@media (prefers-color-scheme: dark) {\n  :root {\n    --color-primary: '+shade(p,0.2)+';\n    --color-bg: #14161A;\n    --color-text: #F2F3F5;\n    --color-border: #2A2E36;\n  }\n}';
+showPreview(); preview.textContent='';
+let btn=document.createElement('button');btn.textContent=L('主题按钮','Theme button');
+btn.style.cssText='background:'+p+';color:#fff;border:none;border-radius:'+r+'px;padding:12px 24px;font-size:16px;cursor:pointer';
+preview.appendChild(btn);
+return css;
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"CSS变量主题生成工坊":"CSS Variable Theme Generator";
+  run();
+});
+run();
+</script></body></html>

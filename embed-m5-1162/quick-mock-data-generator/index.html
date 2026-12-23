@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mock数据生成工坊 | Mock Data Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#be185d"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Mock</text></svg><span data-zh="Mock数据生成工坊" data-en="Mock Data Generator">Mock数据生成工坊</span></h1>
+<p class="sub" data-zh="按字段类型批量生成 Mock 数据，JSON/CSV 输出，种子可复现。本地生成。" data-en="Generate mock data by field type as JSON/CSV with a reproducible seed. Local only.">按字段类型批量生成 Mock 数据，JSON/CSV 输出，种子可复现。本地生成。</p>
+<div class="card">
+<label><span data-zh='条数' data-en='Rows'>条数</span> <input type="number" id="countIn" step="1"></label><label><span data-zh='随机种子' data-en='Seed'>随机种子</span> <input type="number" id="seedIn" step="1"></label><label><span data-zh='格式' data-en='Format'>格式</span> <select id="fmtIn"><option value="json" data-zh="JSON" data-en="JSON">JSON</option><option value="csv" data-zh="CSV" data-en="CSV">CSV</option></select></label><label><span data-zh='字段（逗号分隔）' data-en='Fields (comma separated)'>字段（逗号分隔）</span> <input type="text" id="fieldsIn" data-ph-zh="如：id,name,email,age,city" data-ph-en="e.g. id,name,email,age,city" placeholder="如：id,name,email,age,city"></label><p class="hint" data-zh="可用字段类型：id,name,email,phone,age,city,company,price,date,uuid,url,ip,boolean,word,sentence,color,score" data-en="Field types: id,name,email,phone,age,city,company,price,date,uuid,url,ip,boolean,word,sentence,color,score">可用字段类型：id,name,email,phone,age,city,company,price,date,uuid,url,ip,boolean,word,sentence,color,score</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成数据" data-en="Generate">生成数据</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function mulberry32(seed){let a=seed>>>0;return function(){a|=0;a=a+0x6D2B79F5|0;
+ let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;
+ return((t^t>>>14)>>>0)/4294967296}}
+function calc(){showErr("");const count=num("countIn"),seed=num("seedIn"),fmt=$("fmtIn").value;
+ const fields=$("fieldsIn").value.split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
+ if(!Number.isInteger(count)||count<1||count>1000){showErr(t("条数须在 1-1000 之间。","Rows must be 1-1000."));return}
+ if(!Number.isFinite(seed)){showErr(t("随机种子须为数字。","Seed must be a number."));return}
+ const known=["id","name","email","phone","age","city","company","price","date","uuid","url","ip","boolean","word","sentence","color","score"];
+ if(!fields.length||fields.some(f=>!known.includes(f))){
+  showErr(t("字段须从可用类型中选，逗号分隔。","Fields must be chosen from the listed types."));return}
+ const rnd=mulberry32(seed);
+ const pick=a=>a[Math.floor(rnd()*a.length)];
+ const first=["Wei","Fang","Na","Lei","Jing","Tao","Min","Qiang","Xiu","Ping","Hao","Ying"];
+ const last=["Wang","Li","Zhang","Liu","Chen","Yang","Huang","Zhou","Wu","Xu"];
+ const cities=["Beijing","Shanghai","Guangzhou","Shenzhen","Chengdu","Hangzhou","Wuhan","Xian"];
+ const words=["alpha","bravo","cloud","delta","ember","forest","harbor","island","jade","karma"];
+ const gen=(f,i)=>{
+  switch(f){
+   case "id":return i+1;
+   case "name":return pick(first)+" "+pick(last);
+   case "email":return pick(words)+Math.floor(rnd()*900+100)+"@example.com";
+   case "phone":return "1"+pick(["3","5","7","8","9"])+String(Math.floor(rnd()*1e9)).padStart(9,"0");
+   case "age":return 18+Math.floor(rnd()*50);
+   case "city":return pick(cities);
+   case "company":return pick(words).replace(/^./,c=>c.toUpperCase())+" Tech Ltd";
+   case "price":return Math.round(rnd()*100000)/100;
+   case "date":return "2026-"+String(1+Math.floor(rnd()*12)).padStart(2,"0")+"-"+String(1+Math.floor(rnd()*28)).padStart(2,"0");
+   case "uuid":return [8,4,4,4,12].map(n=>Array.from({length:n},()=>"0123456789abcdef"[Math.floor(rnd()*16)]).join("")).join("-");
+   case "url":return "https://example.com/"+pick(words)+"/"+Math.floor(rnd()*1000);
+   case "ip":return [0,0,0,0].map(()=>Math.floor(rnd()*256)).join(".");
+   case "boolean":return rnd()<0.5;
+   case "word":return pick(words);
+   case "sentence":return [0,0,0,0,0].map(()=>pick(words)).join(" ")+".";
+   case "color":return "#"+Array.from({length:6},()=>"0123456789abcdef"[Math.floor(rnd()*16)]).join("");
+   case "score":return Math.round(rnd()*1000)/10}};
+ const rows=Array.from({length:count},(_,i)=>{
+  const o={};fields.forEach(f=>o[f]=gen(f,i));return o});
+ const body=fmt==="csv"
+  ?fields.join(",")+"\n"+rows.map(r=>fields.map(f=>r[f]).join(",")).join("\n")
+  :JSON.stringify(rows,null,2);
+ showOut(t("生成完成：共 "+count+" 条，种子 = "+seed+"（同种子可复现）：\n",
+           "Generated "+count+" row(s), seed = "+seed+" (reproducible):\n")+body)}
+function sample(){$("countIn").value=3;$("seedIn").value=42;$("fmtIn").value="json";
+ $("fieldsIn").value="id,name,email,age,city";calc()}
+
+</script></body></html>

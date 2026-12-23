@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数独游戏小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">数独游戏小帮手</h1><p id="desc">在空格填1-9，点运行检查；点新题换一局。</p>
+<div id="board" class="board"></div><button class="act sec" id="newBtn" type="button" data-zh="新题" data-en="New Puzzle">新题</button>
+<button class="act" id="runBtn" type="button" data-zh="检查" data-en="Check">检查</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let sol=[],given=[];
+function shuffled(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function make(){const base=[0,1,2,3,4,5,6,7,8];const rows=shuffled([0,1,2]).flatMap(g=>shuffled([0,1,2]).map(r=>g*3+r));
+ const cols=shuffled([0,1,2]).flatMap(g=>shuffled([0,1,2]).map(c=>g*3+c));const nums=shuffled([1,2,3,4,5,6,7,8,9]);
+ sol=rows.map(r=>cols.map(c=>nums[(r*3+Math.floor(r/3)+c)%9]));
+ given=sol.map(r=>r.slice());let cells=shuffled(base.flatMap(r=>base.map(c=>[r,c])));
+ for(let i=0;i<42;i++){let[r,c]=cells[i];given[r][c]=0;}draw();}
+function draw(){const bd=$("board");bd.style.gridTemplateColumns="repeat(9,38px)";bd.replaceChildren();
+ for(let r=0;r<9;r++)for(let c=0;c<9;c++){const i=document.createElement("input");i.id="c"+r+"_"+c;i.maxLength=1;i.style.width="38px";i.style.textAlign="center";i.style.padding="6px 0";
+  if(given[r][c]){i.value=given[r][c];i.disabled=true;i.style.fontWeight="700";i.style.background="#eef2ff";}bd.appendChild(i);}}
+function run(){let filled=0,right=0,wrong=0;for(let r=0;r<9;r++)for(let c=0;c<9;c++){let v=parseInt($("c"+r+"_"+c).value);if(v){filled++;if(v===sol[r][c])right++;else wrong++;}}
+ out(L(`已填 ${filled}/81，正确 ${right}，错误 ${wrong}。`+(right===81?" 恭喜完成！":" 继续加油。"),`Filled ${filled}/81, correct ${right}, wrong ${wrong}.`+(right===81?" Puzzle complete!":" Keep going.")));}
+function init(){make();$("newBtn").onclick=()=>{make();out(L("新题已生成。","New puzzle generated."));};out(L("数独已生成，填空后点运行检查。","Sudoku ready. Fill blanks, then press Run to check."));}
+refresh=()=>out(L("数独进行中，点运行检查。","Sudoku in progress. Press Run to check."));
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"数独游戏小帮手":"Sudoku Game";
+ $("desc").textContent=lang==="zh"?"在空格填1-9，点运行检查；点新题换一局。":"Fill blanks with 1-9 and press Run to check. New Puzzle starts another game.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

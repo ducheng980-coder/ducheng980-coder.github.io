@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CIDR小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="CIDR小帮手" data-en="CIDR Calculator">CIDR小帮手</h1>
+<p class="desc" id="desc" data-zh="计算 IPv4 CIDR 的网络地址、广播、掩码、可用范围；也支持 IPv6 前缀。" data-en="IPv4 CIDR network, broadcast, mask and usable range; IPv6 prefixes supported too.">计算 IPv4 CIDR 的网络地址、广播、掩码、可用范围；也支持 IPv6 前缀。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="cidr" data-zh="CIDR（如 192.168.1.10/24）" data-en="CIDR (e.g. 192.168.1.10/24)">CIDR（如 192.168.1.10/24）</label><input id="cidr" type="text" value="192.168.1.10/24">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 910。" data-en="Runs fully locally; input is never uploaded. Tool No. 910.">纯本地运行，输入不上传；编号 910。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let s=val('cidr').trim(), parts=s.split('/');
+if(parts.length!==2) throw new Error(L('格式应为 地址/前缀','Format: address/prefix'));
+let addr=parts[0].trim(), prefix=parseInt(parts[1],10);
+if(addr.includes(':')){
+ if(!(prefix>=0&&prefix<=128)) throw new Error(L('IPv6 前缀 0–128','IPv6 prefix 0-128'));
+ let groups=addr.split('::');
+ let left=groups[0]?groups[0].split(':').filter(Boolean):[], right=groups.length>1&&groups[1]?groups[1].split(':').filter(Boolean):[];
+ let full=[...left,...Array(8-left.length-right.length).fill('0'),...right];
+ if(full.length!==8||full.some(g=>!/^[0-9a-f]{1,4}$/i.test(g))) throw new Error(L('IPv6 地址无效','Invalid IPv6 address'));
+ let val6=full.reduce((a,g)=>(a<<16n)+BigInt(parseInt(g,16)),0n);
+ let hostBits=128-prefix, mask=hostBits===128?0n:((1n<<128n)-1n)^((1n<<BigInt(hostBits))-1n);
+ let net=val6&mask, last=net|((1n<<BigInt(hostBits))-1n);
+ const fmt=v=>{let gs=[];for(let i=7;i>=0;i--)gs.push(((v>>BigInt(i*16))&0xffffn).toString(16));return gs.join(':')};
+ return L('IPv6 网络地址：','IPv6 network: ')+fmt(net)+'/'+prefix+'\n'+L('范围：','Range: ')+fmt(net)+' - '+fmt(last)+'\n'+L('地址总数：2^','Total addresses: 2^')+hostBits;
+}
+let oct=addr.split('.').map(Number);
+if(oct.length!==4||oct.some(x=>!Number.isInteger(x)||x<0||x>255)||!(prefix>=0&&prefix<=32)) throw new Error(L('IPv4 CIDR 无效','Invalid IPv4 CIDR'));
+let ip=oct.reduce((a,b)=>a*256+b,0)>>>0;
+let mask=prefix===0?0:(0xFFFFFFFF<<(32-prefix))>>>0;
+let net=(ip&mask)>>>0, bc=(net|(~mask>>>0))>>>0;
+const fmt=v=>[24,16,8,0].map(sh=>(v>>>sh)&255).join('.');
+let total=Math.pow(2,32-prefix), usable=prefix>=31?total:total-2;
+return L('网络地址：','Network address: ')+fmt(net)+'/'+prefix+'\n'+L('广播地址：','Broadcast: ')+fmt(bc)+'\n'+L('子网掩码：','Subnet mask: ')+fmt(mask)+'\n'+L('通配符掩码：','Wildcard mask: ')+fmt(~mask>>>0)+'\n'+L('可用范围：','Usable range: ')+(prefix>=31?fmt(net)+' - '+fmt(bc):fmt(net+1)+' - '+fmt(bc-1))+'\n'+L('地址总数：','Total addresses: ')+total+L('，可用主机数：',', usable hosts: ')+usable+'\n'+L('二进制掩码：','Binary mask: ')+mask.toString(2).padStart(32,'0').replace(/(.{8})/g,'$1 ').trim();
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"CIDR小帮手":"CIDR Calculator";
+  run();
+});
+run();
+</script></body></html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网络带宽快算台 | Bandwidth Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0369a1"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">宽</text></svg><span data-zh="网络带宽快算台" data-en="Bandwidth Calculator">网络带宽快算台</span></h1>
+<p class="sub" data-zh="文件大小、带宽与下载时间互算，含协议开销估算。本地计算。" data-en="Convert between file size, bandwidth and download time with overhead estimate. Local only.">文件大小、带宽与下载时间互算，含协议开销估算。本地计算。</p>
+<div class="card">
+<label><span data-zh='文件大小(GB)' data-en='File size (GB)'>文件大小(GB)</span> <input type="number" id="sizeIn" step="0.1"></label><label><span data-zh='带宽(Mbps)' data-en='Bandwidth (Mbps)'>带宽(Mbps)</span> <input type="number" id="bwIn" step="1"></label><label><span data-zh='时间(分钟，可空)' data-en='Time (minutes, optional)'>时间(分钟，可空)</span> <input type="number" id="timeIn" step="1"></label><label><span data-zh='协议开销(%)' data-en='Overhead (%)'>协议开销(%)</span> <input type="number" id="overheadIn" step="1"></label><p class="hint" data-zh="全部在本地浏览器处理，不上传。" data-en="All processing is local in your browser; nothing is uploaded.">全部在本地浏览器处理，不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="计算" data-en="Calculate">计算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function humanTime(sec){
+ if(sec<60)return fmt(sec,1)+t(" 秒"," s");
+ if(sec<3600)return fmt(sec/60,1)+t(" 分钟"," min");
+ return fmt(sec/3600,2)+t(" 小时"," h")}
+function calc(){showErr("");
+ const gb=num("sizeIn"),bw=num("bwIn"),mins=num("timeIn"),oh=num("overheadIn");
+ if(!Number.isFinite(oh)||oh<0||oh>90){showErr(t("协议开销须在 0-90% 之间。","Overhead must be 0-90%."));return}
+ const eff=1-oh/100,lines=[];
+ if(Number.isFinite(gb)&&gb>0&&Number.isFinite(bw)&&bw>0){
+  const sec=gb*8*1000/(bw*eff); // GB->Gb (decimal), Mbps
+  lines.push(t("下载时间 = ","Download time = ")+humanTime(sec)+" ("+Math.round(sec)+" s)");
+  lines.push(t("实际速率 ≈ ","Effective rate ~= ")+fmt(bw*eff/8,2)+" MB/s")}
+ if(Number.isFinite(gb)&&gb>0&&Number.isFinite(mins)&&mins>0){
+  const need=gb*8*1000/(mins*60*eff);
+  lines.push(t("所需带宽 = ","Required bandwidth = ")+fmt(need,1)+" Mbps")}
+ if(Number.isFinite(bw)&&bw>0&&Number.isFinite(mins)&&mins>0){
+  const can=bw*eff*mins*60/8/1000;
+  lines.push(t("该时间内可传输 ≈ ","Transferable in time ~= ")+fmt(can,2)+" GB")}
+ if(!lines.length){
+  showErr(t("请至少填写大小、带宽、时间中的两项（且大于 0）。","Fill at least two of size, bandwidth, time (all > 0)."));return}
+ showOut(t("计算完成（开销 "+oh+"%）：\n","Done (overhead "+oh+"%):\n")+lines.join("\n"))}
+function sample(){$("sizeIn").value=10;$("bwIn").value=100;$("timeIn").value="";$("overheadIn").value=5;calc()}
+
+</script></body></html>

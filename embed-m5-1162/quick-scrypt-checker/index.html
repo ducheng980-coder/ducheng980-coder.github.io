@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scrypt密码验证小帮手 | Scrypt Password Verifier</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#581c87"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Sc</text></svg><span data-zh="Scrypt密码验证小帮手" data-en="Scrypt Password Verifier">Scrypt密码验证小帮手</span></h1>
+<p class="sub" data-zh="真实 Scrypt 派生与校验（PBKDF2-HMAC-SHA256 + ROMix），可与期望哈希比对。本地计算。" data-en="Real Scrypt derivation and verification (PBKDF2-HMAC-SHA256 + ROMix) against an expected hash. Local only.">真实 Scrypt 派生与校验（PBKDF2-HMAC-SHA256 + ROMix），可与期望哈希比对。本地计算。</p>
+<div class="card">
+<label><span data-zh='密码' data-en='Password'>密码</span> <input type="text" id="pwdIn" data-ph-zh="" data-ph-en="" placeholder=""></label><label><span data-zh='盐' data-en='Salt'>盐</span> <input type="text" id="saltIn" data-ph-zh="" data-ph-en="" placeholder=""></label><label><span data-zh='N（2的幂）' data-en='N (power of 2)'>N（2的幂）</span> <input type="number" id="nIn" step="1"></label><label><span data-zh='r' data-en='r'>r</span> <input type="number" id="rIn" step="1"></label><label><span data-zh='p' data-en='p'>p</span> <input type="number" id="pIn" step="1"></label><label><span data-zh='输出字节' data-en='Output bytes'>输出字节</span> <input type="number" id="lenIn" step="1"></label><label><span data-zh='期望哈希 hex（可空）' data-en='Expected hash hex (optional)'>期望哈希 hex（可空）</span> <input type="text" id="expectIn" data-ph-zh="" data-ph-en="" placeholder=""></label><p class="hint" data-zh="全部在本地浏览器处理，不上传。" data-en="All processing is local in your browser; nothing is uploaded.">全部在本地浏览器处理，不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="派生并校验" data-en="Derive &amp; verify">派生并校验</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+// ---- SM3 (GB/T 32905) and SHA-256, self-written ----
+function sm3(bytes){
+ const IV=[0x7380166f,0x4914b2b9,0x172442d7,0xda8a0600,0xa96f30bc,0x163138aa,0xe38dee4d,0xb0fb0e4e];
+ const rot=(x,n)=>((x<<n)|(x>>>(32-n)))>>>0;
+ const FF=(x,y,z,j)=>j<16?(x^y^z)>>>0:((x&y)|(x&z)|(y&z))>>>0;
+ const GG=(x,y,z,j)=>j<16?(x^y^z)>>>0:((x&y)|(~x&z))>>>0;
+ const P0=x=>(x^rot(x,9)^rot(x,17))>>>0, P1=x=>(x^rot(x,15)^rot(x,23))>>>0;
+ const bitLen=bytes.length*8;
+ const padded=[...bytes,0x80];
+ while(padded.length%64!==56)padded.push(0);
+ for(let i=7;i>=0;i--)padded.push(Math.floor(bitLen/Math.pow(2,i*8))&255);
+ let V=IV.slice();
+ for(let off=0;off<padded.length;off+=64){
+  const W=new Array(68),Wp=new Array(64);
+  for(let i=0;i<16;i++)W[i]=((padded[off+i*4]<<24)|(padded[off+i*4+1]<<16)|(padded[off+i*4+2]<<8)|padded[off+i*4+3])>>>0;
+  for(let i=16;i<68;i++)W[i]=(P1(W[i-16]^W[i-9]^rot(W[i-3],15))^rot(W[i-13],7)^W[i-6])>>>0;
+  for(let i=0;i<64;i++)Wp[i]=(W[i]^W[i+4])>>>0;
+  let[A,B,C,D,E,F,G,H]=V;
+  for(let j=0;j<64;j++){
+   const Tj=j<16?0x79cc4519:0x7a879d8a;
+   const SS1=rot((rot(A,12)+E+rot(Tj,j%32))>>>0,7);
+   const SS2=(SS1^rot(A,12))>>>0;
+   const TT1=(FF(A,B,C,j)+D+SS2+Wp[j])>>>0;
+   const TT2=(GG(E,F,G,j)+H+SS1+W[j])>>>0;
+   D=C;C=rot(B,9);B=A;A=TT1;H=G;G=rot(F,19);F=E;E=P0(TT2)}
+  V=V.map((v,i)=>(v^[A,B,C,D,E,F,G,H][i])>>>0)}
+ const out=new Uint8Array(32);
+ V.forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=v>>>16;out[i*4+2]=v>>>8;out[i*4+3]=v});
+ return out}
+function sha256(bytes){
+ const primes=[];for(let n=2;primes.length<64;n++){let ok=true;
+  for(let d=2;d*d<=n;d++)if(n%d===0){ok=false;break}if(ok)primes.push(n)}
+ const K=primes.map(p=>Math.floor((Math.cbrt(p)%1)*4294967296)>>>0);
+ let H=primes.slice(0,8).map(p=>Math.floor((Math.sqrt(p)%1)*4294967296)>>>0);
+ const rot=(x,n)=>((x>>>n)|(x<<(32-n)))>>>0;
+ const bitLen=bytes.length*8,padded=[...bytes,0x80];
+ while(padded.length%64!==56)padded.push(0);
+ for(let i=7;i>=0;i--)padded.push(Math.floor(bitLen/Math.pow(2,i*8))&255);
+ for(let off=0;off<padded.length;off+=64){
+  const w=new Array(64);
+  for(let i=0;i<16;i++)w[i]=((padded[off+i*4]<<24)|(padded[off+i*4+1]<<16)|(padded[off+i*4+2]<<8)|padded[off+i*4+3])>>>0;
+  for(let i=16;i<64;i++){const s0=(rot(w[i-15],7)^rot(w[i-15],18)^(w[i-15]>>>3))>>>0;
+   const s1=(rot(w[i-2],17)^rot(w[i-2],19)^(w[i-2]>>>10))>>>0;
+   w[i]=(w[i-16]+s0+w[i-7]+s1)>>>0}
+  let[a,b,c,d,e,f,g,h]=H;
+  for(let i=0;i<64;i++){
+   const S1=(rot(e,6)^rot(e,11)^rot(e,25))>>>0,ch=((e&f)^(~e&g))>>>0;
+   const t1=(h+S1+ch+K[i]+w[i])>>>0;
+   const S0=(rot(a,2)^rot(a,13)^rot(a,22))>>>0,maj=((a&b)^(a&c)^(b&c))>>>0;
+   const t2=(S0+maj)>>>0;
+   h=g;g=f;f=e;e=(d+t1)>>>0;d=c;c=b;b=a;a=(t1+t2)>>>0}
+  H=H.map((v,i)=>(v+[a,b,c,d,e,f,g,h][i])>>>0)}
+ const out=new Uint8Array(32);
+ H.forEach((v,i)=>{out[i*4]=v>>>24;out[i*4+1]=v>>>16;out[i*4+2]=v>>>8;out[i*4+3]=v});
+ return out}
+
+function hmacSha256(key,msg){
+ if(key.length>64)key=sha256(key);
+ const k=new Uint8Array(64);k.set(key);
+ const ipad=k.map(b=>b^0x36),opad=k.map(b=>b^0x5c);
+ return sha256(new Uint8Array([...opad,...sha256(new Uint8Array([...ipad,...msg]))]))}
+function pbkdf2Sha256(pwd,salt,dkLen){
+ const out=[];let block=1;
+ while(out.length<dkLen){
+  const msg=new Uint8Array([...salt,(block>>>24)&255,(block>>>16)&255,(block>>>8)&255,block&255]);
+  out.push(...hmacSha256(pwd,msg));block++}
+ return new Uint8Array(out.slice(0,dkLen))}
+function salsa208(B){ // 64-byte block in place
+ const x=new Uint32Array(16),orig=new Uint32Array(16);
+ for(let i=0;i<16;i++){x[i]=(B[i*4]|(B[i*4+1]<<8)|(B[i*4+2]<<16)|(B[i*4+3]<<24))>>>0;orig[i]=x[i]}
+ const R=(v,n)=>((v<<n)|(v>>>(32-n)))>>>0;
+ const qr=(a,b,c,d)=>{x[b]^=R((x[a]+x[d])>>>0,7);x[c]^=R((x[b]+x[a])>>>0,9);
+  x[d]^=R((x[c]+x[b])>>>0,13);x[a]^=R((x[d]+x[c])>>>0,18)};
+ for(let round=0;round<8;round+=2){
+  qr(0,4,8,12);qr(5,9,13,1);qr(10,14,2,6);qr(15,3,7,11);
+  qr(0,1,2,3);qr(5,6,7,4);qr(10,11,8,9);qr(15,12,13,14)}
+ for(let i=0;i<16;i++){const v=(x[i]+orig[i])>>>0;
+  B[i*4]=v;B[i*4+1]=v>>8;B[i*4+2]=v>>16;B[i*4+3]=v>>24}}
+function blockMix(B,r){
+ const X=new Uint8Array(B.slice((2*r-1)*64,2*r*64));
+ const Y=new Array(2*r);
+ for(let i=0;i<2*r;i++){for(let j=0;j<64;j++)X[j]^=B[i*64+j];
+  salsa208(X);Y[i]=new Uint8Array(X)}
+ const out=new Uint8Array(128*r);let o=0;
+ for(let i=0;i<2*r;i+=2){out.set(Y[i],o);o+=64}
+ for(let i=1;i<2*r;i+=2){out.set(Y[i],o);o+=64}
+ return out}
+function roMix(B,N,r){
+ let X=new Uint8Array(B);const V=[];
+ for(let i=0;i<N;i++){V.push(new Uint8Array(X));X=blockMix(X,r)}
+ for(let i=0;i<N;i++){
+  const last=(2*r-1)*64;
+  const j=(X[last]|(X[last+1]<<8)|(X[last+2]<<16)|(X[last+3]<<24))&(N-1);
+  for(let k=0;k<X.length;k++)X[k]^=V[j][k];
+  X=blockMix(X,r)}
+ return X}
+function scrypt(pwd,salt,N,r,p,dkLen){
+ const B=pbkdf2Sha256(pwd,salt,p*128*r);
+ const mixed=new Uint8Array(B.length);
+ for(let i=0;i<p;i++)mixed.set(roMix(B.slice(i*128*r,(i+1)*128*r),N,r),i*128*r);
+ return pbkdf2Sha256(pwd,mixed,dkLen)}
+function calc(){showErr("");
+ const pwd=$("pwdIn").value,salt=$("saltIn").value;
+ const N=num("nIn"),r=num("rIn"),p=num("pIn"),len=num("lenIn"),expect=$("expectIn").value.trim().toLowerCase();
+ if(!pwd){showErr(t("请输入密码。","Enter a password."));return}
+ if(!Number.isInteger(N)||N<2||(N&(N-1))!==0||N>1048576){
+  showErr(t("N 须为 2 的幂（2-1048576）。","N must be a power of two (2-1048576)."));return}
+ if(![r,p,len].every(v=>Number.isInteger(v)&&v>=1)||r>32||p>32||len>128){
+  showErr(t("r/p 须在 1-32，输出字节 1-128。","r/p must be 1-32, output 1-128 bytes."));return}
+ if(N*r*p>4194304){showErr(t("参数过大，浏览器内存不足风险，请减小 N/r/p。","Parameters too large for browser memory; reduce N/r/p."));return}
+ const dk=scrypt(utf8(pwd),utf8(salt),N,r,p,len);
+ const hex=toHex(dk);
+ let verdict="";
+ if(expect)verdict="\n"+(expect===hex?t("校验结果 = 通过（与期望哈希一致）","Verification = PASS (matches expected hash)")
+  :t("校验结果 = 不通过（与期望哈希不一致）","Verification = FAIL (does not match)"));
+ showOut(t("Scrypt 派生完成（N="+N+", r="+r+", p="+p+"）：\n","Scrypt derived (N="+N+", r="+r+", p="+p+"):\n")+
+  t("派生哈希(hex) = ","Derived hash (hex) = ")+hex+verdict)}
+function sample(){$("pwdIn").value="password";$("saltIn").value="NaCl";
+ $("nIn").value=1024;$("rIn").value=8;$("pIn").value=16;$("lenIn").value=64;
+ $("expectIn").value="fdbabe1c9d3472007856e7190d01e9fe7c6ad7cbc8237830e77376634b3731622eaf30d92e22a3886ff109279d9830dac727afb94a83ee6d8360cbdfa2cc0640";
+ calc()}
+
+</script></body></html>

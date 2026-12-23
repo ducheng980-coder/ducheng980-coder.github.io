@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>五子棋小游戏小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">五子棋小游戏小帮手</h1><p id="desc">你执黑先行，点击棋盘落子，电脑执白应招；先连成五子者胜。</p>
+<div id="board" class="board"></div>
+<button class="act" id="runBtn" type="button" data-zh="新局" data-en="New Game">新局</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let B=[],over=false;const N=15;
+function winAt(x,y,p){for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){let c=1;for(let s of[1,-1])for(let i=1;i<5;i++){let a=x+dx*i*s,b=y+dy*i*s;if(a<0||b<0||a>=N||b>=N||B[b][a]!==p)break;c++;}if(c>=5)return true;}return false;}
+function score(x,y,p){let total=0;for(const[dx,dy]of[[1,0],[0,1],[1,1],[1,-1]]){let c=1,open=0;for(let s of[1,-1]){let i=1;while(true){let a=x+dx*i*s,b=y+dy*i*s;if(a<0||b<0||a>=N||b>=N)break;if(B[b][a]===p){c++;i++;}else{if(B[b][a]===0)open++;break;}}}total+=Math.pow(10,c)*(open+1);}return total;}
+function draw(){const bd=$("board");bd.style.gridTemplateColumns=`repeat(${N},26px)`;bd.replaceChildren();
+ for(let y=0;y<N;y++)for(let x=0;x<N;x++){const b=document.createElement("button");b.className="cell";b.style.width="26px";b.style.height="26px";b.textContent=B[y][x]===1?"●":B[y][x]===2?"○":"·";b.setAttribute("aria-label",x+","+y);
+ b.onclick=()=>{if(over||B[y][x])return;B[y][x]=1;if(winAt(x,y,1)){over=true;draw();out(L("你赢了！五子连珠。","You win! Five in a row."));return;}
+  let best=-1,bx=7,by=7;for(let j=0;j<N;j++)for(let i=0;i<N;i++)if(!B[j][i]){let s=score(i,j,2)*1.1+score(i,j,1);if(s>best){best=s;bx=i;by=j;}}
+  B[by][bx]=2;draw();if(winAt(bx,by,2)){over=true;out(L("电脑赢了，再来一局吧。","Computer wins. Try again."));}else out(L("电脑已落子，轮到你。","Computer moved. Your turn."));};
+ bd.appendChild(b);}}
+function run(){B=Array.from({length:N},()=>Array(N).fill(0));over=false;draw();out(L("新局开始：你执黑，点击棋盘落子。","New game: you are black, click to place a stone."));}
+function init(){run();}
+refresh=()=>out(over?L("本局结束，点运行开始新局。","Game over. Press Run for a new game."):L("对弈中：你执黑 ●，电脑执白 ○。","Playing: you are black, computer is white."));
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"五子棋小游戏小帮手":"Gomoku Game";
+ $("desc").textContent=lang==="zh"?"你执黑先行，点击棋盘落子，电脑执白应招；先连成五子者胜。":"You play black. Click a point; the computer replies in white. First to five in a row wins.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

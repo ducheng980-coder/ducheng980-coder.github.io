@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>YAML在线编辑小帮手 | YAML Editor &amp; Validator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b91c1c"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Y</text></svg><span data-zh="YAML在线编辑小帮手" data-en="YAML Editor &amp; Validator">YAML在线编辑小帮手</span></h1>
+<p class="sub" data-zh="YAML 子集编辑校验（多文档）并转 JSON 预览，错误定位到行。本地处理。" data-en="Validate a YAML subset (multi-document) and preview as JSON with line errors. Local only.">YAML 子集编辑校验（多文档）并转 JSON 预览，错误定位到行。本地处理。</p>
+<div class="card">
+<label><span data-zh='YAML 内容' data-en='YAML content'>YAML 内容</span> <textarea id="inp"></textarea></label><p class="hint" data-zh="支持：缩进映射、列表、标量、多文档（---）；不支持锚点/标签/块标量。" data-en="Supports indented maps, lists, scalars, multi-doc (---); no anchors/tags/block scalars.">支持：缩进映射、列表、标量、多文档（---）；不支持锚点/标签/块标量。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="校验并转 JSON" data-en="Validate to JSON">校验并转 JSON</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function yamlScalar(s){
+ s=s.trim();
+ if(s===""||s==="null"||s==="~")return null;
+ if(s==="true")return true;if(s==="false")return false;
+ if(/^-?\d+$/.test(s))return parseInt(s,10);
+ if(/^-?\d+\.\d+$/.test(s))return parseFloat(s);
+ if(/^".*"$/.test(s)){try{return JSON.parse(s)}catch(e){return s.slice(1,-1)}}
+ if(/^'.*'$/.test(s))return s.slice(1,-1).replace(/''/g,"'");
+ if(s.startsWith("[")&&s.endsWith("]")){
+  const inner=s.slice(1,-1).trim();return inner?inner.split(",").map(yamlScalar):[]}
+ return s}
+function parseYamlDoc(lines){
+ // lines: {indent,text,line}
+ let pos=0;
+ function parseBlock(indent){
+  if(pos>=lines.length)return null;
+  if(lines[pos].text.startsWith("- ")||lines[pos].text==="-"){
+   const arr=[];
+   while(pos<lines.length&&lines[pos].indent===indent&&(lines[pos].text.startsWith("- ")||lines[pos].text==="-")){
+    const item=lines[pos].text.slice(1).trim();const itemLine=lines[pos].line;pos++;
+    if(item===""){arr.push(pos<lines.length&&lines[pos].indent>indent?parseBlock(lines[pos].indent):null)}
+    else if(/^[^:\s][^:]*:\s/.test(item)||/^[^:\s][^:]*:$/.test(item)){
+     // inline first key of a map item: rewrite as virtual line
+     lines.splice(pos,0,{indent:indent+2,text:item,line:itemLine});
+     arr.push(parseBlock(indent+2))}
+    else arr.push(yamlScalar(item))}
+   return arr}
+  const obj={};
+  while(pos<lines.length&&lines[pos].indent===indent){
+   const{text,line}=lines[pos];
+   const m=text.match(/^([^:]+):(\s+(.*))?$/);
+   if(!m)throw new Error("line "+line+": "+text);
+   const key=m[1].trim().replace(/^["']|["']$/g,"");pos++;
+   if(m[3]!==undefined&&m[3].trim()!=="")obj[key]=yamlScalar(m[3]);
+   else if(pos<lines.length&&lines[pos].indent>indent)obj[key]=parseBlock(lines[pos].indent);
+   else if(pos<lines.length&&lines[pos].indent===indent&&lines[pos].text.startsWith("- "))obj[key]=parseBlock(indent);
+   else obj[key]=null}
+  return obj}
+ if(!lines.length)return null;
+ const result=parseBlock(lines[0].indent);
+ if(pos<lines.length)throw new Error("line "+lines[pos].line+": "+lines[pos].text);
+ return result}
+function parseYaml(text){
+ const docs=[[]];
+ text.split(/\n/).forEach((raw,idx)=>{
+  if(/^\s*---\s*$/.test(raw)){docs.push([]);return}
+  if(!raw.trim()||raw.trim().startsWith("#"))return;
+  if(raw.includes("\t"))throw new Error("line "+(idx+1)+": tab indent");
+  const indent=raw.match(/^ */)[0].length;
+  docs[docs.length-1].push({indent,text:raw.trim(),line:idx+1})});
+ return docs.filter(d=>d.length).map(parseYamlDoc)}
+function calc(){showErr("");const text=$("inp").value;
+ if(!text.trim()){showErr(t("请输入 YAML 内容。","Enter YAML content."));return}
+ try{const docs=parseYaml(text);
+  if(!docs.length){showErr(t("YAML 内容为空。","YAML content is empty."));return}
+  showOut(t("YAML 校验通过（子集解析），共 "+docs.length+" 个文档，转 JSON 如下：\n",
+            "YAML valid (subset parser), "+docs.length+" document(s). JSON preview:\n")+
+   JSON.stringify(docs.length===1?docs[0]:docs,null,2))}
+ catch(e){showErr(t("YAML 语法错误，","YAML syntax error at ")+e.message)}}
+function sample(){$("inp").value="name: demo\nport: 8080\ndebug: true\ntags:\n  - alpha\n  - beta\nserver:\n  host: 127.0.0.1\n  timeout: 30\n---\nsecond: doc\ncount: 2";calc()}
+
+</script></body></html>

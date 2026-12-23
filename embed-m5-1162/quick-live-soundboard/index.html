@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>直播音效台小帮手 | Live Soundboard</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#7c3aed"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">播</text></svg><span data-zh="直播音效台小帮手" data-en="Live Soundboard">直播音效台小帮手</span></h1>
+<p class="sub" data-zh="12 种 WebAudio 本地合成音效（掌声/笑声/鼓点/铃声等），点按钮或按热键 1-9、0、Q、W 触发，也可上传本地音频播放。" data-en="12 locally synthesised WebAudio effects (applause, laugh, drum, bell and more); click or press hotkeys 1-9, 0, Q, W. You can also play an uploaded local audio file.">12 种 WebAudio 本地合成音效（掌声/笑声/鼓点/铃声等），点按钮或按热键 1-9、0、Q、W 触发，也可上传本地音频播放。</p>
+<div class="card">
+<label><span data-zh='选择音效' data-en='Choose effect'>选择音效</span> <select id="selIn">
+<option value="applause" data-zh='掌声（热键1）' data-en='Applause (key 1)'>掌声（热键1）</option>
+<option value="laugh" data-zh='笑声（热键2）' data-en='Laugh (key 2)'>笑声（热键2）</option>
+<option value="drum" data-zh='鼓点（热键3）' data-en='Drum (key 3)'>鼓点（热键3）</option>
+<option value="bell" data-zh='铃声（热键4）' data-en='Bell (key 4)'>铃声（热键4）</option>
+<option value="horn" data-zh='喇叭（热键5）' data-en='Horn (key 5)'>喇叭（热键5）</option>
+<option value="whistle" data-zh='口哨（热键6）' data-en='Whistle (key 6)'>口哨（热键6）</option>
+<option value="pop" data-zh='气泡（热键7）' data-en='Pop (key 7)'>气泡（热键7）</option>
+<option value="ding" data-zh='叮咚（热键8）' data-en='Ding (key 8)'>叮咚（热键8）</option>
+<option value="buzz" data-zh='错误音（热键9）' data-en='Buzz (key 9)'>错误音（热键9）</option>
+<option value="coin" data-zh='金币（热键0）' data-en='Coin (key 0)'>金币（热键0）</option>
+<option value="siren" data-zh='警报（热键Q）' data-en='Siren (key Q)'>警报（热键Q）</option>
+<option value="cheer" data-zh='欢呼（热键W）' data-en='Cheer (key W)'>欢呼（热键W）</option></select></label>
+<label><span data-zh='自定义音频（本地文件）' data-en='Custom audio (local file)'>自定义音频（本地文件）</span>
+<input type="file" id="upIn" accept="audio/*"></label>
+<p class="hint" data-zh='点下方按钮或按热键 1-9、0、Q、W 触发；音效为 WebAudio 实时合成，上传文件仅在本机播放不上传。' data-en='Click a button or press 1-9, 0, Q, W. Effects are synthesised live with WebAudio; uploaded files play locally only.'>点下方按钮或按热键 1-9、0、Q、W 触发；音效为 WebAudio 实时合成，上传文件仅在本机播放不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="触发所选音效" data-en="Trigger selected">触发所选音效</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+<div class="grid" id="pad"></div>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const SOUNDS=[
+["applause","掌声","Applause","1","noise bursts"],["laugh","笑声","Laugh","2","osc arpeggio"],
+["drum","鼓点","Drum","3","sine drop 150→50Hz"],["bell","铃声","Bell","4","sine 1568Hz decay"],
+["horn","喇叭","Horn","5","square 220Hz"],["whistle","口哨","Whistle","6","sine sweep 1200→2400Hz"],
+["pop","气泡","Pop","7","sine sweep 400→900Hz"],["ding","叮咚","Ding","8","two sine tones"],
+["buzz","错误音","Buzz","9","sawtooth 140Hz"],["coin","金币","Coin","0","square 988→1319Hz"],
+["siren","警报","Siren","q","sine LFO 700-1200Hz"],["cheer","欢呼","Cheer","w","noise swell + tones"]];
+let actx=null;
+function ensureCtx(){const AC=window.AudioContext||window.webkitAudioContext;
+ if(!AC)return null;if(!actx)actx=new AC();return actx}
+function tone(ctx,type,f0,f1,start,dur,vol){const o=ctx.createOscillator(),g=ctx.createGain();
+ o.type=type;o.frequency.setValueAtTime(f0,start);
+ if(f1&&f1!==f0)o.frequency.exponentialRampToValueAtTime(f1,start+dur);
+ g.gain.setValueAtTime(vol,start);g.gain.exponentialRampToValueAtTime(0.001,start+dur);
+ o.connect(g);g.connect(ctx.destination);o.start(start);o.stop(start+dur+0.05)}
+function noise(ctx,start,dur,vol,freq){const len=Math.max(1,Math.floor(ctx.sampleRate*dur));
+ const buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+ for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);
+ const src=ctx.createBufferSource();src.buffer=buf;
+ const fl=ctx.createBiquadFilter();fl.type="bandpass";fl.frequency.value=freq||1200;
+ const g=ctx.createGain();g.gain.value=vol;
+ src.connect(fl);fl.connect(g);g.connect(ctx.destination);src.start(start)}
+function synth(ctx,id){const now=ctx.currentTime+0.02;
+ switch(id){
+  case "applause":for(let i=0;i<14;i++)noise(ctx,now+i*0.09,0.07,0.5,1500);break;
+  case "laugh":[660,880,660,880,990].forEach((f,i)=>tone(ctx,"triangle",f,f*0.8,now+i*0.14,0.12,0.25));break;
+  case "drum":[0,0.25,0.5].forEach(off=>tone(ctx,"sine",150,50,now+off,0.22,0.7));break;
+  case "bell":tone(ctx,"sine",1568,1568,now,1.0,0.3);tone(ctx,"sine",2093,2093,now,0.7,0.15);break;
+  case "horn":tone(ctx,"square",220,220,now,0.5,0.18);tone(ctx,"square",277,277,now,0.5,0.14);break;
+  case "whistle":tone(ctx,"sine",1200,2400,now,0.45,0.2);break;
+  case "pop":tone(ctx,"sine",400,900,now,0.12,0.4);break;
+  case "ding":tone(ctx,"sine",880,880,now,0.35,0.3);tone(ctx,"sine",659,659,now+0.25,0.5,0.3);break;
+  case "buzz":tone(ctx,"sawtooth",140,120,now,0.45,0.22);break;
+  case "coin":tone(ctx,"square",988,988,now,0.1,0.18);tone(ctx,"square",1319,1319,now+0.1,0.35,0.18);break;
+  case "siren":for(let i=0;i<3;i++){tone(ctx,"sine",700,1200,now+i*0.4,0.2,0.2);
+   tone(ctx,"sine",1200,700,now+i*0.4+0.2,0.2,0.2)}break;
+  case "cheer":noise(ctx,now,0.9,0.35,900);
+   [523,659,784].forEach((f,i)=>tone(ctx,"triangle",f,f,now+i*0.12,0.5,0.18));break;
+ }}
+async function trigger(id){const s=SOUNDS.find(x=>x[0]===id);
+ if(!s){showErr(t("请选择要触发的音效。","Choose an effect to trigger."));return}
+ showErr("");let state=t("参数已生成","parameters generated");
+ try{const ctx=ensureCtx();if(!ctx)throw new Error("no-webaudio");
+  synth(ctx,id);
+  await Promise.race([ctx.resume(),new Promise(r=>setTimeout(r,800))]);
+  state=ctx.state==="running"?t("正在播放","playing")
+   :t("已生成，浏览器状态 "+ctx.state,"generated, browser state "+ctx.state);
+ }catch(e){state=t("当前环境无可用声卡/WebAudio，仅报告参数","no audio device/WebAudio here; parameters only")}
+ showOut(t("音效已触发："+s[1]+"（热键 "+s[3].toUpperCase()+"）\n合成方式：WebAudio 合成（"+s[4]+"），共 12 种音效\n状态："+state,
+  "Sound triggered: "+s[2]+" (Hotkey "+s[3].toUpperCase()+")\nSynthesis: WebAudio ("+s[4]+"), 12 effects total\nState: "+state))}
+function calc(){return trigger($("selIn").value)}
+function sample(){$("selIn").value="applause";return calc()}
+// build pad buttons with textContent (no markup injection)
+const pad=$("pad");
+SOUNDS.forEach(s=>{const b=document.createElement("button");b.type="button";
+ b.dataset.zh=s[1]+" ["+s[3].toUpperCase()+"]";b.dataset.en=s[2]+" ["+s[3].toUpperCase()+"]";
+ b.textContent=b.dataset.zh;
+ b.addEventListener("click",()=>{$("selIn").value=s[0];trigger(s[0])});pad.appendChild(b)});
+document.addEventListener("keydown",e=>{
+ const tag=(e.target&&e.target.tagName)||"";
+ if(tag==="INPUT"||tag==="TEXTAREA"||tag==="SELECT")return;
+ const s=SOUNDS.find(x=>x[3]===e.key.toLowerCase());
+ if(s){$("selIn").value=s[0];trigger(s[0])}});
+$("upIn").addEventListener("change",()=>{const f=$("upIn").files[0];if(!f)return;
+ const url=URL.createObjectURL(f);const a=new Audio(url);
+ a.play().catch(()=>{});
+ showOut(t("自定义音频本地播放："+f.name+"（"+Math.round(f.size/1024)+" KB，不上传服务器）",
+  "Playing local custom audio: "+f.name+" ("+Math.round(f.size/1024)+" KB, not uploaded)"))});
+
+</script></body></html>

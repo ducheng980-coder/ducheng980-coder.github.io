@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Base85 编解码小帮手</title><style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,'Segoe UI',Roboto,'PingFang SC','Microsoft YaHei',sans-serif;background:#f4f6fb;color:#1c2434}
+header{background:linear-gradient(135deg,#2456c8,#6a3df0);color:#fff;padding:22px 18px}
+.wrap{max-width:880px;margin:0 auto;padding:0 14px}
+h1{margin:0 0 6px;font-size:26px}.desc{margin:0;opacity:.92;font-size:14px;line-height:1.55}
+#langBtn{float:right;background:#fff;color:#2456c8;border:0;border-radius:999px;padding:7px 16px;font-weight:700;cursor:pointer}
+main{padding:18px 0 34px}.card{background:#fff;border:1px solid #e2e7f2;border-radius:14px;padding:18px;box-shadow:0 2px 10px rgba(30,50,100,.05)}
+label{display:block;font-weight:600;margin:12px 0 6px;font-size:14px}
+textarea,input,select{width:100%;padding:10px;border:1px solid #c9d2e4;border-radius:9px;font-size:15px;font-family:inherit;background:#fff;color:#1c2434}
+textarea{min-height:96px;resize:vertical;font-family:ui-monospace,Consolas,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+button.act{background:#2456c8;color:#fff;border:0;border-radius:9px;padding:10px 20px;font-size:15px;font-weight:700;cursor:pointer}
+button.alt{background:#eef2fb;color:#2456c8;border:1px solid #c9d6f5;border-radius:9px;padding:10px 18px;font-size:15px;font-weight:600;cursor:pointer}
+#out{margin-top:16px;background:#0f1830;color:#d7e6ff;border-radius:10px;padding:14px;white-space:pre-wrap;word-break:break-all;font-family:ui-monospace,Consolas,monospace;font-size:14px;line-height:1.6;min-height:52px}
+.note{font-size:13px;color:#5b6a85;line-height:1.6;margin-top:12px}
+#pad{height:260px;border:2px dashed #8fb0ee;border-radius:12px;background:#eef4ff;display:flex;align-items:center;justify-content:center;color:#2456c8;font-weight:700;user-select:none;touch-action:none;cursor:crosshair;text-align:center;padding:10px}
+.meter{height:14px;background:#e6ebf5;border-radius:999px;overflow:hidden;margin-top:10px}#bar{height:100%;width:0;background:#d33;transition:width .25s}
+.imgs{display:flex;gap:14px;flex-wrap:wrap;margin-top:14px;align-items:flex-end}.imgs figure{margin:0;text-align:center;font-size:12px;color:#5b6a85}
+.imgs img{border:1px solid #dbe2f0;border-radius:6px;background:repeating-conic-gradient(#eee 0 25%,#fff 0 50%) 0 0/12px 12px}
+a.dl{display:inline-block;margin:6px 8px 0 0;background:#eef2fb;color:#2456c8;border:1px solid #c9d6f5;border-radius:8px;padding:7px 12px;text-decoration:none;font-weight:600;font-size:13px}
+</style></head>
+<body><header><div class="wrap"><button id="langBtn" type="button">English</button>
+<h1 data-k="title"></h1><p class="desc" data-k="desc"></p></div></header>
+<main><div class="wrap"><div class="card">
+<label data-k="input"></label><textarea id="in">Man sure</textarea>
+<div class="row"><div><label data-k="mode"></label><select id="mode"><option value="ascii85">Ascii85</option><option value="b85">b85 (RFC 1924)</option></select></div>
+<div><label><input type="checkbox" id="wrap" style="width:auto"> <span data-k="wrap"></span></label></div></div>
+<div class="btns"><button class="act" id="enc" data-k="enc"></button><button class="act" id="dec" data-k="dec"></button><button class="alt" id="swap" data-k="swap"></button></div>
+<div id="out" aria-live="polite"></div>
+<p class="note" data-k="note"></p>
+</div></div></main>
+<script>
+const I18N={"zh": {"title": "Base85 编解码小帮手", "desc": "Ascii85（含 z 压缩与 <~ ~> 包裹）与 RFC1924 b85 双模式，本地处理。", "input": "输入", "mode": "模式", "enc": "编码", "dec": "解码", "wrap": "加 <~ ~> 包裹", "note": "每 4 字节编为 5 字符；Ascii85 全零组写 z。纯本地零外联。", "result": "结果", "err": "错误", "swap": "结果填回输入"}, "en": {"title": "Base85 Codec", "desc": "Ascii85 (z compression, optional <~ ~> wrapper) and RFC1924 b85 modes, local.", "input": "Input", "mode": "Mode", "enc": "Encode", "dec": "Decode", "wrap": "Add <~ ~> wrapper", "note": "4 bytes become 5 chars; all-zero Ascii85 groups become z. Fully local.", "result": "Result", "err": "Error", "swap": "Use result as input"}};
+
+let lang='zh';
+const $=id=>document.getElementById(id);
+function t(k){return (I18N[lang]&&I18N[lang][k])||k}
+function applyLang(){
+ document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.title=t('title');
+ document.querySelectorAll('[data-k]').forEach(e=>{e.textContent=t(e.dataset.k)});
+ document.querySelectorAll('[data-ph]').forEach(e=>{e.placeholder=t(e.dataset.ph)});
+ $('langBtn').textContent=lang==='zh'?'English':'中文';
+ if(window.onLang)window.onLang();
+}
+$('langBtn').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang()});
+function show(s){$('out').textContent=s}
+const enc=new TextEncoder(),dec=new TextDecoder();
+function bytesToB64(b){let s='';for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode.apply(null,b.subarray(i,i+8192));return btoa(s)}
+function b64ToBytes(s){const bin=atob(s.replace(/\s/g,''));const b=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)b[i]=bin.charCodeAt(i);return b}
+function hexOf(b){return Array.from(b,x=>x.toString(16).padStart(2,'0')).join('')}
+applyLang();
+
+
+const B85='0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!#$%&()*+-;<=>?@^_`{|}~';
+function encode(s){const b=enc.encode(s),mode=$('mode').value;let o='';
+ for(let i=0;i<b.length;i+=4){const chunk=b.subarray(i,i+4);const pad=4-chunk.length;
+  let n=0;for(let j=0;j<4;j++)n=n*256+(chunk[j]||0);
+  if(mode==='ascii85'&&n===0&&pad===0){o+='z';continue}
+  let chars='';for(let j=0;j<5;j++){chars=String.fromCharCode((n%85)+(mode==='ascii85'?33:0))+chars;n=Math.floor(n/85)}
+  if(mode==='b85'){let m=0;for(let j=0;j<4;j++)m=m*256+(chunk[j]||0);chars='';for(let j=0;j<5;j++){chars=B85[m%85]+chars;m=Math.floor(m/85)}}
+  o+=pad?chars.slice(0,5-pad):chars}
+ if(mode==='ascii85'&&$('wrap').checked)o='<~'+o+'~>';
+ return o}
+function decode(s){const mode=$('mode').value;s=s.trim();
+ if(mode==='ascii85'){if(s.startsWith('<~'))s=s.slice(2);if(s.endsWith('~>'))s=s.slice(0,-2)}
+ s=s.replace(/\s/g,'');const out=[];let i=0;
+ while(i<s.length){
+  if(mode==='ascii85'&&s[i]==='z'){out.push(0,0,0,0);i++;continue}
+  const c=s.slice(i,i+5);i+=c.length;const pad=5-c.length;
+  if(c.length===1)throw new Error('invalid group length 1');
+  let n=0;for(const ch of c){let v=mode==='ascii85'?ch.charCodeAt(0)-33:B85.indexOf(ch);
+   if(v<0||v>84)throw new Error('invalid char: '+ch);n=n*85+v}
+  for(let j=0;j<pad;j++)n=n*85+84;
+  if(n>4294967295)throw new Error('value out of range');
+  const bytes=[Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256];
+  out.push(...bytes.slice(0,4-pad))}
+ return dec.decode(new Uint8Array(out))}
+let lastRes=null,lastErr=null;
+function render(){if(lastErr!==null)show(t('err')+': '+lastErr);else if(lastRes!==null)show(t('result')+':\n'+lastRes);else show(t('desc'))}
+window.onLang=render;
+$('enc').addEventListener('click',()=>{try{lastRes=encode($('in').value);lastErr=null}catch(e){lastErr=String(e.message||e);lastRes=null}render()});
+$('dec').addEventListener('click',()=>{try{lastRes=decode($('in').value);lastErr=null}catch(e){lastErr=String(e.message||e);lastRes=null}render()});
+$('swap').addEventListener('click',()=>{if(lastRes!==null)$('in').value=lastRes});
+
+applyLang();
+</script></body></html>

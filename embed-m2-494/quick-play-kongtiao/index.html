@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>云空调小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">云空调小帮手</h1><p id="desc">虚拟空调：调温度与模式，点运行开关机，室温会慢慢变化（没有风）。</p>
+<label data-zh="设定温度 ℃（16-30）" data-en="Set temperature °C (16-30)">设定温度 ℃（16-30）</label><input id="temp" type="number" value="24" ><label data-zh="模式" data-en="Mode">模式</label><select id="mode"><option value="cool" data-zh="制冷" data-en="Cool">制冷</option><option value="heat" data-zh="制热" data-en="Heat">制热</option><option value="fan" data-zh="送风" data-en="Fan">送风</option><option value="dry" data-zh="除湿" data-en="Dry">除湿</option></select>
+<button class="act" id="runBtn" type="button" data-zh="开关机" data-en="Power">开关机</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let on=false,room=29.5,timer=null;
+function status(){let m={cool:L("制冷","Cool"),heat:L("制热","Heat"),fan:L("送风","Fan"),dry:L("除湿","Dry")}[val("mode")];
+ out(on?L(`❄️ 云空调运行中：${m}，设定 ${val("temp")}℃，当前室温 ${room.toFixed(1)}℃（除没有风啥都好）`,
+          `Cloud AC on: ${m}, set ${val("temp")}°C, room ${room.toFixed(1)}°C (everything but the wind)`)
+       :L(`云空调已关机，当前室温 ${room.toFixed(1)}℃。`,`Cloud AC off. Room ${room.toFixed(1)}°C.`));}
+function run(){on=!on;clearInterval(timer);
+ if(on)timer=setInterval(()=>{let t=Math.max(16,Math.min(30,num("temp")||24));
+  if(val("mode")==="cool"||val("mode")==="dry")room+=(t-room)*.08;
+  if(val("mode")==="heat")room+=(t-room)*.08;
+  status();},700);
+ status();}
+function init(){status();}
+refresh=status;
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"云空调小帮手":"Cloud Air Conditioner";
+ $("desc").textContent=lang==="zh"?"虚拟空调：调温度与模式，点运行开关机，室温会慢慢变化（没有风）。":"A virtual AC: set temperature and mode, press Run for power. Room temperature drifts (no actual wind).";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

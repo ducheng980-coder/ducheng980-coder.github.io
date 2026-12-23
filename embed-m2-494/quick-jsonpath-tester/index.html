@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JSONPath小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="JSONPath小帮手" data-en="JSONPath Tester">JSONPath小帮手</h1>
+<p class="desc" id="desc" data-zh="本地 JSONPath 子集：$.a.b、$.arr[0]、$.arr[*].x、$..key、过滤 [?(@.price&gt;10)]。" data-en="Local JSONPath subset: $.a.b, $.arr[0], $.arr[*].x, $..key, filters [?(@.price&gt;10)].">本地 JSONPath 子集：$.a.b、$.arr[0]、$.arr[*].x、$..key、过滤 [?(@.price&gt;10)]。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="json" data-zh="JSON 文本" data-en="JSON text">JSON 文本</label><textarea id="json">{&quot;store&quot;:{&quot;book&quot;:[{&quot;title&quot;:&quot;A&quot;,&quot;price&quot;:8},{&quot;title&quot;:&quot;B&quot;,&quot;price&quot;:15}]}}</textarea>
+<label for="path" data-zh="JSONPath 表达式" data-en="JSONPath expression">JSONPath 表达式</label><input id="path" type="text" value="$.store.book[*].title">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 898。" data-en="Runs fully locally; input is never uploaded. Tool No. 898.">纯本地运行，输入不上传；编号 898。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let data; try{data=JSON.parse(val('json'))}catch(e){throw new Error('JSON '+L('解析失败：','parse error: ')+e.message)}
+let expr=val('path').trim(); if(!expr.startsWith('$')) throw new Error(L('表达式需以 $ 开头','Expression must start with $'));
+let current=[data], rest=expr.slice(1);
+while(rest.length){
+ let m;
+ if(m=rest.match(/^\.\.([A-Za-z0-9_]+)/)){let key=m[1],found=[];(function rec(v){if(v&&typeof v==='object'){if(key in v)found.push(v[key]);Object.values(v).forEach(rec)}})(current[0]!==undefined?data:data); // search whole doc for first recursive step
+   // refine: search within current nodes
+   found=[];current.forEach(root=>{(function rec(v){if(v&&typeof v==='object'){if(key in v)found.push(v[key]);Object.values(v).forEach(rec)}})(root)});
+   current=found;rest=rest.slice(m[0].length)}
+ else if(m=rest.match(/^\.([A-Za-z0-9_]+)/)){let key=m[1];current=current.flatMap(v=>v&&typeof v==='object'&&key in v?[v[key]]:[]);rest=rest.slice(m[0].length)}
+ else if(m=rest.match(/^\[(\d+)\]/)){let i=+m[1];current=current.flatMap(v=>Array.isArray(v)&&i<v.length?[v[i]]:[]);rest=rest.slice(m[0].length)}
+ else if(m=rest.match(/^\[\*\]/)){current=current.flatMap(v=>Array.isArray(v)?v:v&&typeof v==='object'?Object.values(v):[]);rest=rest.slice(m[0].length)}
+ else if(m=rest.match(/^\[\?\(@\.([A-Za-z0-9_]+)\s*(>=|<=|>|<|==|!=)\s*('[^']*'|"[^"]*"|-?[\d.]+)\)\]/)){
+   let key=m[1],op=m[2],raw=m[3],target=(raw[0]==="'"||raw[0]==='"')?raw.slice(1,-1):Number(raw);
+   const cmp=v=>op==='>'?v>target:op==='<'?v<target:op==='>='?v>=target:op==='<='?v<=target:op==='=='?v==target:v!=target;
+   current=current.flatMap(v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'&&cmp(x[key])):[]);
+   rest=rest.slice(m[0].length)}
+ else throw new Error(L('不支持的语法片段：','Unsupported syntax near: ')+rest);
+}
+return L('匹配 ','Matched ')+current.length+L(' 个结果：',' result(s):')+'\n'+JSON.stringify(current,null,2);
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"JSONPath小帮手":"JSONPath Tester";
+  run();
+});
+run();
+</script></body></html>

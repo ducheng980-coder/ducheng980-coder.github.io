@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SQLite小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="SQLite小帮手" data-en="Local SQL Playground">SQLite小帮手</h1>
+<p class="desc" id="desc" data-zh="本地内存 SQL 子集引擎：CREATE TABLE / INSERT / SELECT(WHERE,ORDER BY,LIMIT) / UPDATE / DELETE / DROP。不是 SQLite 文件格式，不支持 JOIN/事务等，明示限制。" data-en="Local in-memory SQL subset: CREATE TABLE / INSERT / SELECT (WHERE, ORDER BY, LIMIT) / UPDATE / DELETE / DROP. Not a SQLite file; no JOIN/transactions.">本地内存 SQL 子集引擎：CREATE TABLE / INSERT / SELECT(WHERE,ORDER BY,LIMIT) / UPDATE / DELETE / DROP。不是 SQLite 文件格式，不支持 JOIN/事务等，明示限制。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="sql" data-zh="SQL（多条用分号分隔）" data-en="SQL (separate statements with ;)">SQL（多条用分号分隔）</label><textarea id="sql">CREATE TABLE users (id INTEGER, name TEXT, age INTEGER);
+INSERT INTO users VALUES (1, &#x27;Alice&#x27;, 30), (2, &#x27;Bob&#x27;, 25), (3, &#x27;Carol&#x27;, 35);
+SELECT name, age FROM users WHERE age &gt;= 30 ORDER BY age DESC;</textarea>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 900。" data-en="Runs fully locally; input is never uploaded. Tool No. 900.">纯本地运行，输入不上传；编号 900。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let tables={};
+function splitStmts(s){let out=[],cur='',q=null;for(let c of s){if(q){cur+=c;if(c===q)q=null}else if(c==="'"||c==='"'){q=c;cur+=c}else if(c===';'){if(cur.trim())out.push(cur.trim());cur=''}else cur+=c}if(cur.trim())out.push(cur.trim());return out}
+function parseVal(t){t=t.trim();if(/^'.*'$/.test(t)||/^".*"$/.test(t))return t.slice(1,-1).replace(/''/g,"'");if(/^null$/i.test(t))return null;let n=Number(t);return isNaN(n)?t:n}
+function splitTop(s){let out=[],cur='',q=null,depth=0;for(let c of s){if(q){cur+=c;if(c===q)q=null}else if(c==="'"){q=c;cur+=c}else if(c==='('){depth++;cur+=c}else if(c===')'){depth--;cur+=c}else if(c===','&&depth===0){out.push(cur);cur=''}else cur+=c}if(cur.trim())out.push(cur);return out}
+function cond(row,expr){
+ let m=expr.trim().match(/^(\w+)\s*(>=|<=|<>|!=|=|>|<)\s*(.+)$/i); if(!m)throw new Error(L('不支持的 WHERE 条件：','Unsupported WHERE: ')+expr);
+ let v=row[m[1]], t=parseVal(m[3]), op=m[2];
+ return op==='='?v==t:op==='!='||op==='<>'?v!=t:op==='>'?v>t:op==='<'?v<t:op==='>='?v>=t:v<=t;
+}
+function whereFilter(rows,clause){if(!clause)return rows;return rows.filter(r=>clause.split(/\s+AND\s+/i).every(c=>cond(r,c)))}
+let results=[];
+splitStmts(val('sql')).forEach(stmt=>{
+ let m;
+ if(m=stmt.match(/^CREATE TABLE\s+(?:IF NOT EXISTS\s+)?(\w+)\s*\((.+)\)$/is)){
+   let cols=splitTop(m[2]).map(c=>c.trim().split(/\s+/)[0]);
+   tables[m[1]]={cols:cols,rows:[]}; results.push(L('已建表 ','Table created: ')+m[1]+' ('+cols.join(', ')+')');
+ } else if(m=stmt.match(/^INSERT INTO\s+(\w+)(?:\s*\(([^)]+)\))?\s+VALUES\s+(.+)$/is)){
+   let t=tables[m[1]]; if(!t)throw new Error(L('表不存在：','No such table: ')+m[1]);
+   let cols=m[2]?m[2].split(',').map(s=>s.trim()):t.cols, count=0;
+   splitTop(m[3]).forEach(group=>{let vals=splitTop(group.trim().replace(/^\(|\)$/g,''));let row={};t.cols.forEach(c=>row[c]=null);cols.forEach((c,i)=>row[c]=parseVal(vals[i]));t.rows.push(row);count++});
+   results.push(L('已插入 ','Inserted ')+count+L(' 行到 ',' row(s) into ')+m[1]);
+ } else if(m=stmt.match(/^SELECT\s+(.+?)\s+FROM\s+(\w+)(?:\s+WHERE\s+(.+?))?(?:\s+ORDER BY\s+(\w+)(?:\s+(ASC|DESC))?)?(?:\s+LIMIT\s+(\d+))?$/is)){
+   let t=tables[m[2]]; if(!t)throw new Error(L('表不存在：','No such table: ')+m[2]);
+   let rows=whereFilter([...t.rows],m[3]);
+   if(m[4])rows.sort((a,b)=>(a[m[4]]>b[m[4]]?1:a[m[4]]<b[m[4]]?-1:0)*((m[5]||'ASC').toUpperCase()==='DESC'?-1:1));
+   if(m[6])rows=rows.slice(0,+m[6]);
+   let cols=m[1].trim()==='*'?t.cols:m[1].split(',').map(s=>s.trim());
+   let lines=[cols.join(' | '),cols.map(()=>'-').join(' | ')];
+   rows.forEach(r=>lines.push(cols.map(c=>r[c]===null?'NULL':r[c]).join(' | ')));
+   results.push(lines.join('\n')+'\n('+rows.length+L(' 行',' row(s)')+')');
+ } else if(m=stmt.match(/^UPDATE\s+(\w+)\s+SET\s+(.+?)(?:\s+WHERE\s+(.+))?$/is)){
+   let t=tables[m[1]]; if(!t)throw new Error(L('表不存在：','No such table: ')+m[1]);
+   let sets=splitTop(m[2]).map(s=>{let i=s.indexOf('=');return[s.slice(0,i).trim(),parseVal(s.slice(i+1))]}), count=0;
+   whereFilter(t.rows,m[3]).forEach(r=>{sets.forEach(([c,v])=>r[c]=v);count++});
+   results.push(L('已更新 ','Updated ')+count+L(' 行',' row(s)'));
+ } else if(m=stmt.match(/^DELETE FROM\s+(\w+)(?:\s+WHERE\s+(.+))?$/is)){
+   let t=tables[m[1]]; if(!t)throw new Error(L('表不存在：','No such table: ')+m[1]);
+   let before=t.rows.length; let keep=t.rows.filter(r=>!whereFilter([r],m[2]).length); t.rows=m[2]?keep:[];
+   results.push(L('已删除 ','Deleted ')+(before-t.rows.length)+L(' 行',' row(s)'));
+ } else if(m=stmt.match(/^DROP TABLE\s+(?:IF EXISTS\s+)?(\w+)$/i)){
+   delete tables[m[1]]; results.push(L('已删除表 ','Table dropped: ')+m[1]);
+ } else if(/^SHOW TABLES$/i.test(stmt)||/^\.tables$/i.test(stmt)){
+   results.push(L('表：','Tables: ')+(Object.keys(tables).join(', ')||L('（无）','(none)')));
+ } else throw new Error(L('不支持的 SQL（本地子集）：','Unsupported SQL (local subset): ')+stmt.slice(0,80));
+});
+return results.join('\n\n')+'\n\n'+L('限制：内存引擎，刷新即清空；不支持 JOIN、子查询、事务、索引与 SQLite 文件导入导出。','Limits: in-memory only; no JOIN, subqueries, transactions, indexes or SQLite file import/export.');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"SQLite小帮手":"Local SQL Playground";
+  run();
+});
+run();
+</script></body></html>

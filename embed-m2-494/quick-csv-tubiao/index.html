@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV 数据图表生成工坊</title>
+<style>
+body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;max-width:860px;margin:0 auto;padding:20px 16px 48px;background:#f7f8fa;color:#1c2430;line-height:1.55}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:4px 0}
+.desc{color:#55606e;margin:0 0 16px}
+#langBtn{flex:none;padding:8px 14px;border:1px solid #c8d0da;border-radius:8px;background:#fff;cursor:pointer}
+.card{background:#fff;border:1px solid #e2e7ee;border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-weight:600;margin:12px 0 4px;font-size:14px}
+label:first-child{margin-top:0}
+input,textarea,select{width:100%;box-sizing:border-box;padding:9px 10px;border:1px solid #c8d0da;border-radius:8px;font:inherit;background:#fff}
+input[type=checkbox],input[type=radio]{width:auto}
+input[type=range]{padding:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+button.act{padding:10px 18px;border:0;border-radius:8px;background:#1668dc;color:#fff;cursor:pointer;font:inherit}
+button.ghost{padding:10px 18px;border:1px solid #c8d0da;border-radius:8px;background:#fff;cursor:pointer;font:inherit}
+#result{white-space:pre-wrap;word-break:break-word;background:#0f1720;color:#d7f0d7;border-radius:12px;padding:16px;min-height:64px;font-size:14px}
+#viz{margin-top:12px}
+#viz video,#viz canvas{max-width:100%}
+a.dl{display:inline-block;padding:10px 16px;background:#0a7d42;color:#fff;border-radius:8px;text-decoration:none}
+.q{border-top:1px solid #edf0f4;padding:10px 0}
+.q label{display:inline;font-weight:400;margin:0 14px 0 4px}
+.note{color:#7a8594;font-size:13px}
+.pad{border:2px dashed #1668dc;border-radius:12px;padding:36px;text-align:center;cursor:pointer;user-select:none;font-size:18px;background:#eef4fd}
+table{border-collapse:collapse}td,th{border:1px solid #dfe5ec;padding:5px 9px;font-size:14px}
+</style>
+</head>
+<body>
+<header>
+<div><h1 id="title"></h1><p class="desc" id="desc"></p></div>
+<button type="button" id="langBtn">EN</button>
+</header>
+<div class="card">
+<label data-zh="CSV 数据（第一列标签，其余列数值）" data-en="CSV data (first column labels, rest numeric)"></label><textarea id="input" rows="7"></textarea><label data-zh="图表类型" data-en="Chart type"></label><select id="type"><option value="bar" data-zh="柱状图" data-en="Bar"></option><option value="line" data-zh="折线图" data-en="Line"></option><option value="pie" data-zh="饼图" data-en="Pie"></option><option value="scatter" data-zh="散点图" data-en="Scatter"></option><option value="radar" data-zh="雷达图" data-en="Radar"></option></select><button type="button" id="pngBtn" onclick="exportPng()" data-zh="导出 PNG" data-en="Export PNG"></button><canvas id="chart" width="760" height="420" style="width:100%;border:1px solid #e2e7ee;border-radius:12px;background:#fff"></canvas>
+<div class="row">
+<button type="button" class="act" id="runBtn"></button>
+<button type="button" class="ghost" id="exampleBtn"></button>
+</div>
+<div id="viz"></div>
+</div>
+<pre id="result"></pre>
+<p class="note" id="privacy"></p>
+<script>
+
+let lang='zh';
+const $=id=>document.getElementById(id);
+const L=(z,e)=>lang==='zh'?z:e;
+const val=id=>{const el=$(id);return el?el.value:''};
+const num=(id,d=0)=>{const v=parseFloat(val(id));return isNaN(v)?d:v};
+function out(t){$('result').textContent=t;}
+function setv(id,v){const el=$(id);if(el)el.value=v;}
+function dlLink(name,blob,label){
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;
+  a.textContent=label||(L('下载 ','Download ')+name);a.className='dl';
+  const viz=$('viz');viz.textContent='';viz.appendChild(a);return a;
+}
+function fmt(n,d=2){return Number(n).toLocaleString(lang==='zh'?'zh-CN':'en-US',{maximumFractionDigits:d,minimumFractionDigits:0});}
+function stopTool(){}
+/* ---------- CRC32 / ZIP (stored write, stored+deflate read) ---------- */
+const CRC_T=(()=>{const t=[];for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(bytes){let c=0xFFFFFFFF;for(let i=0;i<bytes.length;i++)c=CRC_T[(c^bytes[i])&0xFF]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+const TE=new TextEncoder(), TD=new TextDecoder('utf-8');
+function writeZip(entries){
+  const parts=[],central=[];let offset=0;
+  for(const e of entries){
+    const name=TE.encode(e.name),data=e.data,crc=crc32(data);
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true);lh.setUint16(4,20,true);lh.setUint16(6,0x0800,true);
+    lh.setUint16(8,0,true);lh.setUint32(14,crc,true);lh.setUint32(18,data.length,true);lh.setUint32(22,data.length,true);
+    lh.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(lh.buffer),name,data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true);ch.setUint16(4,20,true);ch.setUint16(6,20,true);ch.setUint16(8,0x0800,true);
+    ch.setUint32(16,crc,true);ch.setUint32(20,data.length,true);ch.setUint32(24,data.length,true);
+    ch.setUint16(28,name.length,true);ch.setUint32(42,offset,true);
+    central.push(new Uint8Array(ch.buffer),name);
+    offset+=30+name.length+data.length;
+  }
+  let csize=0;central.forEach(p=>csize+=p.length);
+  const eo=new DataView(new ArrayBuffer(22));
+  eo.setUint32(0,0x06054b50,true);eo.setUint16(8,entries.length,true);eo.setUint16(10,entries.length,true);
+  eo.setUint32(12,csize,true);eo.setUint32(16,offset,true);
+  const all=[...parts,...central,new Uint8Array(eo.buffer)];
+  let total=0;all.forEach(p=>total+=p.length);
+  const buf=new Uint8Array(total);let o=0;all.forEach(p=>{buf.set(p,o);o+=p.length;});
+  return buf;
+}
+async function inflateRaw(bytes){
+  const ds=new DecompressionStream('deflate-raw');
+  const stream=new Blob([bytes]).stream().pipeThrough(ds);
+  return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+async function readZip(bytes){
+  const dv=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  let eocd=-1;
+  for(let i=bytes.length-22;i>=Math.max(0,bytes.length-66000);i--){
+    if(dv.getUint32(i,true)===0x06054b50){eocd=i;break;}
+  }
+  if(eocd<0)throw new Error(L('不是有效的 ZIP/EPUB 文件','Not a valid ZIP/EPUB file'));
+  const count=dv.getUint16(eocd+10,true);let off=dv.getUint32(eocd+16,true);
+  const entries=[];
+  for(let i=0;i<count;i++){
+    if(dv.getUint32(off,true)!==0x02014b50)break;
+    const method=dv.getUint16(off+10,true),csize=dv.getUint32(off+20,true);
+    const nlen=dv.getUint16(off+28,true),elen=dv.getUint16(off+30,true),clen=dv.getUint16(off+32,true);
+    const lho=dv.getUint32(off+42,true);
+    const name=TD.decode(bytes.slice(off+46,off+46+nlen));
+    const lnlen=dv.getUint16(lho+26,true),lelen=dv.getUint16(lho+28,true);
+    const start=lho+30+lnlen+lelen;
+    const comp=bytes.slice(start,start+csize);
+    let data;
+    if(method===0)data=comp;
+    else if(method===8)data=await inflateRaw(comp);
+    else throw new Error(L('不支持的压缩方式 ','Unsupported compression method ')+method);
+    entries.push({name,data});
+    off+=46+nlen+elen+clen;
+  }
+  return entries;
+}
+function zipText(entries,name){
+  const e=entries.find(x=>x.name===name);return e?TD.decode(e.data):null;
+}
+async function parseEpub(bytes){
+  const entries=await readZip(bytes);
+  const container=zipText(entries,'META-INF/container.xml');
+  if(!container)throw new Error(L('EPUB 缺少 META-INF/container.xml','EPUB missing META-INF/container.xml'));
+  const m=container.match(/full-path="([^"]+)"/);
+  if(!m)throw new Error(L('container.xml 未指定 OPF 路径','container.xml has no OPF path'));
+  const opfPath=m[1],opf=zipText(entries,opfPath);
+  if(!opf)throw new Error(L('找不到 OPF 文件 ','OPF not found: ')+opfPath);
+  const base=opfPath.includes('/')?opfPath.slice(0,opfPath.lastIndexOf('/')+1):'';
+  const title=(opf.match(/<dc:title[^>]*>([^<]*)<\/dc:title>/)||[])[1]||'';
+  const creator=(opf.match(/<dc:creator[^>]*>([^<]*)<\/dc:creator>/)||[])[1]||'';
+  const manifest={};
+  for(const mm of opf.matchAll(/<item\s+([^>]+)>/g)){
+    const id=(mm[1].match(/id="([^"]+)"/)||[])[1],href=(mm[1].match(/href="([^"]+)"/)||[])[1];
+    if(id&&href)manifest[id]=decodeURIComponent(href);
+  }
+  const chapters=[];
+  for(const mm of opf.matchAll(/<itemref\s+[^>]*idref="([^"]+)"/g)){
+    const href=manifest[mm[1]];if(!href)continue;
+    const path=base+href;
+    const html=zipText(entries,path);
+    if(html===null)continue;
+    const doc=new DOMParser().parseFromString(html,'text/html');
+    const text=(doc.body?doc.body.textContent:'').replace(/[ \t]+/g,' ').replace(/\n\s*\n+/g,'\n\n').trim();
+    const h=doc.querySelector('h1,h2,title');
+    chapters.push({path,href,title:h?h.textContent.trim():href,text,html});
+  }
+  return {entries,opfPath,opf,title,creator,chapters};
+}
+function sampleEpub(){
+  const chap=(t,b)=>TE.encode('<?xml version="1.0" encoding="utf-8"?><html xmlns="http://www.w3.org/1999/xhtml"><head><title>'+t+'</title></head><body><h1>'+t+'</h1><p>'+b+'</p></body></html>');
+  const opf='<?xml version="1.0" encoding="utf-8"?><package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="bid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="bid">urn:uuid:sample-0001</dc:identifier><dc:title>Sample Book 示例书</dc:title><dc:creator>Sample Author</dc:creator><dc:language>en</dc:language></metadata><manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/><item id="c2" href="c2.xhtml" media-type="application/xhtml+xml"/></manifest><spine><itemref idref="c1"/><itemref idref="c2"/></spine></package>';
+  return writeZip([
+    {name:'mimetype',data:TE.encode('application/epub+zip')},
+    {name:'META-INF/container.xml',data:TE.encode('<?xml version="1.0"?><container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>')},
+    {name:'OEBPS/content.opf',data:TE.encode(opf)},
+    {name:'OEBPS/c1.xhtml',data:chap('Chapter One','This is the first sample chapter. Local parsing works. 这是第一章示例。')},
+    {name:'OEBPS/c2.xhtml',data:chap('Chapter Two','Second chapter with searchable keyword lighthouse. 第二章包含关键词。')}
+  ]);
+}
+/* ---------- PDF: parse + incremental update ---------- */
+function latin1(bytes){let s='';for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return s;}
+function unlatin1(str){const b=new Uint8Array(str.length);for(let i=0;i<str.length;i++)b[i]=str.charCodeAt(i)&0xFF;return b;}
+function pdfEscape(s){return s.replace(/\\/g,'\\\\').replace(/\(/g,'\\(').replace(/\)/g,'\\)').replace(/[^\x20-\x7E]/g,'?');}
+function samplePdf(pages){
+  pages=pages||3;
+  const objs=[];
+  const kids=[];for(let i=0;i<pages;i++)kids.push((3+i*2)+' 0 R');
+  objs[1]='<< /Type /Catalog /Pages 2 0 R >>';
+  objs[2]='<< /Type /Pages /Kids ['+kids.join(' ')+'] /Count '+pages+' >>';
+  for(let i=0;i<pages;i++){
+    const pno=3+i*2,cno=4+i*2;
+    objs[pno]='<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Contents '+cno+' 0 R /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>';
+    const stream='BT /F1 20 Tf 72 760 Td (Sample PDF page '+(i+1)+') Tj ET';
+    objs[cno]='<< /Length '+stream.length+' >>\nstream\n'+stream+'\nendstream';
+  }
+  let pdf='%PDF-1.4\n';const offsets=[0];
+  for(let i=1;i<objs.length;i++){offsets[i]=pdf.length;pdf+=i+' 0 obj\n'+objs[i]+'\nendobj\n';}
+  const xref=pdf.length;
+  pdf+='xref\n0 '+objs.length+'\n0000000000 65535 f \n';
+  for(let i=1;i<objs.length;i++)pdf+=String(offsets[i]).padStart(10,'0')+' 00000 n \n';
+  pdf+='trailer\n<< /Size '+objs.length+' /Root 1 0 R >>\nstartxref\n'+xref+'\n%%EOF';
+  return unlatin1(pdf);
+}
+function parsePdf(bytes){
+  const txt=latin1(bytes);
+  if(!txt.startsWith('%PDF'))throw new Error(L('不是 PDF 文件（缺少 %PDF 头）','Not a PDF file (missing %PDF header)'));
+  if(/\/Type\s*\/XRef/.test(txt)||/\/ObjStm/.test(txt))
+    throw new Error(L('该 PDF 使用压缩交叉引用/对象流，本工具暂不支持改写；可先用阅读器另存为普通 PDF。','This PDF uses compressed xref/object streams; rewriting is not supported. Re-save it as a plain PDF first.'));
+  const pages=[];let maxObj=0;
+  for(const m of txt.matchAll(/(\d+)\s+(\d+)\s+obj\b([\s\S]*?)endobj/g)){
+    const no=parseInt(m[1]);maxObj=Math.max(maxObj,no);
+    const body=m[3];
+    if(/\/Type\s*\/Page(?![A-Za-z])/.test(body)){
+      const mb=body.match(/\/MediaBox\s*\[\s*([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s+([\d.\-]+)\s*\]/);
+      const rot=body.match(/\/Rotate\s+(-?\d+)/);
+      pages.push({obj:no,body,mediaBox:mb?mb.slice(1,5).map(Number):[0,0,595,842],rotate:rot?parseInt(rot[1]):0});
+    }
+  }
+  if(!pages.length)throw new Error(L('未找到页面对象（可能是加密或结构特殊的 PDF）','No page objects found (encrypted or unusual PDF)'));
+  const root=(txt.match(/\/Root\s+(\d+\s+\d+\s+R)/)||[])[1];
+  const sx=[...txt.matchAll(/startxref\s+(\d+)/g)];
+  if(!root||!sx.length)throw new Error(L('PDF 缺少 trailer/Root，无法改写','PDF lacks trailer/Root; cannot rewrite'));
+  return {txt,pages,maxObj,root,prevXref:parseInt(sx[sx.length-1][1])};
+}
+function dictOf(body){
+  const start=body.indexOf('<<');if(start<0)return '<< >>';
+  let depth=0;
+  for(let i=start;i<body.length-1;i++){
+    if(body[i]==='<'&&body[i+1]==='<'){depth++;i++;}
+    else if(body[i]==='>'&&body[i+1]==='>'){depth--;i++;if(depth===0)return body.slice(start,i+1);}
+  }
+  return body.slice(start);
+}
+function keyValueSpan(dict,key){
+  const idx=dict.indexOf('/'+key);
+  if(idx<0)return null;
+  let i=idx+key.length+1;
+  while(i<dict.length&&/\s/.test(dict[i]))i++;
+  let end;
+  if(dict.startsWith('<<',i)){
+    let depth=0;end=i;
+    while(end<dict.length-1){
+      if(dict[end]==='<'&&dict[end+1]==='<'){depth++;end+=2;}
+      else if(dict[end]==='>'&&dict[end+1]==='>'){depth--;end+=2;if(depth===0)break;}
+      else end++;
+    }
+  }else if(dict[i]==='['){
+    end=dict.indexOf(']',i)+1;
+  }else{
+    const m=dict.slice(i).match(/^(\d+\s+\d+\s+R|-?[\d.]+|\/[A-Za-z0-9]+)/);
+    end=i+(m?m[1].length:0);
+  }
+  return {start:idx,end,value:dict.slice(i,end)};
+}
+function stripKey(dict,key){
+  const span=keyValueSpan(dict,key);
+  return span?dict.slice(0,span.start)+dict.slice(span.end):dict;
+}
+function resourcesWith(info,page,addFont,addXObject){
+  let dict=dictOf(page.body);
+  let res='';
+  const rmSpan=keyValueSpan(dict,'Resources');
+  const rm=rmSpan?[null,rmSpan.value]:null;
+  if(rm){
+    if(/^\d/.test(rm[1])){
+      const rno=rm[1].match(/(\d+)\s+\d+\s+R/)[1];
+      const om=info.txt.match(new RegExp('\\b'+rno+'\\s+\\d+\\s+obj\\b([\\s\\S]*?)endobj'));
+      res=om?dictOf(om[1]):'<< >>';
+    }else res=rm[1];
+  }else res='<< >>';
+  let inner=res.slice(2,-2);
+  if(addFont&&!/\/FTool\b/.test(inner)){
+    if(/\/Font\s*<</.test(inner))inner=inner.replace(/\/Font\s*<</,'/Font << /FTool << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> ');
+    else inner+=' /Font << /FTool << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>';
+  }
+  if(addXObject){
+    if(/\/XObject\s*<</.test(inner))inner=inner.replace(/\/XObject\s*<</,'/XObject << '+addXObject+' ');
+    else inner+=' /XObject << '+addXObject+' >>';
+  }
+  return '<<'+inner+' >>';
+}
+/* perPage(page,index,alloc) -> {content?:string, set?:{Rotate,CropBox}, extraObjects?:[{num,dict,streamBytes}], xobject?:string} | null */
+function pdfTransform(bytes,perPage){
+  const info=parsePdf(bytes);
+  let nextObj=info.maxObj+1;
+  const alloc=()=>nextObj++;
+  const newObjs=[];
+  info.pages.forEach((page,i)=>{
+    const r=perPage(page,i,alloc,info);
+    if(!r)return;
+    if(r.extraObjects)r.extraObjects.forEach(o=>newObjs.push(o));
+    let dict=dictOf(page.body);
+    const contentsRefs=[];
+    const cm=dict.match(/\/Contents\s*(\[[^\]]*\]|\d+\s+\d+\s+R)/);
+    if(cm)for(const rm of cm[1].matchAll(/(\d+\s+\d+\s+R)/g))contentsRefs.push(rm[1]);
+    if(r.content){
+      const cno=alloc();
+      newObjs.push({num:cno,dict:'<< /Length '+r.content.length+' >>',streamBytes:unlatin1(r.content)});
+      contentsRefs.push(cno+' 0 R');
+    }
+    const res=resourcesWith(info,page,!!r.content&&/\/FTool/.test(r.content),r.xobject||null);
+    dict=stripKey(dict,'Contents');dict=stripKey(dict,'Resources');
+    if(r.set)for(const k in r.set)dict=stripKey(dict,k);
+    let extra=' /Contents ['+contentsRefs.join(' ')+'] /Resources '+res;
+    if(r.set)for(const k in r.set)extra+=' /'+k+' '+r.set[k];
+    dict=dict.replace(/>>\s*$/,'')+extra+' >>';
+    newObjs.push({num:page.obj,dict});
+  });
+  const chunks=[bytes];let offset=bytes.length;
+  const offsets={};
+  const push=b=>{chunks.push(b);offset+=b.length;};
+  push(unlatin1('\n'));
+  newObjs.sort((a,b)=>a.num-b.num);
+  for(const o of newObjs){
+    offsets[o.num]=offset;
+    push(unlatin1(o.num+' 0 obj\n'+o.dict+'\n'));
+    if(o.streamBytes){push(unlatin1('stream\n'));push(o.streamBytes);push(unlatin1('\nendstream\n'));}
+    push(unlatin1('endobj\n'));
+  }
+  const xrefPos=offset;
+  const nums=Object.keys(offsets).map(Number).sort((a,b)=>a-b);
+  let xref='xref\n';
+  let i=0;
+  while(i<nums.length){
+    let j=i;while(j+1<nums.length&&nums[j+1]===nums[j]+1)j++;
+    xref+=nums[i]+' '+(j-i+1)+'\n';
+    for(let k=i;k<=j;k++)xref+=String(offsets[nums[k]]).padStart(10,'0')+' 00000 n \n';
+    i=j+1;
+  }
+  xref+='trailer\n<< /Size '+Math.max(nextObj,nums.length?nums[nums.length-1]+1:0)+' /Root '+info.root+' /Prev '+info.prevXref+' >>\nstartxref\n'+xrefPos+'\n%%EOF';
+  push(unlatin1(xref));
+  let total=0;chunks.forEach(c=>total+=c.length);
+  const buf=new Uint8Array(total);let o=0;chunks.forEach(c=>{buf.set(c,o);o+=c.length;});
+  return {bytes:buf,info};
+}
+async function getFileBytes(id){
+  const el=$(id);
+  if(el&&el.files&&el.files[0])return new Uint8Array(await el.files[0].arrayBuffer());
+  return window._sampleBytes||null;
+}
+function pageRange(spec,total){
+  const set=new Set();
+  if(!spec||!spec.trim()){for(let i=1;i<=total;i++)set.add(i);return set;}
+  for(const part of spec.split(',')){
+    const m=part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
+    if(m){for(let i=+m[1];i<=+m[2];i++)if(i>=1&&i<=total)set.add(i);}
+    else{const n=parseInt(part);if(n>=1&&n<=total)set.add(n);}
+  }
+  return set;
+}
+/* ---------- WAV encode ---------- */
+function encodeWav(buffer){
+  const ch=Math.min(2,buffer.numberOfChannels),sr=buffer.sampleRate,len=buffer.length;
+  const bytes=44+len*ch*2,buf=new ArrayBuffer(bytes),dv=new DataView(buf);
+  const ws=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i));};
+  ws(0,'RIFF');dv.setUint32(4,bytes-8,true);ws(8,'WAVEfmt ');dv.setUint32(16,16,true);
+  dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,sr,true);
+  dv.setUint32(28,sr*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);
+  ws(36,'data');dv.setUint32(40,len*ch*2,true);
+  const chans=[];for(let c=0;c<ch;c++)chans.push(buffer.getChannelData(c));
+  let o=44;
+  for(let i=0;i<len;i++)for(let c=0;c<ch;c++){
+    const s=Math.max(-1,Math.min(1,chans[c][i]));
+    dv.setInt16(o,s<0?s*0x8000:s*0x7FFF,true);o+=2;
+  }
+  return new Blob([buf],{type:'audio/wav'});
+}
+function audioCtx(){
+  if(!window._ac)window._ac=new (window.AudioContext||window.webkitAudioContext)();
+  if(window._ac.state==='suspended')window._ac.resume();
+  return window._ac;
+}
+
+
+const COLORS=['#1668dc','#0a7d42','#e67e22','#c0392b','#8e44ad','#16a085','#d4ac0d','#2e4053'];
+function parseData(){
+  const lines=val('input').trim().split('\n').filter(l=>l.trim());
+  if(lines.length<2)return null;
+  const header=lines[0].split(',').map(s=>s.trim());
+  const labels=[],series=header.slice(1).map(name=>({name,values:[]}));
+  for(const line of lines.slice(1)){
+    const p=line.split(',').map(s=>s.trim());
+    labels.push(p[0]);
+    series.forEach((s,i)=>s.values.push(parseFloat(p[i+1])||0));
+  }
+  return {labels,series};
+}
+function runTool(){
+  const data=parseData();
+  if(!data||!data.series.length){out(L('请粘贴 CSV（首行表头，第一列标签），或点示例。','Paste CSV (header row, first column labels), or click the example.'));return;}
+  const cv=$('chart'),ctx=cv.getContext('2d');
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.font='13px sans-serif';
+  const type=val('type');
+  const allVals=data.series.flatMap(s=>s.values);
+  const maxV=Math.max(...allVals,1),minV=Math.min(0,...allVals);
+  const L0=56,R0=cv.width-20,T0=30,B0=cv.height-46;
+  const yOf=v=>B0-(v-minV)/(maxV-minV)*(B0-T0);
+  if(type==='pie'){
+    const vals=data.series[0].values;
+    const total=vals.reduce((a,b)=>a+Math.abs(b),0)||1;
+    let ang=-Math.PI/2;
+    const cx=280,cy=210,r=150;
+    vals.forEach((v,i)=>{
+      const sweep=Math.abs(v)/total*Math.PI*2;
+      ctx.beginPath();ctx.moveTo(cx,cy);
+      ctx.arc(cx,cy,r,ang,ang+sweep);ctx.closePath();
+      ctx.fillStyle=COLORS[i%COLORS.length];ctx.fill();
+      ang+=sweep;
+      ctx.fillStyle='#1c2430';
+      ctx.fillText(data.labels[i]+' '+fmt(Math.abs(v)/total*100,1)+'%',520,70+i*24);
+      ctx.fillStyle=COLORS[i%COLORS.length];
+      ctx.fillRect(500,60+i*24,12,12);
+    });
+  }else if(type==='radar'){
+    const cx=380,cy=210,r=150,n=data.labels.length;
+    ctx.strokeStyle='#dfe5ec';
+    for(let ring=1;ring<=4;ring++){
+      ctx.beginPath();
+      for(let i=0;i<=n;i++){
+        const a=-Math.PI/2+i%n/n*Math.PI*2;
+        const x=cx+Math.cos(a)*r*ring/4,y=cy+Math.sin(a)*r*ring/4;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      }
+      ctx.stroke();
+    }
+    ctx.fillStyle='#1c2430';
+    data.labels.forEach((lb,i)=>{
+      const a=-Math.PI/2+i/n*Math.PI*2;
+      ctx.fillText(lb,cx+Math.cos(a)*(r+14)-14,cy+Math.sin(a)*(r+14)+4);
+    });
+    data.series.forEach((s,si)=>{
+      ctx.beginPath();
+      s.values.forEach((v,i)=>{
+        const a=-Math.PI/2+i/n*Math.PI*2;
+        const rr=r*Math.max(0,v)/maxV;
+        const x=cx+Math.cos(a)*rr,y=cy+Math.sin(a)*rr;
+        i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+      });
+      ctx.closePath();
+      ctx.strokeStyle=COLORS[si%COLORS.length];ctx.lineWidth=2;ctx.stroke();
+      ctx.fillStyle=COLORS[si%COLORS.length]+'33';ctx.fill();
+    });
+  }else{
+    ctx.strokeStyle='#c8d0da';ctx.beginPath();
+    ctx.moveTo(L0,T0);ctx.lineTo(L0,B0);ctx.lineTo(R0,B0);ctx.stroke();
+    ctx.fillStyle='#55606e';
+    for(let i=0;i<=4;i++){
+      const v=minV+(maxV-minV)*i/4;
+      ctx.fillText(fmt(v,0),8,yOf(v)+4);
+    }
+    const n=data.labels.length,step=(R0-L0)/n;
+    ctx.fillStyle='#1c2430';
+    data.labels.forEach((lb,i)=>ctx.fillText(lb,L0+step*i+step/2-14,B0+20));
+    if(type==='bar'){
+      const bw=Math.min(48,step*0.7/data.series.length);
+      data.series.forEach((s,si)=>{
+        ctx.fillStyle=COLORS[si%COLORS.length];
+        s.values.forEach((v,i)=>{
+          const x=L0+step*i+step*0.15+si*bw;
+          ctx.fillRect(x,yOf(Math.max(v,0)),bw-2,B0-yOf(Math.max(v,0)));
+        });
+      });
+    }else if(type==='line'){
+      data.series.forEach((s,si)=>{
+        ctx.strokeStyle=COLORS[si%COLORS.length];ctx.lineWidth=2;ctx.beginPath();
+        s.values.forEach((v,i)=>{
+          const x=L0+step*i+step/2,y=yOf(v);
+          i===0?ctx.moveTo(x,y):ctx.lineTo(x,y);
+        });
+        ctx.stroke();
+        ctx.fillStyle=COLORS[si%COLORS.length];
+        s.values.forEach((v,i)=>{ctx.beginPath();ctx.arc(L0+step*i+step/2,yOf(v),3.5,0,7);ctx.fill();});
+      });
+    }else if(type==='scatter'&&data.series.length>=2){
+      const xs=data.series[0].values,ys=data.series[1].values;
+      const maxX=Math.max(...xs,1);
+      ctx.fillStyle=COLORS[0];
+      xs.forEach((x,i)=>{
+        const px=L0+(x/maxX)*(R0-L0-20),py=yOf(ys[i]);
+        ctx.beginPath();ctx.arc(px,py,5,0,7);ctx.fill();
+        ctx.fillStyle='#1c2430';ctx.fillText(data.labels[i],px+8,py+4);ctx.fillStyle=COLORS[0];
+      });
+    }
+    data.series.forEach((s,si)=>{
+      ctx.fillStyle=COLORS[si%COLORS.length];ctx.fillRect(L0+si*130,8,12,12);
+      ctx.fillStyle='#1c2430';ctx.fillText(s.name,L0+si*130+16,18);
+    });
+  }
+  out(L('图表生成完成','Chart generated')
+    +L('\n类型：','\nType: ')+type
+    +L('\n数据点：','\nData points: ')+data.labels.length
+    +L('\n数据系列：','\nSeries: ')+data.series.map(s=>s.name).join(', ')
+    +L('\n点「导出 PNG」保存图片。','\nClick Export PNG to save the image.'));
+}
+function exportPng(){
+  $('chart').toBlob(b=>{dlLink('chart.png',b);out(L('PNG 已生成，点击链接下载 chart.png。','PNG ready; use the link to download chart.png.'));});
+}
+function exampleTool(){
+  setv('input','month,sales,profit\nJan,120,30\nFeb,150,42\nMar,180,55\nApr,160,48\nMay,210,70');
+  setv('type','bar');runTool();
+}
+
+const TITLES={zh:"CSV 数据图表生成工坊",en:"CSV Chart Generator"};
+const DESCS={zh:"粘贴 CSV 生成柱状图/折线图/饼图/散点图/雷达图（Canvas 本地绘制），导出 PNG。",en:"Paste CSV to draw bar, line, pie, scatter or radar charts locally on canvas and export PNG."};
+function applyLang(){
+  document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+  document.title=TITLES[lang];
+  $('title').textContent=TITLES[lang];
+  $('desc').textContent=DESCS[lang];
+  $('langBtn').textContent=lang==='zh'?'EN':'中文';
+  $('runBtn').textContent=L('运行','Run');
+  $('exampleBtn').textContent=L('填示例并运行','Fill example & run');
+  $('privacy').textContent=L('纯本地运行：不联网、不上传，文件只在本页处理。','Runs fully locally: no network, no uploads; files are processed in this page only.');
+  document.querySelectorAll('[data-zh]').forEach(el=>{el.textContent=el.dataset[lang];});
+  if(typeof onLang==='function')onLang();
+}
+$('langBtn').addEventListener('click',()=>{lang=lang==='zh'?'en':'zh';applyLang();});
+async function safeRun(fn){
+  try{await fn();}
+  catch(e){out(L('出错：','Error: ')+(e&&e.message?e.message:String(e)));}
+}
+$('runBtn').addEventListener('click',()=>safeRun(runTool));
+$('exampleBtn').addEventListener('click',()=>safeRun(exampleTool));
+applyLang();
+if(typeof toolInit==='function')toolInit();
+</script>
+</body>
+</html>

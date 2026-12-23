@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VictoriaMetrics可视化小帮手 | VictoriaMetrics Query Workshop</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:8px;background:#fff}#dl a{display:inline-block;margin:6px 8px 6px 0;padding:8px 14px;background:#16794c;color:#fff;border-radius:9px;text-decoration:none;font-weight:600}video{max-width:100%}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#553c9a"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">VM</text></svg><span data-zh="VictoriaMetrics可视化小帮手" data-en="VictoriaMetrics Query Workshop">VictoriaMetrics可视化小帮手</span></h1>
+<p class="sub" data-zh="本地 VictoriaMetrics 查询工坊：生成 MetricsQL 查询链接，粘贴结果本地绘图（不直连、不联网）。" data-en="Local VictoriaMetrics workshop: build MetricsQL links and chart pasted results (no connection).">本地 VictoriaMetrics 查询工坊：生成 MetricsQL 查询链接，粘贴结果本地绘图（不直连、不联网）。</p>
+<div class="card">
+<label><span data-zh="指标/查询" data-en="Metric/query">指标/查询</span> <input id="qIn" type="text" value=""></label><label><span data-zh="服务地址（仅拼链接，不联网）" data-en="Host (link only, no network)">服务地址（仅拼链接，不联网）</span> <input id="hostIn" type="text" value="http://localhost:9090"></label><p><label><span data-zh="粘贴查询结果数据（每行：时间戳,数值）" data-en="Paste result data (timestamp,value per line)">粘贴查询结果数据（每行：时间戳,数值）</span></label><textarea id="inp" data-ph-zh="" data-ph-en="" placeholder=""></textarea></p><p><canvas id="cv" width="640" height="420"></canvas></p><p class="hint" data-zh="换题说明：本工具不直连服务器、不联网；生成查询链接并在本地可视化你粘贴的结果。" data-en="Note: no server connection, no network; builds the query link and visualizes pasted results locally.">换题说明：本工具不直连服务器、不联网；生成查询链接并在本地可视化你粘贴的结果。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="开始" data-en="Run">开始</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+var SRC=null,SRCNAME="",SRCBYTES=null,SRCBLOB=null,SRCBLOBS=null,STROKES=0;
+const enc=new TextEncoder(),dec=new TextDecoder();
+function latin1Decode(u){let s="";for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode.apply(null,u.subarray(i,i+8192));return s}
+function latin1Encode(s){const u=new Uint8Array(s.length);for(let i=0;i<s.length;i++)u[i]=s.charCodeAt(i)&255;return u}
+function dlBlob(blob,name){const d=$("dl");if(d){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;a.textContent=t("下载 ","Download ")+name;d.appendChild(a)}return blob.size}
+function clearDl(){const d=$("dl");if(d)d.textContent=""}
+function b64(bytes){let s="";for(let i=0;i<bytes.length;i+=8192)s+=String.fromCharCode.apply(null,bytes.subarray(i,i+8192));return btoa(s)}
+function unb64(s){s=String(s).replace(/\s/g,"");const bin=atob(s);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);return u}
+function hexOf(bytes){return Array.from(bytes).map(b=>b.toString(16).padStart(2,"0")).join("")}
+function unhex(s){s=String(s).replace(/[^0-9a-fA-F]/g,"");if(s.length%2)throw new Error("odd hex");const u=new Uint8Array(s.length/2);for(let i=0;i<u.length;i++)u[i]=parseInt(s.substr(i*2,2),16);return u}
+function makeSampleCanvas(w,h){w=w||320;h=h||240;const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");
+const g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,"#2b6cb0");g.addColorStop(.55,"#38a169");g.addColorStop(1,"#dd6b20");x.fillStyle=g;x.fillRect(0,0,w,h);
+x.fillStyle="rgba(255,255,255,.85)";x.beginPath();x.arc(w*.72,h*.32,Math.min(w,h)*.18,0,7);x.fill();
+x.fillStyle="#1a202c";x.fillRect(w*.1,h*.58,w*.42,h*.24);x.fillStyle="#fff";x.font="bold "+Math.round(h*.11)+"px system-ui";x.fillText("Sample 123",w*.08,h*.34);
+x.strokeStyle="#fff";x.lineWidth=4;x.beginPath();x.moveTo(w*.08,h*.9);x.lineTo(w*.45,h*.68);x.lineTo(w*.92,h*.88);x.stroke();return c}
+function canvasBlob(c,mime,q){return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("encode failed "+mime)),mime,q))}
+async function blobToCanvas(blob){const bmp=await createImageBitmap(blob);const c=document.createElement("canvas");c.width=bmp.width;c.height=bmp.height;c.getContext("2d").drawImage(bmp,0,0);return c}
+async function getSrcCanvas(){const f=$("fileIn")&&$("fileIn").files[0];if(f){SRCNAME=f.name;return await blobToCanvas(f)}
+if(SRC)return SRC;throw new Error(t("请先上传图片，或点「填入示例」生成示例图。","Upload an image first, or load the sample image."))}
+function drawToPreview(c){const p=$("cv");if(!p)return;p.width=c.width;p.height=c.height;p.getContext("2d").drawImage(c,0,0)}
+async function sampleViaFormat(mime){const c=makeSampleCanvas(320,240);const b=await canvasBlob(c,mime,.92);SRC=await blobToCanvas(b);SRCNAME="sample"+(mime==="image/jpeg"?".jpg":mime==="image/webp"?".webp":".png");return b.size}
+function fail(e){showErr(e&&e.message?e.message:String(e))}
+/* ---- GIF encoder (own LZW, 3-3-2 palette, index 255 = transparent) ---- */
+function gifEncode(frames,delayCs){ // frames: [{canvas}] same size
+const w=frames[0].canvas.width,h=frames[0].canvas.height;const out=[];
+const push=s=>{for(const ch of s)out.push(ch.charCodeAt(0))};
+push("GIF89a");out.push(w&255,w>>8,h&255,h>>8,0xF7,0,0);
+for(let i=0;i<256;i++){out.push(((i>>5)&7)*36,((i>>2)&7)*36,(i&3)*85)}
+if(frames.length>1){out.push(0x21,0xFF,11);push("NETSCAPE2.0");out.push(3,1,0,0,0)}
+for(const fr of frames){const ctx=fr.canvas.getContext("2d");const d=ctx.getImageData(0,0,w,h).data;
+out.push(0x21,0xF9,4,0x09,delayCs&255,delayCs>>8,255,0);
+out.push(0x2C,0,0,0,0,w&255,w>>8,h&255,h>>8,0);
+const idx=new Uint8Array(w*h);for(let i=0;i<w*h;i++){const a=d[i*4+3];
+if(a<128)idx[i]=255;else{let v=((d[i*4]>>5)<<5)|((d[i*4+1]>>5)<<2)|(d[i*4+2]>>6);idx[i]=v===255?254:v}}
+out.push(8);const codes=[];let dict=new Map(),next=258,codeSize=9;
+const emit=c=>codes.push([c,codeSize]);
+emit(256);let prefix=idx[0];
+for(let i=1;i<idx.length;i++){const k=idx[i],key=(prefix<<8)|k;
+if(dict.has(key)){prefix=dict.get(key)}else{emit(prefix);
+if(next<4096){dict.set(key,next++);if(next-1>=(1<<codeSize)&&codeSize<12)codeSize++}
+else{emit(256);dict=new Map();next=258;codeSize=9}
+prefix=k}}
+emit(prefix);emit(257);
+let acc=0,accBits=0;const bytes=[];
+for(const[c,cs]of codes){acc|=c<<accBits;accBits+=cs;while(accBits>=8){bytes.push(acc&255);acc>>=8;accBits-=8}}
+if(accBits>0)bytes.push(acc&255);
+for(let i=0;i<bytes.length;i+=255){const n=Math.min(255,bytes.length-i);out.push(n);for(let j=0;j<n;j++)out.push(bytes[i+j])}
+out.push(0)}
+out.push(0x3B);return new Uint8Array(out)}
+/* ---- GIF decoder (own LZW) ---- */
+function gifDecode(bytes){const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);
+const sig=String.fromCharCode.apply(null,u.subarray(0,6));if(!/^GIF8[79]a$/.test(sig))throw new Error(t("不是 GIF 文件。","Not a GIF file."));
+let p=6;const W=u[p]|(u[p+1]<<8),H=u[p+2]|(u[p+3]<<8),packed=u[p+4];p+=7;
+let gct=null;if(packed&0x80){const n=3*(1<<((packed&7)+1));gct=u.subarray(p,p+n);p+=n}
+const frames=[];let delay=10,trans=-1,disposal=0;
+const comp=document.createElement("canvas");comp.width=W;comp.height=H;const cx=comp.getContext("2d");
+let prevSnap=null;
+while(p<u.length){const b=u[p++];
+if(b===0x3B)break;
+if(b===0x21){const label=u[p++];
+if(label===0xF9){const sz=u[p++];const pk=u[p];disposal=(pk>>2)&7;delay=u[p+1]|(u[p+2]<<8);trans=(pk&1)?u[p+3]:-1;p+=sz;p++}
+else{while(p<u.length){const n=u[p++];if(n===0)break;p+=n}}}
+else if(b===0x2C){const x=u[p]|(u[p+1]<<8),y=u[p+2]|(u[p+3]<<8),w=u[p+4]|(u[p+5]<<8),h=u[p+6]|(u[p+7]<<8),pk=u[p+8];p+=9;
+let ct=gct;if(pk&0x80){const n=3*(1<<((pk&7)+1));ct=u.subarray(p,p+n);p+=n}
+const minCode=u[p++];const data=[];while(p<u.length){const n=u[p++];if(n===0)break;for(let i=0;i<n;i++)data.push(u[p+i]);p+=n}
+const idx=gifLzwDecode(new Uint8Array(data),minCode,w*h);
+if(disposal===3)prevSnap=cx.getImageData(0,0,W,H);
+const img=cx.getImageData(0,0,W,H);const order=[];
+if(pk&0x40){for(const[s,step]of[[0,8],[4,8],[2,4],[1,2]])for(let r=s;r<h;r+=step)order.push(r)}
+else for(let r=0;r<h;r++)order.push(r);
+for(let r=0;r<h;r++){const yy=y+order[r];if(yy>=H)continue;
+for(let col=0;col<w;col++){const v=idx[r*w+col];if(v===trans||!ct)continue;const xx=x+col;if(xx>=W)continue;
+const o=(yy*W+xx)*4;img.data[o]=ct[v*3];img.data[o+1]=ct[v*3+1];img.data[o+2]=ct[v*3+2];img.data[o+3]=255}}
+cx.putImageData(img,0,0);
+const fc=document.createElement("canvas");fc.width=W;fc.height=H;fc.getContext("2d").drawImage(comp,0,0);
+frames.push({canvas:fc,delayCs:delay});
+if(disposal===2)cx.clearRect(x,y,w,h);else if(disposal===3&&prevSnap)cx.putImageData(prevSnap,0,0);
+delay=10;trans=-1;disposal=0}
+else break}
+if(!frames.length)throw new Error(t("GIF 中没有可解码帧。","No decodable frames in GIF."));
+return{width:W,height:H,frames}}
+function gifLzwDecode(data,minCode,expected){const clear=1<<minCode,eoi=clear+1;
+let dict,codeSize,next;const reset=()=>{dict=[];for(let i=0;i<clear;i++)dict.push([i]);dict.push(null);dict.push(null);codeSize=minCode+1;next=eoi+1};
+reset();const out=[];let bitPos=0,prev=null;
+const read=()=>{let v=0;for(let i=0;i<codeSize;i++){const byte=data[bitPos>>3];if(byte===undefined)return -1;v|=((byte>>(bitPos&7))&1)<<i;bitPos++}return v};
+while(out.length<expected){const code=read();if(code<0||code===eoi)break;
+if(code===clear){reset();prev=null;continue}
+let entry;if(dict[code])entry=dict[code];else if(prev)entry=prev.concat(prev[0]);else break;
+for(const v of entry)out.push(v);
+if(prev){dict[next++]=prev.concat(entry[0]);if(next-1>=(1<<codeSize)&&codeSize<12)codeSize++}
+prev=entry}
+return out}
+/* ---- TIFF baseline parser/builder ---- */
+function tiffBuild(pages){ // pages [{w,h,rgba}] uncompressed RGB
+let size=8;const layouts=[];
+for(const pg of pages){const strip=pg.w*pg.h*3;const ifdSize=2+10*12+4;const bitsOff=size+ifdSize;const stripOff=bitsOff+6;
+layouts.push({pg,strip,stripOff,bitsOff,ifdOff:size});size=stripOff+strip;if(size%2)size++}
+const buf=new Uint8Array(size);const dv=new DataView(buf.buffer);
+buf[0]=0x49;buf[1]=0x49;dv.setUint16(2,42,true);dv.setUint32(4,8,true);
+layouts.forEach((L,i)=>{const{pg}=L;let p=L.ifdOff;dv.setUint16(p,10,true);p+=2;
+const ent=(tag,type,count,val)=>{dv.setUint16(p,tag,true);dv.setUint16(p+2,type,true);dv.setUint32(p+4,count,true);
+if(type===3&&count===1)dv.setUint16(p+8,val,true);else dv.setUint32(p+8,val,true);p+=12};
+ent(256,4,1,pg.w);ent(257,4,1,pg.h);ent(258,3,3,L.bitsOff);ent(259,3,1,1);ent(262,3,1,2);
+ent(273,4,1,L.stripOff);ent(277,3,1,3);ent(278,4,1,pg.h);ent(279,4,1,L.strip);ent(284,3,1,1);
+dv.setUint32(p,i+1<layouts.length?layouts[i+1].ifdOff:0,true);
+[8,8,8].forEach((v,j)=>dv.setUint16(L.bitsOff+j*2,v,true));
+for(let px=0;px<pg.w*pg.h;px++){buf[L.stripOff+px*3]=pg.rgba[px*4];buf[L.stripOff+px*3+1]=pg.rgba[px*4+1];buf[L.stripOff+px*3+2]=pg.rgba[px*4+2]}});
+return buf}
+function packBitsDecode(u){const out=[];let i=0;while(i<u.length){let n=u[i++];if(n>127)n-=256;
+if(n>=0){for(let j=0;j<=n;j++)out.push(u[i++])}else if(n>=-127){const v=u[i++];for(let j=0;j<-n+1;j++)out.push(v)}}
+return new Uint8Array(out)}
+function tiffParse(bytes){const u=bytes instanceof Uint8Array?bytes:new Uint8Array(bytes);const dv=new DataView(u.buffer,u.byteOffset,u.byteLength);
+const le=u[0]===0x49&&u[1]===0x49,be=u[0]===0x4D&&u[1]===0x4D;
+if(!le&&!be)throw new Error(t("不是 TIFF 文件（文件头不符）。","Not a TIFF file (bad header)."));
+const U16=o=>dv.getUint16(o,le),U32=o=>dv.getUint32(o,le);
+if(U16(2)!==42)throw new Error(t("不是 baseline TIFF（魔数不符）。","Not baseline TIFF (bad magic)."));
+const pages=[];let ifd=U32(4),guard=0;
+while(ifd&&guard++<100){const n=U16(ifd);const tags={};
+for(let i=0;i<n;i++){const o=ifd+2+i*12,tag=U16(o),type=U16(o+2),count=U32(o+4);
+const tsize={1:1,2:1,3:2,4:4,5:8}[type]||1;const total=tsize*count;
+const vo=total<=4?o+8:U32(o+8);const vals=[];
+for(let j=0;j<count;j++){if(type===3)vals.push(U16(vo+j*2));else if(type===4)vals.push(U32(vo+j*4));else vals.push(u[vo+j])}
+tags[tag]=vals}
+const w=tags[256][0],h=tags[257][0],spp=(tags[277]||[1])[0],comp=(tags[259]||[1])[0];
+const bits=(tags[258]||[8])[0];
+if(bits!==8)throw new Error(t("仅支持 8 位/通道 TIFF，当前 ","Only 8-bit/channel TIFF supported, got ")+bits);
+if(comp!==1&&comp!==32773)throw new Error(t("仅支持未压缩/PackBits TIFF，压缩码 ","Only uncompressed/PackBits TIFF supported, compression ")+comp);
+if(![1,3,4].includes(spp))throw new Error(t("不支持的通道数 ","Unsupported samples/pixel ")+spp);
+let raw=[];const offs=tags[273],counts=tags[279];
+for(let s=0;s<offs.length;s++){let part=u.subarray(offs[s],offs[s]+counts[s]);
+if(comp===32773)part=packBitsDecode(part);raw.push(part)}
+const total=raw.reduce((a,b)=>a+b.length,0);const data=new Uint8Array(total);let pp=0;
+for(const r of raw){data.set(r,pp);pp+=r.length}
+const c=document.createElement("canvas");c.width=w;c.height=h;const ctx=c.getContext("2d");
+const img=ctx.createImageData(w,h);const photo=(tags[262]||[2])[0];
+for(let px=0;px<w*h;px++){const o=px*4,s=px*spp;
+if(spp===1){let g=data[s];if(photo===0)g=255-g;img.data[o]=img.data[o+1]=img.data[o+2]=g;img.data[o+3]=255}
+else{img.data[o]=data[s];img.data[o+1]=data[s+1];img.data[o+2]=data[s+2];img.data[o+3]=spp===4?data[s+3]:255}}
+ctx.putImageData(img,0,0);pages.push({canvas:c,width:w,height:h,spp,comp});
+ifd=U32(ifd+2+n*12)}
+if(!pages.length)throw new Error(t("TIFF 中没有页面。","No pages in TIFF."));
+return pages}
+function sampleTiffBytes(pageCount){const pages=[];
+for(let i=0;i<pageCount;i++){const c=makeSampleCanvas(200,150);const x=c.getContext("2d");
+x.fillStyle="#fff";x.font="bold 28px system-ui";x.fillText("Page "+(i+1),20,140);
+pages.push({w:200,h:150,rgba:x.getImageData(0,0,200,150).data})}
+return tiffBuild(pages)}
+async function getTiffPages(){const f=$("fileIn")&&$("fileIn").files[0];
+if(f)return tiffParse(new Uint8Array(await f.arrayBuffer()));
+if(SRCBYTES)return tiffParse(SRCBYTES);
+throw new Error(t("请先上传 TIFF，或点「填入示例」。","Upload a TIFF first, or load the sample."))}
+/* ---- PDF builder / rebuild ---- */
+function pdfEscape(s){return String(s).replace(/[\\()]/g,c=>"\\"+c).replace(/[^\x20-\x7E]/g,"?")}
+function makePdf(pageTexts){const objs={};const n=pageTexts.length;const fontNum=3+n*2,infoNum=fontNum+1;
+const kids=[];for(let i=0;i<n;i++)kids.push((3+i*2)+" 0 R");
+objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+objs[2]="<< /Type /Pages /Kids ["+kids.join(" ")+"] /Count "+n+" >>";
+pageTexts.forEach((txt,i)=>{const pn=3+i*2,cn=pn+1;
+objs[pn]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 "+fontNum+" 0 R >> >> /Contents "+cn+" 0 R >>";
+const stream="BT /F1 20 Tf 56 780 Td ("+pdfEscape(txt)+") Tj ET";
+objs[cn]="<< /Length "+stream.length+" >>\nstream\n"+stream+"\nendstream"});
+objs[fontNum]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+objs[infoNum]="<< /Title (Sample Document) /Author (Local Tool) /Producer (Local Tool) >>";
+return pdfAssemble(objs,1,infoNum)}
+function pdfAssemble(objs,rootNum,infoNum){const nums=Object.keys(objs).map(Number).sort((a,b)=>a-b);
+let out="%PDF-1.4\n";const offsets={};
+for(const num of nums){offsets[num]=out.length;const body=objs[num];
+out+=num+" 0 obj\n"+(typeof body==="string"?body:latin1Decode(body))+"\nendobj\n"}
+const xrefPos=out.length;const max=Math.max.apply(null,nums);
+out+="xref\n0 "+(max+1)+"\n0000000000 65535 f \n";
+for(let i=1;i<=max;i++)out+=String(offsets[i]||0).padStart(10,"0")+" 00000 n \n";
+out+="trailer\n<< /Size "+(max+1)+" /Root "+rootNum+" 0 R"+(infoNum?" /Info "+infoNum+" 0 R":"")+" >>\nstartxref\n"+xrefPos+"\n%%EOF";
+return latin1Encode(out)}
+function pdfParseObjects(bytes){const text=latin1Decode(bytes);
+if(!text.startsWith("%PDF"))throw new Error(t("不是 PDF 文件。","Not a PDF file."));
+const objs={};let root=1;const re=/(\d+)\s+0\s+obj\b([\s\S]*?)\bendobj\b/g;let m;
+while((m=re.exec(text))){objs[+m[1]]=m[2].trim();if(/\/Type\s*\/Catalog/.test(m[2]))root=+m[1]}
+if(!Object.keys(objs).length)throw new Error(t("PDF 中未解析到对象（可能为加密/对象流 PDF，本工具不支持）。","No objects parsed (encrypted/object-stream PDFs unsupported)."));
+return{objs,root}}
+async function streamTransform(format,bytes){const cs=new CompressionStream(format);
+const buf=await new Response(new Blob([bytes]).stream().pipeThrough(cs)).arrayBuffer();return new Uint8Array(buf)}
+async function streamUntransform(format,bytes){const ds=new DecompressionStream(format);
+const buf=await new Response(new Blob([bytes]).stream().pipeThrough(ds)).arrayBuffer();return new Uint8Array(buf)}
+async function getPdfBytes(){const f=$("fileIn")&&$("fileIn").files[0];
+if(f)return new Uint8Array(await f.arrayBuffer());
+if(SRCBYTES)return SRCBYTES;
+throw new Error(t("请先上传 PDF，或点「填入示例」。","Upload a PDF first, or load the sample."))}
+/* ---- video helpers ---- */
+function pickMime(list){for(const m of list)if(window.MediaRecorder&&MediaRecorder.isTypeSupported(m))return m;return ""}
+async function genSampleVideo(sec,label,freq){const c=document.createElement("canvas");c.width=320;c.height=240;const x=c.getContext("2d");
+const stream=c.captureStream(30);let ac=null;
+try{ac=new AudioContext();const dest=ac.createMediaStreamDestination();const osc=ac.createOscillator();const g=ac.createGain();
+osc.frequency.value=freq||440;g.gain.value=0.06;osc.connect(g);g.connect(dest);osc.start();
+dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr));stream._osc=osc}catch(e){}
+const mime=pickMime(["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]);
+const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
+rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+const done=new Promise(r=>rec.onstop=r);rec.start(100);
+const t0=performance.now();
+await new Promise(res=>{const draw=()=>{const el=(performance.now()-t0)/1000;
+const g2=x.createLinearGradient(0,0,320,240);g2.addColorStop(0,"#2b6cb0");g2.addColorStop(1,"#dd6b20");
+x.fillStyle=g2;x.fillRect(0,0,320,240);x.fillStyle="#fff";x.font="bold 26px system-ui";
+x.fillText(label,24,60);x.font="20px system-ui";x.fillText(el.toFixed(2)+"s",24,100);
+x.beginPath();x.arc(40+el*140,170,22,0,7);x.fill();
+if(el<sec)requestAnimationFrame(draw);else res()};draw()});
+rec.stop();await done;if(stream._osc)try{stream._osc.stop()}catch(e){}if(ac)ac.close().catch(()=>{});
+return new Blob(chunks,{type:mime||"video/webm"})}
+function loadVideo(blob){return new Promise((res,rej)=>{const v=document.createElement("video");
+v.src=URL.createObjectURL(blob);v.playsInline=true;v.preload="auto";
+v.onloadedmetadata=()=>res(v);v.onerror=()=>rej(new Error(t("视频无法解码（浏览器不支持该编码）。","Video cannot be decoded by this browser.")))})}
+async function probeDuration(v){if(Number.isFinite(v.duration))return v.duration;
+return await new Promise(res=>{let done=false;const finish=()=>{if(done)return;done=true;
+const d=v.duration;try{v.currentTime=0}catch(e){}res(Number.isFinite(d)?d:v.currentTime||0)};
+v.addEventListener("durationchange",finish,{once:true});
+try{v.currentTime=1e7}catch(e){finish()}
+setTimeout(finish,2500)})}
+async function recordFromVideo(blob,start,end,crop){const v=await loadVideo(blob);
+const dur=await probeDuration(v);if(!Number.isFinite(dur))throw new Error(t("无法读取视频时长。","Cannot read video duration."));
+start=Math.max(0,start);end=Math.min(dur,end);
+if(end-start<0.1)throw new Error(t("截取区间太短或超出视频时长（总长 ","Segment too short or beyond duration (total ")+fmt(dur)+"s)。");
+const cw=crop?crop.w:v.videoWidth,ch=crop?crop.h:v.videoHeight;
+const c=document.createElement("canvas");c.width=cw;c.height=ch;const x=c.getContext("2d");
+const stream=c.captureStream(30);
+try{if(v.captureStream){const vs=v.captureStream();vs.getAudioTracks().forEach(tr=>stream.addTrack(tr))}}catch(e){}
+const mime=pickMime(["video/webm;codecs=vp9,opus","video/webm;codecs=vp8,opus","video/webm"]);
+const rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined);const chunks=[];
+rec.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
+const done=new Promise(r=>rec.onstop=r);
+await new Promise(r=>{v.onseeked=r;v.currentTime=start});
+rec.start(100);await v.play();
+await new Promise(res=>{const draw=()=>{if(crop)x.drawImage(v,crop.x,crop.y,crop.w,crop.h,0,0,cw,ch);
+else x.drawImage(v,0,0,cw,ch);
+if(v.currentTime<end&&!v.ended)requestAnimationFrame(draw);else res()};draw()});
+v.pause();rec.stop();await done;
+return{blob:new Blob(chunks,{type:mime||"video/webm"}),width:cw,height:ch,seconds:end-start,srcDuration:dur}}
+async function getVideoBlob(){const f=$("fileIn")&&$("fileIn").files[0];if(f)return f;
+if(SRCBLOB)return SRCBLOB;
+throw new Error(t("请先上传视频，或点「填入示例」生成示例视频。","Upload a video first, or load the sample video."))}
+function wavEncode(buffer){const ch=Math.min(2,buffer.numberOfChannels),sr=buffer.sampleRate,len=buffer.length;
+const bytes=44+len*ch*2;const buf=new ArrayBuffer(bytes);const dv=new DataView(buf);
+const ws=(o,s)=>{for(let i=0;i<s.length;i++)dv.setUint8(o+i,s.charCodeAt(i))};
+ws(0,"RIFF");dv.setUint32(4,bytes-8,true);ws(8,"WAVEfmt ");dv.setUint32(16,16,true);
+dv.setUint16(20,1,true);dv.setUint16(22,ch,true);dv.setUint32(24,sr,true);
+dv.setUint32(28,sr*ch*2,true);dv.setUint16(32,ch*2,true);dv.setUint16(34,16,true);
+ws(36,"data");dv.setUint32(40,len*ch*2,true);
+const chans=[];for(let i=0;i<ch;i++)chans.push(buffer.getChannelData(i));
+let o=44;for(let i=0;i<len;i++)for(let cix=0;cix<ch;cix++){let s=Math.max(-1,Math.min(1,chans[cix][i]));
+dv.setInt16(o,s<0?s*32768:s*32767,true);o+=2}
+return new Blob([buf],{type:"audio/wav"})}
+async function extractWav(blob){const ab=await blob.arrayBuffer();const ac=new AudioContext();
+let buffer;try{buffer=await ac.decodeAudioData(ab.slice(0))}catch(e){ac.close().catch(()=>{});
+throw new Error(t("未能解码音轨（视频可能无音频或编码不受浏览器支持）。","Could not decode audio track (no audio, or unsupported codec)."))}
+ac.close().catch(()=>{});return{blob:wavEncode(buffer),seconds:buffer.duration,sampleRate:buffer.sampleRate,channels:buffer.numberOfChannels}}
+/* ---- chart helpers ---- */
+const PALETTE=["#2456c8","#dd6b20","#38a169","#805ad5","#d53f8c","#2c7a7b","#b7791f","#4a5568"];
+function parsePairs(text){const rows=[];
+for(const line of String(text).split(/\n/)){const s=line.trim();if(!s)continue;
+const parts=s.split(/[,，\t ]+/);const v=parseFloat(parts[parts.length-1]);
+if(!Number.isFinite(v))throw new Error(t("数据行无法解析：","Cannot parse data line: ")+s);
+rows.push({label:parts.slice(0,-1).join(" ")||("Item "+(rows.length+1)),value:v})}
+if(rows.length<2)throw new Error(t("至少需要 2 行数据（每行：名称,数值）。","Need at least 2 data lines (label,value)."));
+return rows}
+function chartCanvas(){const c=$("cv");c.width=640;c.height=420;const x=c.getContext("2d");
+x.fillStyle="#fff";x.fillRect(0,0,640,420);return[c,x]}
+
+
+function parseSeries(){const rows=[];
+for(const line of $("inp").value.split(/\n/)){const s=line.trim();if(!s)continue;
+const p=s.split(/[,，\t ]+/);const ts=parseFloat(p[0]),v=parseFloat(p[1]);
+if(!Number.isFinite(ts)||!Number.isFinite(v))throw new Error(t("数据行无法解析：","Cannot parse line: ")+s);
+rows.push([ts,v])}
+if(rows.length<2)throw new Error(t("至少粘贴 2 行时间序列数据。","Paste at least 2 time-series rows."));
+return rows}
+function drawSeries(rows){const[c,x]=chartCanvas();const vs=rows.map(r=>r[1]);
+const mn=Math.min.apply(null,vs),mx=Math.max.apply(null,vs),rg=(mx-mn)||1;
+x.strokeStyle="#cbd5e0";x.strokeRect(50,30,560,330);x.strokeStyle=PALETTE[0];x.lineWidth=2;x.beginPath();
+rows.forEach((r,i)=>{const px=50+i/(rows.length-1)*560,py=360-(r[1]-mn)/rg*330;
+i?x.lineTo(px,py):x.moveTo(px,py)});x.stroke();
+x.fillStyle="#1c2430";x.font="14px system-ui";x.fillText("max "+fmt(mx),54,24);x.fillText("min "+fmt(mn),54,384)}
+function seriesStats(rows){const vs=rows.map(r=>r[1]);const sum=vs.reduce((a,b)=>a+b,0);
+return{count:rows.length,min:Math.min.apply(null,vs),max:Math.max.apply(null,vs),avg:sum/vs.length,last:vs[vs.length-1]}}
+const SAMPLE_DATA="1700000000,12.5\n1700000060,15.2\n1700000120,13.8\n1700000180,21.4\n1700000240,19.9\n1700000300,24.6";
+
+async function calc(){showErr("");try{const q=$("qIn").value.trim();
+if(!q)throw new Error(t("请输入 MetricsQL 查询。","Enter a MetricsQL query."));
+const rows=parseSeries();drawSeries(rows);const s=seriesStats(rows);
+const host=$("hostIn").value.trim().replace(/\/$/,"");
+const url=host+"/api/v1/query_range?query="+encodeURIComponent(q)+"&start="+rows[0][0]+"&end="+rows[rows.length-1][0]+"&step=60s";
+showOut(t("VictoriaMetrics 查询工坊（本地，不直连不联网）\nMetricsQL 范围查询链接：","VictoriaMetrics workshop (local, no connection)\nMetricsQL range URL: ")+url
++t("\n数据点 = ","\nPoints = ")+s.count+t("\n最小 = ","\nMin = ")+fmt(s.min)+t("\n最大 = ","\nMax = ")+fmt(s.max)
++t("\n平均 = ","\nAverage = ")+fmt(s.avg)+t("\n最新值 = ","\nLatest = ")+fmt(s.last))}catch(e){fail(e)}}
+async function sample(){$("qIn").value="sum(rate(vm_rows_inserted_total[5m]))";$("inp").value=SAMPLE_DATA;await calc()}
+
+</script></body></html>

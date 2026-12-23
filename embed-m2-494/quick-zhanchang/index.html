@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>网站截图预览小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="网站截图预览小帮手" data-en="Responsive Preview (Local iframe)">网站截图预览小帮手</h1>
+<p class="desc" id="desc" data-zh="本地 iframe 多尺寸预览：粘贴 HTML 直接预览，或填网址加载。跨域站点可能因 X-Frame-Options/CSP 拒绝嵌入而空白，这不是截图服务。" data-en="Local iframe preview at multiple widths: paste HTML or enter a URL. Cross-origin sites may refuse embedding (X-Frame-Options/CSP); this is not a screenshot service.">本地 iframe 多尺寸预览：粘贴 HTML 直接预览，或填网址加载。跨域站点可能因 X-Frame-Options/CSP 拒绝嵌入而空白，这不是截图服务。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="html" data-zh="HTML 代码（优先，本地预览）" data-en="HTML code (preferred, local preview)">HTML 代码（优先，本地预览）</label><textarea id="html">&lt;h1 style=&#x27;font-family:sans-serif&#x27;&gt;Hello 预览&lt;/h1&gt;&lt;p style=&#x27;font-family:sans-serif&#x27;&gt;Responsive demo page&lt;/p&gt;</textarea>
+<label for="url" data-zh="或网址（留空则用上方 HTML）" data-en="Or URL (leave empty to use HTML above)">或网址（留空则用上方 HTML）</label><input id="url" type="text" value="">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 879。" data-en="Runs fully locally; input is never uploaded. Tool No. 879.">纯本地运行，输入不上传；编号 879。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+showPreview(); preview.textContent='';
+const sizes=[[L('电脑','Desktop'),1280],[L('平板','Tablet'),768],[L('手机','Phone'),375]];
+sizes.forEach(([name,w])=>{
+ let label=document.createElement('div');label.textContent=name+' '+w+'px';label.style.cssText='font-weight:700;margin:10px 0 4px';preview.appendChild(label);
+ let wrap=document.createElement('div');wrap.style.cssText='width:'+Math.min(w,860)+'px;max-width:100%;border:1px solid #ccc;overflow:hidden';
+ let fr=document.createElement('iframe');fr.setAttribute('sandbox','');fr.style.cssText='width:'+w+'px;height:260px;border:0;transform-origin:0 0;'+(w>860?'transform:scale('+(860/w)+');height:'+(260*860/w)+'px':'');
+ if(val('url').trim()) fr.src=val('url').trim(); else fr.srcdoc=val('html');
+ wrap.appendChild(fr);preview.appendChild(wrap);
+});
+return L('已生成电脑 1280 / 平板 768 / 手机 375 三种宽度的本地 iframe 预览。','Local iframe previews created at 1280 / 768 / 375 px.')+'\n'+L('注意：这是浏览器内嵌预览，不是服务器截图；目标站若设置 X-Frame-Options 或 CSP frame-ancestors，跨域嵌入会被拒绝而显示空白。','Note: in-browser embedding, not a server screenshot; X-Frame-Options / CSP frame-ancestors can block cross-origin embedding.');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"网站截图预览小帮手":"Responsive Preview (Local iframe)";
+  run();
+});
+run();
+</script></body></html>

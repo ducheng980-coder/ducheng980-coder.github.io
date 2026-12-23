@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NDJSON小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="NDJSON小帮手" data-en="NDJSON Converter">NDJSON小帮手</h1>
+<p class="desc" id="desc" data-zh="NDJSON/JSONL 与 JSON 数组互转，逐行报错定位。" data-en="Convert between NDJSON/JSONL and JSON arrays with per-line errors.">NDJSON/JSONL 与 JSON 数组互转，逐行报错定位。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="input" data-zh="输入文本" data-en="Input text">输入文本</label><textarea id="input">{&quot;id&quot;:1,&quot;name&quot;:&quot;a&quot;}
+{&quot;id&quot;:2,&quot;name&quot;:&quot;b&quot;}</textarea>
+<label for="dir" data-zh="方向" data-en="Direction">方向</label><select id="dir"><option value="to-json" data-zh="NDJSON → JSON 数组" data-en="NDJSON to JSON array" selected>NDJSON → JSON 数组</option><option value="to-ndjson" data-zh="JSON 数组 → NDJSON" data-en="JSON array to NDJSON">JSON 数组 → NDJSON</option></select>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 899。" data-en="Runs fully locally; input is never uploaded. Tool No. 899.">纯本地运行，输入不上传；编号 899。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let s=val('input').trim(); if(!s) throw new Error(L('请输入文本','Enter text'));
+if(val('dir')==='to-json'){
+ let lines=s.split('\n').filter(l=>l.trim()), arr=[], errs=[];
+ lines.forEach((l,i)=>{try{arr.push(JSON.parse(l))}catch(e){errs.push(L('第 ','Line ')+(i+1)+L(' 行：',': ')+e.message)}});
+ if(errs.length) throw new Error(errs.join('\n'));
+ return L('共 ','')+arr.length+L(' 条记录：',' record(s):')+'\n'+JSON.stringify(arr,null,2);
+}
+let data; try{data=JSON.parse(s)}catch(e){throw new Error('JSON '+L('解析失败：','parse error: ')+e.message)}
+if(!Array.isArray(data)) throw new Error(L('输入需为 JSON 数组','Input must be a JSON array'));
+return L('共 ','')+data.length+L(' 条记录：',' record(s):')+'\n'+data.map(x=>JSON.stringify(x)).join('\n');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"NDJSON小帮手":"NDJSON Converter";
+  run();
+});
+run();
+</script></body></html>

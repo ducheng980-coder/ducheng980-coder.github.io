@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MongoDB可视化小帮手 | MongoDB Query Workshop</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#166534"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Mo</text></svg><span data-zh="MongoDB可视化小帮手" data-en="MongoDB Query Workshop">MongoDB可视化小帮手</span></h1>
+<p class="sub" data-zh="本地查询工坊：生成 MongoDB find/aggregate 语句，粘贴 JSON 结果本地可视化。不直连数据库。" data-en="Local query workshop: generate MongoDB find/aggregate and visualize pasted JSON results. No direct DB connection.">本地查询工坊：生成 MongoDB find/aggregate 语句，粘贴 JSON 结果本地可视化。不直连数据库。</p>
+<div class="card">
+<label><span data-zh='集合名' data-en='Collection'>集合名</span> <input type="text" id="collIn" data-ph-zh="如：orders" data-ph-en="e.g. orders" placeholder="如：orders"></label><label><span data-zh='过滤条件 JSON' data-en='Filter JSON'>过滤条件 JSON</span> <input type="text" id="filterIn" data-ph-zh="如：{"status":1}" data-ph-en="e.g. {"status":1}" placeholder="如：{"status":1}"></label><label><span data-zh='返回字段（逗号分隔）' data-en='Fields (comma separated)'>返回字段（逗号分隔）</span> <input type="text" id="fieldsIn" data-ph-zh="如：city,value" data-ph-en="e.g. city,value" placeholder="如：city,value"></label><label><span data-zh='limit' data-en='Limit'>limit</span> <input type="number" id="limitIn" step="1"></label><label><span data-zh='粘贴结果数据（JSON 数组或 CSV）' data-en='Paste result data (JSON array or CSV)'>粘贴结果数据（JSON 数组或 CSV）</span> <textarea id="dataIn"></textarea></label><p class="hint" data-zh="本地查询工坊：生成查询语句 + 粘贴结果本地可视化；不直连数据库、不联网。" data-en="Local query workshop: generate the query and visualize pasted results locally; no direct DB connection, no network.">本地查询工坊：生成查询语句 + 粘贴结果本地可视化；不直连数据库、不联网。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成查询并可视化" data-en="Generate &amp; visualize">生成查询并可视化</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function parseDataRows(text){
+ text=text.trim();if(!text)throw new Error(t("请粘贴 JSON 数组或 CSV 结果数据。","Paste JSON array or CSV result data."));
+ if(text.startsWith("[")){const arr=JSON.parse(text);
+  if(!Array.isArray(arr)||!arr.length||typeof arr[0]!=="object")
+   throw new Error(t("JSON 须为对象数组。","JSON must be an array of objects."));
+  return arr}
+ const lines=text.split(/\n/).filter(l=>l.trim());
+ if(lines.length<2)throw new Error(t("CSV 至少需要表头与一行数据。","CSV needs a header and at least one row."));
+ const head=lines[0].split(",").map(s=>s.trim());
+ return lines.slice(1).map(line=>{const cells=line.split(",");
+  const o={};head.forEach((h,i)=>{const v=(cells[i]||"").trim();
+   o[h]=/^-?\d+(\.\d+)?$/.test(v)?parseFloat(v):v});return o})}
+function visualizeRows(rows){
+ const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+ const lines=[];
+ lines.push(t("结果行数 = ","Rows = ")+rows.length+t("，列 = ","; columns = ")+cols.join(", "));
+ lines.push(t("前 5 行预览：","Preview (first 5 rows):"));
+ rows.slice(0,5).forEach((r,i)=>lines.push((i+1)+". "+cols.map(c=>c+"="+r[c]).join(" | ")));
+ for(const c of cols){
+  const nums=rows.map(r=>r[c]).filter(v=>typeof v==="number");
+  if(nums.length>=2){const min=Math.min(...nums),max=Math.max(...nums);
+   const avg=nums.reduce((a,b)=>a+b,0)/nums.length;
+   lines.push(t("数值列 ","Numeric column ")+c+": min="+fmt(min,2)+", max="+fmt(max,2)+", avg="+fmt(avg,2));
+   const bars=nums.slice(0,12).map(v=>{
+    const len=max===min?10:Math.max(1,Math.round((v-min)/(max-min)*28)+1);
+    return "  "+fmt(v,1).padStart(8)+" "+"█".repeat(len)});
+   lines.push(bars.join("\n"))}}
+ return lines.join("\n")}
+const SAMPLE_ROWS='[{"time":"2026-12-23 09:00","city":"Beijing","value":42},{"time":"2026-12-23 10:00","city":"Beijing","value":57},{"time":"2026-12-23 11:00","city":"Shanghai","value":35},{"time":"2026-12-23 12:00","city":"Shanghai","value":68}]';
+
+function calc(){showErr("");const coll=$("collIn").value.trim(),limit=num("limitIn");
+ if(!/^[A-Za-z_][\w.]*$/.test(coll)){showErr(t("集合名格式不正确。","Invalid collection name."));return}
+ if(!Number.isInteger(limit)||limit<1||limit>10000){showErr(t("limit 须在 1-10000 之间。","limit must be 1-10000."));return}
+ let filter={};
+ const filterText=$("filterIn").value.trim();
+ if(filterText){try{filter=JSON.parse(filterText)}
+  catch(e){showErr(t("过滤条件不是有效 JSON。","Filter is not valid JSON."));return}}
+ const fields=$("fieldsIn").value.split(",").map(s=>s.trim()).filter(Boolean);
+ const projection=fields.length?"{"+fields.map(f=>f+": 1").join(", ")+", _id: 0}":"{}";
+ let rows;try{rows=parseDataRows($("dataIn").value)}
+ catch(e){showErr(e.message);return}
+ showOut(t("查询语句（本地生成，未直连数据库）：\n","Query (generated locally, no DB connection):\n")+
+  "db."+coll+".find("+JSON.stringify(filter)+", "+projection+").limit("+limit+")\n"+
+  "db."+coll+".aggregate([{ $match: "+JSON.stringify(filter)+" }, { $limit: "+limit+" }])\n"+
+  t("结果可视化：\n","Result visualization:\n")+visualizeRows(rows))}
+function sample(){$("collIn").value="orders";$("filterIn").value='{"status":1}';
+ $("fieldsIn").value="time,city,value";$("limitIn").value=100;$("dataIn").value=SAMPLE_ROWS;calc()}
+
+</script></body></html>

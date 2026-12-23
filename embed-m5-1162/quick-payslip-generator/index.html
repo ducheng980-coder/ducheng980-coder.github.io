@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>工资条生成器小帮手 | Payslip Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;border:1px solid #dde2ea;border-radius:10px}.grid{display:flex;flex-wrap:wrap;gap:6px}.grid button{min-width:104px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0f766e"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">薪</text></svg><span data-zh="工资条生成器小帮手" data-en="Payslip Generator">工资条生成器小帮手</span></h1>
+<p class="sub" data-zh="粘贴工资表 CSV（首行为表头），逐人排版生成可打印工资条文本，可隐藏敏感列并汇总数值列。本地处理不上传。" data-en="Paste a payroll CSV (first row = header) to generate printable payslip text per person, hide sensitive columns and total numeric columns. Local only, nothing uploaded.">粘贴工资表 CSV（首行为表头），逐人排版生成可打印工资条文本，可隐藏敏感列并汇总数值列。本地处理不上传。</p>
+<div class="card">
+<label style="display:block"><span data-zh='工资表 CSV（首行表头，逗号分隔）' data-en='Payroll CSV (header row, comma separated)'>工资表 CSV（首行表头，逗号分隔）</span>
+<textarea id="inp" data-ph-zh='姓名,基本工资,奖金,社保,实发' data-ph-en='Name,Base,Bonus,Social,Net pay' placeholder="姓名,基本工资,奖金,社保,实发"></textarea></label>
+<label><span data-zh='隐藏列（列名，逗号分隔）' data-en='Hidden columns (names, comma separated)'>隐藏列（列名，逗号分隔）</span>
+<input type="text" id="hideIn" data-ph-zh='如：社保' data-ph-en='e.g. Social' placeholder="如：社保"></label>
+<button type="button" id="printBtn" data-zh='打印本页' data-en='Print page'>打印本页</button>
+<p class="hint" data-zh='工资数据只在本机页面处理，不上传；打印或转发前请核对隐藏列设置。' data-en='Payroll data stays on this page; check hidden-column settings before printing or forwarding.'>工资数据只在本机页面处理，不上传；打印或转发前请核对隐藏列设置。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成工资条" data-en="Generate payslips">生成工资条</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+$("printBtn").addEventListener("click",()=>window.print());
+function parseCSV(text){const rows=[];let row=[],cell="",quoted=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(quoted){if(c==='"'){if(text[i+1]==='"'){cell+='"';i++}else quoted=false}else cell+=c}
+  else if(c==='"')quoted=true;
+  else if(c===","){row.push(cell);cell=""}
+  else if(c==="\n"||c==="\r"){if(c==="\r"&&text[i+1]==="\n")i++;
+   row.push(cell);cell="";if(row.some(v=>v.trim()!==""))rows.push(row);row=[]}
+  else cell+=c}
+ row.push(cell);if(row.some(v=>v.trim()!==""))rows.push(row);
+ return rows}
+function calc(){showErr("");const rows=parseCSV($("inp").value);
+ if(rows.length<2){showErr(t("请粘贴至少含表头和一行数据的 CSV。","Paste a CSV with a header and at least one data row."));return}
+ const head=rows[0].map(s=>s.trim());
+ if(head.some(h=>!h)){showErr(t("表头不能有空列名。","Header names must not be empty."));return}
+ const hide=$("hideIn").value.split(/[,，]/).map(s=>s.trim()).filter(Boolean);
+ const unknown=hide.filter(h=>!head.includes(h));
+ if(unknown.length){showErr(t("隐藏列不存在于表头："+unknown.join("、"),"Hidden column not in header: "+unknown.join(", ")));return}
+ const data=rows.slice(1);
+ for(let i=0;i<data.length;i++)if(data[i].length!==head.length){
+  showErr(t("第 "+(i+2)+" 行列数与表头不一致（"+data[i].length+" vs "+head.length+"）。",
+            "Row "+(i+2)+" has "+data[i].length+" columns, header has "+head.length+"."));return}
+ const slips=data.map((r,i)=>t("—— 工资条 #"+(i+1)+" ——","—— Payslip #"+(i+1)+" ——")+"\n"
+  +head.map((h,j)=>hide.includes(h)?null:h+": "+r[j].trim()).filter(Boolean).join("\n"));
+ const totals=head.map((h,j)=>{if(hide.includes(h))return null;
+  const vals=data.map(r=>parseFloat(r[j]));
+  return vals.every(Number.isFinite)?h+" = "+fmt(vals.reduce((a,b)=>a+b,0)):null}).filter(Boolean);
+ showOut(t("共生成 "+data.length+" 张工资条，已隐藏 "+hide.length+" 列"+(hide.length?"（"+hide.join("、")+"）":"")+"：\n\n",
+   "Generated "+data.length+" payslip(s), hidden columns: "+hide.length+(hide.length?" ("+hide.join(", ")+")":"")+":\n\n")
+  +slips.join("\n\n")
+  +(totals.length?t("\n\n数值列合计："," \n\nNumeric column totals: ").replace(" \n","\n")+totals.join("；"):"")
+  +t("\n（本地生成，未上传；可点「打印本页」打印裁剪。）","\n(Generated locally, not uploaded; use Print page to print and cut.)"))}
+function sample(){$("inp").value=t("姓名,基本工资,奖金,社保,实发\n张三,8000,1000,500,8500\n李四,9000,1500,600,9900",
+ "Name,Base,Bonus,Social,Net pay\nAlice,8000,1000,500,8500\nBob,9000,1500,600,9900");
+ $("hideIn").value=t("社保","Social");calc()}
+
+</script></body></html>

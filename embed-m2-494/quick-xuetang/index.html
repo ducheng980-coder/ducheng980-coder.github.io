@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血糖评估器小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">血糖评估器小帮手</h1><p id="desc">对照常用血糖阈值给出参考，非医疗诊断。</p>
+<label data-zh="血糖值 mmol/L" data-en="Glucose mmol/L">血糖值 mmol/L</label><input id="v" type="number" value="5.6" ><label data-zh="测量类型" data-en="Measurement type">测量类型</label><select id="kind"><option value="fast" data-zh="空腹" data-en="Fasting">空腹</option><option value="post" data-zh="餐后2小时" data-en="2h post-meal">餐后2小时</option><option value="rand" data-zh="随机" data-en="Random">随机</option></select>
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+function run(){let v=num("v"),k=val("kind");
+ if(!(v>0&&v<50))return out(L("请输入合理的血糖值（mmol/L）。","Enter a plausible glucose value in mmol/L."));
+ let zh,en;
+ if(k==="fast"){ if(v<6.1){zh="空腹血糖在正常参考范围（<6.1）";en="Fasting glucose in normal reference range (<6.1)";}
+  else if(v<7.0){zh="空腹血糖受损参考区间（6.1–6.9）";en="Impaired fasting glucose range (6.1-6.9)";}
+  else{zh="达到糖尿病空腹阈值参考（≥7.0），需复测确认";en="At/above diabetes fasting threshold (>=7.0); repeat testing needed";} }
+ else if(k==="post"){ if(v<7.8){zh="餐后2小时血糖在正常参考范围（<7.8）";en="2h glucose in normal reference range (<7.8)";}
+  else if(v<11.1){zh="糖耐量受损参考区间（7.8–11.0）";en="Impaired glucose tolerance range (7.8-11.0)";}
+  else{zh="达到糖尿病餐后阈值参考（≥11.1），需复测确认";en="At/above diabetes 2h threshold (>=11.1); repeat testing needed";} }
+ else{ if(v<11.1){zh="随机血糖未达11.1阈值参考";en="Random glucose below the 11.1 threshold reference";}
+  else{zh="随机血糖≥11.1，如伴典型症状需就医确认";en="Random glucose >=11.1; with typical symptoms, seek medical confirmation";} }
+ out(L(`血糖 ${v} mmol/L（${v*18.01559<0?"":(v*18.01559).toFixed(0)} mg/dL）：${zh}。\n⚠️ 仅为阈值参考，非医疗诊断；确诊需规范复测静脉血并咨询医生。低血糖（<3.9）请及时处理并就医。`,
+       `Glucose ${v} mmol/L (${(v*18.01559).toFixed(0)} mg/dL): ${en}.\nNote: threshold reference only, not a medical diagnosis. Diagnosis requires repeat venous testing and a doctor. Treat low glucose (<3.9) promptly.`));}
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"血糖评估器小帮手":"Blood Glucose Checker";
+ $("desc").textContent=lang==="zh"?"对照常用血糖阈值给出参考，非医疗诊断。":"Reference against common glucose thresholds. Not a medical diagnosis.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(true&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

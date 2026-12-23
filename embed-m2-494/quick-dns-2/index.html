@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNS记录查询速查</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="DNS记录查询速查" data-en="DNS Record Helper (Local)">DNS记录查询速查</h1>
+<p class="desc" id="desc" data-zh="本地工具：解析粘贴的 dig/nslookup 输出并校验记录格式、生成查询命令。本页不联网，不冒充在线查询结果。" data-en="Local tool: parse pasted dig/nslookup output, validate records, build lookup commands. No network, no fake live results.">本地工具：解析粘贴的 dig/nslookup 输出并校验记录格式、生成查询命令。本页不联网，不冒充在线查询结果。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="domain" data-zh="域名" data-en="Domain">域名</label><input id="domain" type="text" value="example.com">
+<label for="paste" data-zh="粘贴 dig / nslookup 输出或记录行（可选）" data-en="Paste dig / nslookup output or record lines (optional)">粘贴 dig / nslookup 输出或记录行（可选）</label><textarea id="paste">example.com. 3600 IN A 93.184.216.34
+example.com. 3600 IN MX 10 mail.example.com.</textarea>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 876。" data-en="Runs fully locally; input is never uploaded. Tool No. 876.">纯本地运行，输入不上传；编号 876。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let d=val('domain').trim().replace(/^https?:\/\//,'').split('/')[0];
+if(!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(d)) throw new Error(L('域名格式不正确','Invalid domain'));
+let lines=val('paste').split('\n').map(s=>s.trim()).filter(Boolean), parsed=[];
+const types=['A','AAAA','CNAME','MX','NS','TXT','SOA','PTR','SRV','CAA'];
+lines.forEach(line=>{
+ let m=line.match(/^(\S+)\s+(\d+)\s+IN\s+(\w+)\s+(.+)$/i);
+ if(m&&types.includes(m[3].toUpperCase())) parsed.push(m[1]+'  TTL='+m[2]+'  '+m[3].toUpperCase()+'  '+m[4]);
+ else if(/^(Address|Name|Server):/i.test(line)) parsed.push(line);
+});
+let cmds=types.slice(0,7).map(t=>'dig +short '+d+' '+t).join('\n');
+return L('说明：本页纯本地，不联网查询；以下是命令与粘贴内容的本地解析。','Note: fully local, no online lookup; below are commands and local parsing of your paste.')+'\n\n'+L('查询命令（在本机终端运行）：','Lookup commands (run in your terminal):')+'\n'+cmds+'\nnslookup -type=MX '+d+'\n\n'+L('解析到记录 ','Parsed ')+parsed.length+L(' 条：',' record(s):')+'\n'+(parsed.join('\n')||L('（无可解析记录行，格式应如 name TTL IN A 1.2.3.4）','(none; expected: name TTL IN A 1.2.3.4)'));
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"DNS记录查询速查":"DNS Record Helper (Local)";
+  run();
+});
+run();
+</script></body></html>

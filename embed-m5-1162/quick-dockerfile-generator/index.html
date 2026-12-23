@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Dockerfile生成工坊 | Dockerfile Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}canvas{max-width:100%;height:auto;background:repeating-conic-gradient(#e5e7eb 0% 25%,#fff 0% 50%) 0 0/20px 20px}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0369a1"/><text x="17" y="22" font-size="11" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">Dock</text></svg><span data-zh="Dockerfile生成工坊" data-en="Dockerfile Generator">Dockerfile生成工坊</span></h1>
+<p class="sub" data-zh="按运行时生成 Dockerfile，支持多阶段构建与端口配置。本地生成。" data-en="Generate a Dockerfile for your runtime with optional multi-stage build and port. Local only.">按运行时生成 Dockerfile，支持多阶段构建与端口配置。本地生成。</p>
+<div class="card">
+<label><span data-zh='运行时' data-en='Runtime'>运行时</span> <select id="runtimeIn"><option value="node" data-zh="Node.js" data-en="Node.js">Node.js</option><option value="python" data-zh="Python" data-en="Python">Python</option><option value="go" data-zh="Go" data-en="Go">Go</option><option value="java" data-zh="Java" data-en="Java">Java</option><option value="php" data-zh="PHP" data-en="PHP">PHP</option><option value="ruby" data-zh="Ruby" data-en="Ruby">Ruby</option><option value="rust" data-zh="Rust" data-en="Rust">Rust</option><option value="dotnet" data-zh=".NET" data-en=".NET">.NET</option><option value="nginx" data-zh="Nginx 静态站" data-en="Nginx static">Nginx 静态站</option></select></label><label><span data-zh='应用名' data-en='App name'>应用名</span> <input type="text" id="appIn" data-ph-zh="如：my-app" data-ph-en="e.g. my-app" placeholder="如：my-app"></label><label><span data-zh='端口' data-en='Port'>端口</span> <input type="number" id="portIn" step="1"></label><label><input type="checkbox" id="multiIn"> <span data-zh="多阶段构建" data-en="Multi-stage build">多阶段构建</span></label><p class="hint" data-zh="全部在本地浏览器处理，不上传。" data-en="All processing is local in your browser; nothing is uploaded.">全部在本地浏览器处理，不上传。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成 Dockerfile" data-en="Generate Dockerfile">生成 Dockerfile</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s;$("err").textContent=""}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>{Promise.resolve(calc()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+$("sampleBtn").addEventListener("click",()=>{Promise.resolve(sample()).catch(e=>showErr(t("处理失败：","Failed: ")+e.message))});
+function downloadLink(blob,name,zh,en){const box=$("dl");if(!box)return;box.textContent="";
+const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=name;
+a.dataset.zh=zh;a.dataset.en=en;a.textContent=t(zh,en);a.style.fontWeight="700";box.appendChild(a)}
+const utf8=s=>new TextEncoder().encode(s);
+const fromUtf8=b=>new TextDecoder().decode(b);
+const toHex=b=>[...b].map(x=>x.toString(16).padStart(2,"0")).join("");
+function fromHex(s){s=String(s).trim().replace(/^0x/i,"").replace(/[\s:_-]/g,"");
+if(!s||s.length%2||/[^0-9a-fA-F]/.test(s))throw new Error(t("十六进制格式不正确","invalid hex"));
+const o=new Uint8Array(s.length/2);for(let i=0;i<o.length;i++)o[i]=parseInt(s.substr(i*2,2),16);return o}
+
+
+function calc(){showErr("");const rt=$("runtimeIn").value,app=$("appIn").value.trim(),port=num("portIn"),multi=$("multiIn").checked;
+ if(!/^[a-z0-9][a-z0-9-]*$/.test(app)){showErr(t("应用名须为小写字母、数字与短横线。","App name must be lowercase letters, digits and dashes."));return}
+ if(!Number.isInteger(port)||port<1||port>65535){showErr(t("端口须在 1-65535 之间。","Port must be 1-65535."));return}
+ const T={
+ node:{build:"FROM node:20-alpine AS build\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci\nCOPY . .\nRUN npm run build",
+  run:"FROM node:20-alpine\nWORKDIR /app\nENV NODE_ENV=production\nCOPY --from=build /app/dist ./dist\nCOPY --from=build /app/node_modules ./node_modules",
+  single:"FROM node:20-alpine\nWORKDIR /app\nCOPY package*.json ./\nRUN npm ci --omit=dev\nCOPY . .",cmd:'CMD ["node", "dist/index.js"]'},
+ python:{build:"FROM python:3.12-slim AS build\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir --target=/deps -r requirements.txt",
+  run:"FROM python:3.12-slim\nWORKDIR /app\nCOPY --from=build /deps /usr/local/lib/python3.12/site-packages\nCOPY . .",
+  single:"FROM python:3.12-slim\nWORKDIR /app\nCOPY requirements.txt .\nRUN pip install --no-cache-dir -r requirements.txt\nCOPY . .",cmd:'CMD ["python", "app.py"]'},
+ go:{build:"FROM golang:1.22-alpine AS build\nWORKDIR /src\nCOPY . .\nRUN CGO_ENABLED=0 go build -o /"+app+" .",
+  run:"FROM alpine:3.20\nWORKDIR /app\nCOPY --from=build /"+app+" ./"+app,
+  single:"FROM golang:1.22-alpine\nWORKDIR /src\nCOPY . .\nRUN go build -o /usr/local/bin/"+app+" .",cmd:'CMD ["./'+app+'"]'},
+ java:{build:"FROM maven:3.9-eclipse-temurin-21 AS build\nWORKDIR /src\nCOPY . .\nRUN mvn -q package -DskipTests",
+  run:"FROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY --from=build /src/target/*.jar app.jar",
+  single:"FROM eclipse-temurin:21-jre-alpine\nWORKDIR /app\nCOPY target/*.jar app.jar",cmd:'CMD ["java", "-jar", "app.jar"]'},
+ php:{build:"FROM composer:2 AS build\nWORKDIR /app\nCOPY . .\nRUN composer install --no-dev --optimize-autoloader",
+  run:"FROM php:8.3-apache\nCOPY --from=build /app /var/www/html",
+  single:"FROM php:8.3-apache\nCOPY . /var/www/html",cmd:'CMD ["apache2-foreground"]'},
+ ruby:{build:"FROM ruby:3.3-slim AS build\nWORKDIR /app\nCOPY Gemfile* ./\nRUN bundle install",
+  run:"FROM ruby:3.3-slim\nWORKDIR /app\nCOPY --from=build /usr/local/bundle /usr/local/bundle\nCOPY . .",
+  single:"FROM ruby:3.3-slim\nWORKDIR /app\nCOPY Gemfile* ./\nRUN bundle install\nCOPY . .",cmd:'CMD ["ruby", "app.rb"]'},
+ rust:{build:"FROM rust:1.78-slim AS build\nWORKDIR /src\nCOPY . .\nRUN cargo build --release",
+  run:"FROM debian:bookworm-slim\nWORKDIR /app\nCOPY --from=build /src/target/release/"+app+" ./"+app,
+  single:"FROM rust:1.78-slim\nWORKDIR /src\nCOPY . .\nRUN cargo build --release && cp target/release/"+app+" /usr/local/bin/",cmd:'CMD ["./'+app+'"]'},
+ dotnet:{build:"FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build\nWORKDIR /src\nCOPY . .\nRUN dotnet publish -c Release -o /out",
+  run:"FROM mcr.microsoft.com/dotnet/aspnet:8.0\nWORKDIR /app\nCOPY --from=build /out .",
+  single:"FROM mcr.microsoft.com/dotnet/aspnet:8.0\nWORKDIR /app\nCOPY out/ .",cmd:'CMD ["dotnet", "'+app+'.dll"]'},
+ nginx:{build:"FROM node:20-alpine AS build\nWORKDIR /app\nCOPY . .\nRUN npm ci && npm run build",
+  run:"FROM nginx:1.27-alpine\nCOPY --from=build /app/dist /usr/share/nginx/html",
+  single:"FROM nginx:1.27-alpine\nCOPY . /usr/share/nginx/html",cmd:'CMD ["nginx", "-g", "daemon off;"]'}};
+ if(!T[rt]){showErr(t("请选择运行时。","Choose a runtime."));return}
+ const d=T[rt];
+ const body=(multi?d.build+"\n\n"+d.run:d.single)+"\nEXPOSE "+port+"\n"+d.cmd+"\n";
+ showOut(t("生成完成："+rt+" 运行时"+(multi?"（多阶段构建）":"（单阶段）")+"，应用 = "+app+"，端口 = "+port+"\n# Dockerfile\n",
+           "Generated: "+rt+" runtime"+(multi?" (multi-stage)":" (single stage)")+", app = "+app+", port = "+port+"\n# Dockerfile\n")+body)}
+function sample(){$("runtimeIn").value="node";$("appIn").value="my-app";$("portIn").value=3000;$("multiIn").checked=true;return calc()}
+
+</script></body></html>

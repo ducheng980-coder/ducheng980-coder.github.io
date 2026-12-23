@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>浮点数转换 IEEE小帮手</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="浮点数转换 IEEE小帮手" data-en="IEEE 754 Float Converter">浮点数转换 IEEE小帮手</h1>
+<p class="desc" id="desc" data-zh="小数与 32/64 位浮点二进制、十六进制互转，拆解符号/指数/尾数。" data-en="Decimal to IEEE 754 float32/64 bits and hex, with field breakdown.">小数与 32/64 位浮点二进制、十六进制互转，拆解符号/指数/尾数。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="x" data-zh="十进制小数" data-en="Decimal number">十进制小数</label><input id="x" type="text" value="3.14">
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 866。" data-en="Runs fully locally; input is never uploaded. Tool No. 866.">纯本地运行，输入不上传；编号 866。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let x=Number(val('x')); if(val('x').trim()===''||isNaN(x)) throw new Error(L('数值无效','Invalid number'));
+function conv(bytes,bits,eb,mb){
+ let dv=new DataView(new ArrayBuffer(bytes));
+ if(bits===32)dv.setFloat32(0,x);else dv.setFloat64(0,x);
+ let hex='',bin='';for(let i=0;i<bytes;i++){let b=dv.getUint8(i);hex+=b.toString(16).padStart(2,'0').toUpperCase();bin+=b.toString(2).padStart(8,'0')}
+ let back=bits===32?dv.getFloat32(0):dv.getFloat64(0);
+ return bits+L(' 位：0x','-bit: 0x')+hex+'\n'+L('二进制：','Binary: ')+bin[0]+' '+bin.slice(1,1+eb)+' '+bin.slice(1+eb)+'\n'+L('符号位 ','Sign ')+bin[0]+L('，指数位 ',' , exponent ')+bin.slice(1,1+eb)+L('，尾数位 ',' , mantissa ')+bin.slice(1+eb)+'\n'+L('实际存储值：','Stored value: ')+back;
+}
+return conv(4,32,8,23)+'\n\n'+conv(8,64,11,52);
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"浮点数转换 IEEE小帮手":"IEEE 754 Float Converter";
+  run();
+});
+run();
+</script></body></html>

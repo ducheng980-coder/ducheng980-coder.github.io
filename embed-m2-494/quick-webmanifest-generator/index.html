@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PWA 应用清单生成工坊</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:15px;line-height:1.65}
+.note{font-size:13px;color:#778}a.dl{display:inline-block;margin-top:12px;background:#e8ecf7;color:#234;border-radius:8px;padding:9px 16px;text-decoration:none;font-weight:600}
+@media(max-width:560px){main{margin:0;border-radius:0}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">PWA 应用清单生成工坊</h1><p id="desc">填写应用信息，生成标准 manifest.webmanifest 并校验必填项、颜色、图标与起始网址。</p>
+<label data-zh="应用全名 name" data-en="App name">应用全名 name</label><input id="name" type="text" value="My Shop Tools">
+<label data-zh="短名称 short_name（桌面图标下显示）" data-en="Short name (under home-screen icon)">短名称 short_name（桌面图标下显示）</label><input id="short" type="text" value="ShopTools">
+<label data-zh="描述 description" data-en="Description">描述 description</label><textarea id="sdesc" rows="2">Free local tools for shop owners.</textarea>
+<label data-zh="起始网址 start_url" data-en="Start URL">起始网址 start_url</label><input id="start" type="text" value="/">
+<label data-zh="作用域 scope（留空则与 start_url 同目录）" data-en="Scope (blank = start_url directory)">作用域 scope（留空则与 start_url 同目录）</label><input id="scope" type="text" value="">
+<label data-zh="显示模式 display" data-en="Display mode">显示模式 display</label><select id="display">
+<option value="standalone">standalone</option><option value="fullscreen">fullscreen</option>
+<option value="minimal-ui">minimal-ui</option><option value="browser">browser</option></select>
+<label data-zh="方向 orientation" data-en="Orientation">方向 orientation</label><select id="orient">
+<option value="any">any</option><option value="portrait">portrait</option><option value="landscape">landscape</option></select>
+<label data-zh="主题色 theme_color" data-en="Theme color">主题色 theme_color</label><input id="theme" type="text" value="#315efb">
+<label data-zh="背景色 background_color" data-en="Background color">背景色 background_color</label><input id="bg" type="text" value="#ffffff">
+<label data-zh="语言 lang" data-en="Language">语言 lang</label><input id="lang2" type="text" value="zh-CN">
+<label data-zh="图标 icons（每行：路径 尺寸 类型 用途，如 /icon-192.png 192x192 image/png any）" data-en="Icons (one per line: src sizes type purpose)">图标 icons（每行：路径 尺寸 类型 用途，如 /icon-192.png 192x192 image/png any）</label>
+<textarea id="icons" rows="3">/icon-192.png 192x192 image/png any
+/icon-512.png 512x512 image/png any
+/icon-maskable-512.png 512x512 image/png maskable</textarea>
+<button class="act" id="runBtn" type="button" data-zh="生成并校验" data-en="Generate and validate">生成并校验</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。把生成文件放到网站根目录，并在页面 head 中加入输出里的 link 标签。" data-en="Runs locally; no data is uploaded. Put the file at your site root and add the link tag from the output to your page head.">纯本地运行，不上传数据。把生成文件放到网站根目录，并在页面 head 中加入输出里的 link 标签。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const val=id=>$(id).value.trim();
+function run(){
+ const name=val("name"),short=val("short"),start=val("start")||"/";
+ const errs=[],warns=[];
+ if(!name)errs.push(L("name 不能为空","name is required"));
+ if(!short)errs.push(L("short_name 不能为空","short_name is required"));
+ if(short.length>12)warns.push(L("short_name 超过 12 字符，桌面上可能被截断","short_name over 12 chars may be truncated on home screens"));
+ const hexOk=v=>/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i.test(v);
+ const theme=val("theme"),bg=val("bg");
+ if(theme&&!hexOk(theme))errs.push(L("theme_color 不是合法十六进制颜色：","theme_color is not a valid hex color: ")+theme);
+ if(bg&&!hexOk(bg))errs.push(L("background_color 不是合法十六进制颜色：","background_color is not a valid hex color: ")+bg);
+ let scope=val("scope");
+ if(!scope){try{scope=new URL(start,"https://example.com").pathname.replace(/[^/]*$/,"")||"/"}catch(e){scope="/"}}
+ try{const su=new URL(start,"https://example.com"),sc=new URL(scope,"https://example.com");
+  if(!su.pathname.startsWith(sc.pathname))errs.push(L("start_url 不在 scope 范围内，浏览器会拒绝安装","start_url is outside scope; browsers will refuse install"));
+ }catch(e){errs.push(L("start_url/scope 不是合法网址","start_url/scope is not a valid URL"))}
+ const icons=[];let has192=false,has512=false,hasMask=false;
+ for(const line of val("icons").split(/\n/).map(s=>s.trim()).filter(Boolean)){
+  const parts=line.split(/\s+/);
+  if(parts.length<2||!/^(\d+x\d+|any)$/.test(parts[1])){errs.push(L("图标行格式应为「路径 尺寸 类型 用途」：","Icon line must be 'src sizes type purpose': ")+line);continue}
+  const icon={src:parts[0],sizes:parts[1]};
+  if(parts[2])icon.type=parts[2];
+  if(parts[3]){if(!/^(any|maskable|monochrome)( (any|maskable|monochrome))*$/.test(parts.slice(3).join(" ")))
+    errs.push(L("图标用途只能是 any/maskable/monochrome：","Icon purpose must be any/maskable/monochrome: ")+line);
+   icon.purpose=parts.slice(3).join(" ")}
+  if(parts[1].split("x").map(Number).some(n=>n>=192))has192=true;
+  if(parts[1].split("x").map(Number).some(n=>n>=512))has512=true;
+  if(icon.purpose&&icon.purpose.includes("maskable"))hasMask=true;
+  icons.push(icon);
+ }
+ if(!icons.length)errs.push(L("至少需要一个图标","At least one icon is required"));
+ if(!has192)warns.push(L("缺 192px 以上图标，多数浏览器不给安装提示","No icon >=192px; most browsers will not offer install"));
+ if(!has512)warns.push(L("缺 512px 图标，启动画面可能模糊","No 512px icon; splash screen may look blurry"));
+ if(!hasMask)warns.push(L("没有 maskable 图标，安卓自适应图标可能被裁切","No maskable icon; Android adaptive icons may crop yours"));
+ const manifest={name,short_name:short};
+ if(val("sdesc"))manifest.description=val("sdesc");
+ manifest.start_url=start;manifest.scope=scope;
+ manifest.display=$("display").value;manifest.orientation=$("orient").value;
+ if(bg)manifest.background_color=bg;
+ if(theme)manifest.theme_color=theme;
+ if(val("lang2"))manifest.lang=val("lang2");
+ manifest.icons=icons;
+ const json=JSON.stringify(manifest,null,2);
+ let out="";
+ out+=(errs.length?L("校验未通过：\n","Validation failed:\n")+errs.map(e=>"✗ "+e).join("\n")+"\n"
+                  :L("校验通过 ✓（必填、颜色、图标格式、start_url 在 scope 内）\n","Validation passed (required fields, colors, icon format, start_url within scope)\n"));
+ if(warns.length)out+=warns.map(w=>"⚠ "+w).join("\n")+"\n";
+ out+="\nmanifest.webmanifest:\n"+json+"\n\n"+L("页面 head 中加入：\n","Add to page head:\n")
+   +'<link rel="manifest" href="/manifest.webmanifest">\n'
+   +'<meta name="theme-color" content="'+(theme||"#ffffff")+'">';
+ $("result").textContent=out;
+ const old=document.getElementById("dl");if(old)old.remove();
+ if(!errs.length){
+  const a=document.createElement("a");a.id="dl";a.className="dl";
+  a.href=URL.createObjectURL(new Blob([json],{type:"application/manifest+json"}));
+  a.download="manifest.webmanifest";a.textContent=L("下载 manifest.webmanifest","Download manifest.webmanifest");
+  $("result").after(a);
+ }
+}
+$("runBtn").addEventListener("click",()=>{try{run()}catch(e){$("result").textContent=L("出错：","Error: ")+e.message}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"PWA 应用清单生成工坊":"PWA Web App Manifest Generator";
+ $("desc").textContent=lang==="zh"?"填写应用信息，生成标准 manifest.webmanifest 并校验必填项、颜色、图标与起始网址。"
+  :"Fill in app info to generate a standard manifest.webmanifest with validation of required fields, colors, icons and start URL.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+ if($("result").textContent)run();
+});
+</script></body></html>

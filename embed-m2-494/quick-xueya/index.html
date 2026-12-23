@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>血压评估器小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">血压评估器小帮手</h1><p id="desc">对照中国高血压防治指南分级给出参考，非医疗诊断。</p>
+<label data-zh="收缩压 mmHg" data-en="Systolic mmHg">收缩压 mmHg</label><input id="sys" type="number" value="128" ><label data-zh="舒张压 mmHg" data-en="Diastolic mmHg">舒张压 mmHg</label><input id="dia" type="number" value="82" >
+<button class="act" id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+function run(){let s=num("sys"),d=num("dia");
+ if(!(s>50&&s<300&&d>30&&d<200))return out(L("请输入合理的血压值。","Enter plausible blood pressure values."));
+ let g; // 0 normal 1 high-normal 2,3,4 grades
+ const grade=(v,a,b,c)=>v>=c?4:v>=b?3:v>=a?2:0;
+ g=Math.max(s>=140||d>=90?Math.max(grade(s,140,160,180),grade(d,90,100,110)):0,(s>=120||d>=80)?1:0);
+ const zh=["正常血压（<120/80）","正常高值（120–139/80–89）","高血压1级（140–159/90–99）","高血压2级（160–179/100–109）","高血压3级（≥180/110）"];
+ const en=["Normal (<120/80)","High-normal (120-139/80-89)","Grade 1 hypertension (140-159/90-99)","Grade 2 hypertension (160-179/100-109)","Grade 3 hypertension (>=180/110)"];
+ const advZh=["保持健康生活方式，定期测量。","减少盐摄入、控制体重、规律运动并复测。","建议就医评估并规范复测。","建议尽快就医。","建议立即就医评估。"];
+ const advEn=["Keep a healthy lifestyle and measure regularly.","Reduce salt, control weight, exercise, and re-measure.","See a doctor for assessment and repeat measurement.","See a doctor soon.","Seek medical assessment promptly."];
+ out(L(`血压 ${s}/${d} mmHg：${zh[g]}。${advZh[g]}\n⚠️ 本结果仅为分级参考，不能替代医疗诊断；单次测量不确诊，请多次规范测量并咨询医生。`,
+       `BP ${s}/${d} mmHg: ${en[g]}. ${advEn[g]}\nNote: reference grading only, not a medical diagnosis. One reading does not diagnose; measure repeatedly and consult a doctor.`));}
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"血压评估器小帮手":"Blood Pressure Checker";
+ $("desc").textContent=lang==="zh"?"对照中国高血压防治指南分级给出参考，非医疗诊断。":"Reference grading per Chinese hypertension guidelines. Not a medical diagnosis.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(true&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>飞机大战小游戏小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">飞机大战小游戏小帮手</h1><p id="desc">点运行开始/暂停；方向键或按钮移动飞机，自动射击敌机。</p>
+<canvas id="cv" width="480" height="520"></canvas><div style="text-align:center"><button class="act sec" id="leftBtn" type="button">◀</button><button class="act sec" id="rightBtn" type="button">▶</button></div>
+<button class="act" id="runBtn" type="button" data-zh="开始/暂停" data-en="Start/Pause">开始/暂停</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let playing=false,px=240,enemies=[],bullets=[],score=0,lives=3,frame=0,raf=0;
+function draw(){const c=$("cv"),g=c.getContext("2d");g.fillStyle="#10182e";g.fillRect(0,0,480,520);
+ g.font="34px sans-serif";g.fillText("✈️",px-17,500);
+ g.font="28px sans-serif";for(const e of enemies)g.fillText("🛸",e.x-14,e.y);
+ g.fillStyle="#ffd34d";for(const b of bullets)g.fillRect(b.x-2,b.y,4,12);
+ g.fillStyle="#fff";g.font="16px sans-serif";g.fillText("Score "+score+"  Lives "+lives,12,24);}
+function step(){if(!playing)return;frame++;
+ if(frame%45===0)enemies.push({x:30+Math.random()*420,y:-20,v:1.6+Math.random()*1.6});
+ if(frame%14===0)bullets.push({x:px,y:465});
+ bullets.forEach(b=>b.y-=8);enemies.forEach(e=>e.y+=e.v);
+ for(const b of bullets)for(const e of enemies)if(Math.abs(b.x-e.x)<24&&Math.abs(b.y-e.y)<24){e.dead=true;b.dead=true;score+=10;}
+ enemies=enemies.filter(e=>{if(e.y>520){lives--;return false;}return !e.dead;});
+ bullets=bullets.filter(b=>b.y>0&&!b.dead);
+ if(lives<=0){playing=false;draw();out(L(`游戏结束，得分 ${score}。点运行重新开始。`,`Game over. Score ${score}. Press Run to restart.`));return;}
+ draw();raf=requestAnimationFrame(step);}
+function status(){out(L(`得分 ${score}，生命 ${lives}。${playing?"战斗中！":"点运行开始。"}`,`Score ${score}, lives ${lives}. ${playing?"In battle!":"Press Run to start."}`));}
+function run(){if(lives<=0){score=0;lives=3;enemies=[];bullets=[];}
+ playing=!playing;status();if(playing)raf=requestAnimationFrame(step);else cancelAnimationFrame(raf);}
+function init(){draw();status();
+ $("leftBtn").onclick=()=>{px=Math.max(25,px-28);draw();};$("rightBtn").onclick=()=>{px=Math.min(455,px+28);draw();};
+ document.addEventListener("keydown",e=>{if(e.key==="ArrowLeft")px=Math.max(25,px-24);if(e.key==="ArrowRight")px=Math.min(455,px+24);if(!playing)draw();});}
+refresh=status;
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"飞机大战小游戏小帮手":"Plane Shooter";
+ $("desc").textContent=lang==="zh"?"点运行开始/暂停；方向键或按钮移动飞机，自动射击敌机。":"Press Run to start/pause. Move with arrow keys or buttons; firing is automatic.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>2048数字游戏小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">2048数字游戏小帮手</h1><p id="desc">方向键或按钮移动，相同数字合并，拼出2048。点运行新局。</p>
+<div id="board" class="board"></div><div style="text-align:center"><button class="act sec" data-dir="up" type="button">↑</button><button class="act sec" data-dir="left" type="button">←</button><button class="act sec" data-dir="down" type="button">↓</button><button class="act sec" data-dir="right" type="button">→</button></div>
+<button class="act" id="runBtn" type="button" data-zh="新局" data-en="New Game">新局</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+let G=[],score=0;
+function add(){let e=[];G.forEach((r,y)=>r.forEach((v,x)=>{if(!v)e.push([x,y]);}));
+ if(e.length){let[x,y]=e[Math.floor(Math.random()*e.length)];G[y][x]=Math.random()<.9?2:4;}}
+function draw(){const bd=$("board");bd.style.gridTemplateColumns="repeat(4,64px)";bd.replaceChildren();
+ G.flat().forEach(v=>{const d=document.createElement("div");d.className="cell";d.style.width="64px";d.style.height="64px";d.style.lineHeight="64px";d.style.fontSize="20px";d.style.fontWeight="700";
+  d.textContent=v||"";if(v)d.style.background=`hsl(${40-Math.log2(v)*4},90%,${88-Math.log2(v)*4}%)`;bd.appendChild(d);});
+ out(L(`得分 ${score}，最大数字 ${Math.max(...G.flat())}。`,`Score ${score}, largest tile ${Math.max(...G.flat())}.`));}
+function slide(row){let a=row.filter(v=>v);for(let i=0;i<a.length-1;i++)if(a[i]===a[i+1]){a[i]*=2;score+=a[i];a.splice(i+1,1);}while(a.length<4)a.push(0);return a;}
+function move(dir){let old=JSON.stringify(G);
+ if(dir==="left")G=G.map(slide);if(dir==="right")G=G.map(r=>slide(r.slice().reverse()).reverse());
+ if(dir==="up"||dir==="down"){let T=G[0].map((_,x)=>G.map(r=>r[x]));
+  T=T.map(r=>dir==="up"?slide(r):slide(r.slice().reverse()).reverse());G=T[0].map((_,x)=>T.map(r=>r[x]));}
+ if(JSON.stringify(G)!==old)add();draw();}
+function run(){G=Array.from({length:4},()=>Array(4).fill(0));score=0;add();add();draw();}
+function init(){run();document.querySelectorAll("[data-dir]").forEach(b=>b.onclick=()=>move(b.dataset.dir));
+ document.addEventListener("keydown",e=>{const m={ArrowUp:"up",ArrowDown:"down",ArrowLeft:"left",ArrowRight:"right"};if(m[e.key]){e.preventDefault();move(m[e.key]);}});}
+refresh=draw;
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"2048数字游戏小帮手":"2048 Game";
+ $("desc").textContent=lang==="zh"?"方向键或按钮移动，相同数字合并，拼出2048。点运行新局。":"Move with arrow keys or buttons; equal tiles merge. Reach 2048. Press Run for a new game.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(false&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

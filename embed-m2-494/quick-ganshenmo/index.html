@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>今天干什么小帮手</title><style>
+*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;background:#f4f6fb;color:#172033}
+main{max-width:860px;margin:24px auto;padding:24px;background:#fff;border-radius:16px;box-shadow:0 4px 24px #0001}
+h1{font-size:26px;margin:0 40px 8px 0}p{color:#556;line-height:1.6}
+#langBtn{float:right;padding:8px 14px;border:1px solid #ccd;border-radius:20px;background:#eef2ff;cursor:pointer}
+label{display:block;margin:14px 0 5px;font-weight:600}input,select,textarea{width:100%;padding:10px;border:1px solid #ccd;border-radius:8px;font-size:16px}
+button.act{margin:16px 8px 0 0;padding:11px 22px;border:0;border-radius:9px;background:#315efb;color:#fff;font-size:16px;cursor:pointer}
+button.sec{background:#e8ecf7;color:#234}
+#result{white-space:pre-wrap;word-break:break-word;background:#f0f4ff;border:1px solid #d5defc;border-radius:10px;padding:16px;margin-top:18px;min-height:56px;font-size:16px;line-height:1.65}
+.board{display:grid;gap:3px;margin:16px auto;width:max-content;max-width:100%}
+.cell{width:34px;height:34px;padding:0;border:1px solid #b9c4dd;background:#fbfcff;border-radius:5px;font-size:16px;cursor:pointer;text-align:center}
+.cell.on{background:#315efb;color:#fff}.cell.pop{background:#d9f2e3;color:#18794e}
+canvas{display:block;margin:14px auto;max-width:100%;background:#10182e;border-radius:12px;touch-action:none}
+.big{font-size:44px;text-align:center;margin:16px}.note{font-size:13px;color:#778}
+@media(max-width:560px){main{margin:0;border-radius:0}.cell{width:26px;height:26px;font-size:13px}}
+</style></head><body><main>
+<button id="langBtn" type="button">EN / 中文</button>
+<h1 id="title">今天干什么小帮手</h1><p id="desc">选类别，随机抽一张任务卡。</p>
+<label data-zh="类别" data-en="Category">类别</label><select id="cat"><option value="all" data-zh="全部" data-en="All">全部</option><option value="move" data-zh="运动" data-en="Move">运动</option><option value="learn" data-zh="学习" data-en="Learn">学习</option><option value="home" data-zh="生活" data-en="Home">生活</option><option value="fun" data-zh="趣味" data-en="Fun">趣味</option></select>
+<button class="act" id="runBtn" type="button" data-zh="抽任务卡" data-en="Draw Card">抽任务卡</button>
+<pre id="result" aria-live="polite"></pre>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally; no data is uploaded.">纯本地运行，不上传数据。</p>
+</main><script>
+"use strict";
+let lang="zh";
+const $=id=>document.getElementById(id);
+const L=(zh,en)=>lang==="zh"?zh:en;
+const out=t=>{$("result").textContent=t;};
+const val=id=>$(id).value;
+const num=id=>parseFloat($(id).value);
+const fmt=(x,d=6)=>{if(!isFinite(x))return String(x);let s=Number(x.toPrecision(d)).toString();return s;};
+let refresh=null;
+
+const TASKS={move:[["快走20分钟","Walk briskly for 20 minutes"],["做30个深蹲","Do 30 squats"],["拉伸10分钟","Stretch for 10 minutes"],["爬楼梯上下3趟","Climb stairs up and down 3 times"]],
+learn:[["读10页书","Read 10 pages"],["学5个新单词","Learn 5 new words"],["看一节公开课","Watch one open lecture"],["写200字日记","Write a 200-word journal"]],
+home:[["整理一个抽屉","Tidy one drawer"],["给植物浇水","Water the plants"],["做一顿简单晚餐","Cook a simple dinner"],["清理手机相册20张","Delete 20 old photos"]],
+fun:[["画一幅小画","Draw a small picture"],["听一张完整专辑","Listen to a full album"],["给朋友发条问候","Send a friend a hello"],["拍一张今日天空","Photograph today's sky"]]};
+let drawn=0,last=null;
+function run(){let c=val("cat");let pool=c==="all"?Object.values(TASKS).flat():TASKS[c];
+ last=pool[Math.floor(Math.random()*pool.length)];drawn++;
+ out(L(`任务卡：${last[0]}（已抽 ${drawn} 张）`,`Task card: ${last[1]} (drawn ${drawn})`));}
+
+$("runBtn").addEventListener("click",()=>{try{const r=run();if(r&&r.catch)r.catch(e=>out(L("出错：","Error: ")+e.message));}catch(e){out(L("出错：","Error: ")+e.message);}});
+$("langBtn").addEventListener("click",()=>{
+ lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+ $("title").textContent=lang==="zh"?"今天干什么小帮手":"What To Do Today";
+ $("desc").textContent=lang==="zh"?"选类别，随机抽一张任务卡。":"Pick a category and draw a random task card.";
+ document.title=$("title").textContent;
+ document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en;});
+ if(refresh)refresh();else if(true&&$("result").textContent){try{const r=run();if(r&&r.catch)r.catch(()=>{});}catch(e){}}
+});
+if(typeof init==="function")init();
+</script></body></html>

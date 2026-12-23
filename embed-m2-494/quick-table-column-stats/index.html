@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表格列统计工坊</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7fb;color:#1c1e26}
+.wrap{max-width:880px;margin:0 auto;padding:20px 16px 48px}header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+h1{font-size:24px;margin:6px 0}.desc{color:#555;line-height:1.6}.card{background:#fff;border:1px solid #e3e6ef;border-radius:14px;padding:18px;margin-top:16px}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #c9cede;border-radius:9px;font-size:15px;background:#fff;color:#1c1e26}
+input[type=color]{height:44px;padding:4px}textarea{min-height:110px;font-family:ui-monospace,monospace}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}button{padding:10px 20px;border:0;border-radius:9px;background:#4f7cff;color:#fff;font-size:15px;cursor:pointer}
+button.ghost{background:#e8ecf7;color:#24304d}#langBtn{background:#24304d;white-space:nowrap}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1420;color:#d7e3ff;border-radius:12px;padding:16px;min-height:70px;font-size:14px;line-height:1.65;overflow:auto}
+#preview{margin-top:14px;overflow:auto}.foot{color:#888;font-size:13px;margin-top:14px;line-height:1.6}
+@media(prefers-color-scheme:dark){body{background:#14161a;color:#f2f3f5}.card{background:#1d2026;border-color:#2a2e36}input,textarea,select{background:#14161a;color:#f2f3f5;border-color:#3a3f4a}.desc{color:#aab}}</style></head>
+<body><div class="wrap">
+<header><div><h1 id="title" data-zh="表格列统计工坊" data-en="Table Column Statistics">表格列统计工坊</h1>
+<p class="desc" id="desc" data-zh="【换题】原题 CSV/JSON 转换与 529 等价，换为表格列统计：粘贴 CSV/TSV，逐列算类型、计数、数值汇总与高频值。" data-en="[Replacement] Original CSV/JSON converter duplicates No.529; replaced with per-column table statistics for CSV/TSV.">【换题】原题 CSV/JSON 转换与 529 等价，换为表格列统计：粘贴 CSV/TSV，逐列算类型、计数、数值汇总与高频值。</p></div>
+<button id="langBtn" type="button">EN</button></header>
+<div class="card">
+<label for="data" data-zh="表格数据（CSV 或 TSV，首行表头）" data-en="Table data (CSV or TSV, header row)">表格数据（CSV 或 TSV，首行表头）</label><textarea id="data">name,score,city
+Alice,90,Beijing
+Bob,75,Shanghai
+Carol,90,Beijing</textarea>
+<div class="row"><button id="runBtn" type="button" data-zh="运行" data-en="Run">运行</button>
+<button id="copyBtn" type="button" class="ghost" data-zh="复制结果" data-en="Copy result">复制结果</button></div>
+<div id="preview" style="display:none"></div>
+<pre id="out"></pre>
+<p class="foot" data-zh="纯本地运行，输入不上传；编号 901。" data-en="Runs fully locally; input is never uploaded. Tool No. 901.">纯本地运行，输入不上传；编号 901。</p>
+</div></div>
+<script>
+"use strict";
+let lang="zh";
+const preview=document.getElementById("preview");
+function L(zh,en){return lang==="zh"?zh:en}
+function val(id){return document.getElementById(id).value}
+function num(id){return parseFloat(val(id))}
+function showPreview(){preview.style.display="block"}
+function runTool(){
+let raw=val('data').trim(); if(!raw) throw new Error(L('请输入表格数据','Enter table data'));
+let delim=raw.split('\n')[0].includes('\t')?'\t':',';
+function parseLine(line){let out=[],cur='',q=false;for(let i=0;i<line.length;i++){let c=line[i];if(q){if(c==='"'&&line[i+1]==='"'){cur+='"';i++}else if(c==='"')q=false;else cur+=c}else if(c==='"')q=true;else if(c===delim){out.push(cur);cur=''}else cur+=c}out.push(cur);return out.map(s=>s.trim())}
+let rows=raw.split('\n').filter(l=>l.trim()).map(parseLine);
+let header=rows[0], body=rows.slice(1);
+if(!body.length) throw new Error(L('至少需要一行数据','Need at least one data row'));
+let lines=[L('共 ','')+body.length+L(' 行，',' rows, ')+header.length+L(' 列',' columns')];
+header.forEach((h,ci)=>{
+ let vals=body.map(r=>r[ci]===undefined?'':r[ci]), nonEmpty=vals.filter(v=>v!=='');
+ let nums=nonEmpty.map(Number), isNum=nonEmpty.length&&nums.every(n=>isFinite(n));
+ let freq={};nonEmpty.forEach(v=>freq[v]=(freq[v]||0)+1);
+ let top=Object.entries(freq).sort((a,b)=>b[1]-a[1]).slice(0,3).map(([v,c])=>v+'×'+c).join(', ');
+ let line=h+L('：类型 ',' : type ')+(isNum?L('数值','numeric'):L('文本','text'))+L('，非空 ',' , non-empty ')+nonEmpty.length+'/'+vals.length+L('，不同值 ',' , distinct ')+Object.keys(freq).length;
+ if(isNum){let sum=nums.reduce((a,b)=>a+b,0);line+=L('，合计 ',' , sum ')+sum+L('，平均 ',' , avg ')+(sum/nums.length).toFixed(2)+L('，最小 ',' , min ')+Math.min(...nums)+L('，最大 ',' , max ')+Math.max(...nums)}
+ line+=L('，高频：',' , top: ')+top;
+ lines.push(line);
+});
+return lines.join('\n');
+}
+function run(){
+  const out=document.getElementById("out");
+  try{ out.textContent=runTool(); }
+  catch(e){ out.textContent=(lang==="zh"?"错误：":"Error: ")+e.message; }
+}
+document.getElementById("runBtn").addEventListener("click",run);
+document.getElementById("copyBtn").addEventListener("click",async()=>{
+  const out=document.getElementById("out");
+  try{ await navigator.clipboard.writeText(out.textContent); }catch(e){ /* clipboard unavailable */ }
+});
+document.getElementById("langBtn").addEventListener("click",()=>{
+  lang=lang==="zh"?"en":"zh";
+  document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+  document.getElementById("langBtn").textContent=lang==="zh"?"EN":"中文";
+  document.querySelectorAll("[data-zh]").forEach(el=>{el.textContent=lang==="zh"?el.dataset.zh:el.dataset.en});
+  document.title=lang==="zh"?"表格列统计工坊":"Table Column Statistics";
+  run();
+});
+run();
+</script></body></html>
