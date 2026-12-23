@@ -1,0 +1,2 @@
+(function(g){const L={};L.lines=s=>s.split(/\n/).filter(x=>x.trim().length||true).slice(0,20);L.height=(n,fs)=>Math.max(200,n*fs*1.5+80);
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

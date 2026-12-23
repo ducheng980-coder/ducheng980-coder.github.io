@@ -1,0 +1,2 @@
+(function(g){const L={};L.minify=s=>s.replace(/<!--[\s\S]*?-->/g,'').replace(/>\s+</g,'><').replace(/\s+/g,' ').replace(/(\d+)\.0+(?=[\s"'\/])/g,'$1').replace(/\s+\/>/g,'/>').trim();
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

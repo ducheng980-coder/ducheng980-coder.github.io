@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>镜像源配置台 | Package Mirror Config</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0f766e"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">镜</text></svg><span data-zh="镜像源配置台" data-en="Package Mirror Config">镜像源配置台</span></h1>
+<p class="sub" data-zh="汇总 npm、pip、Maven、Go、Docker 常用镜像源与配置命令，选好一键复制。" data-en="Common npm, pip, Maven, Go and Docker mirrors with ready config commands.">汇总 npm、pip、Maven、Go、Docker 常用镜像源与配置命令，选好一键复制。</p>
+<div class="card">
+<label><span data-zh='工具' data-en='Tool'>工具</span> <select id="toolIn"><option>npm</option><option>pip</option><option>maven</option><option>go</option><option>docker</option></select></label>
+<label><span data-zh='镜像' data-en='Mirror'>镜像</span> <select id="mirrorIn"></select></label>
+<p class="hint" data-zh='镜像地址为公开常用源，配置前建议核对可用性；恢复官方源命令一并给出。' data-en='Public mirrors; verify availability. Restore commands included.'>镜像地址为公开常用源，配置前建议核对可用性；恢复官方源命令一并给出。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成配置" data-en="Show config">生成配置</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA={
+npm:[["npmmirror","https://registry.npmmirror.com","npm config set registry https://registry.npmmirror.com","npm config set registry https://registry.npmjs.org"],
+["腾讯云","https://mirrors.cloud.tencent.com/npm/","npm config set registry https://mirrors.cloud.tencent.com/npm/","npm config set registry https://registry.npmjs.org"],
+["华为云","https://repo.huaweicloud.com/repository/npm/","npm config set registry https://repo.huaweicloud.com/repository/npm/","npm config set registry https://registry.npmjs.org"]],
+pip:[["清华 TUNA","https://pypi.tuna.tsinghua.edu.cn/simple","pip config set global.index-url https://pypi.tuna.tsinghua.edu.cn/simple","pip config unset global.index-url"],
+["阿里云","https://mirrors.aliyun.com/pypi/simple/","pip config set global.index-url https://mirrors.aliyun.com/pypi/simple/","pip config unset global.index-url"],
+["腾讯云","https://mirrors.cloud.tencent.com/pypi/simple","pip config set global.index-url https://mirrors.cloud.tencent.com/pypi/simple","pip config unset global.index-url"]],
+maven:[["阿里云","https://maven.aliyun.com/repository/public","<mirror><id>aliyun</id><mirrorOf>*</mirrorOf><url>https://maven.aliyun.com/repository/public</url></mirror>","删除 settings.xml 中该 mirror 节点"],
+["华为云","https://repo.huaweicloud.com/repository/maven/","<mirror><id>huaweicloud</id><mirrorOf>*</mirrorOf><url>https://repo.huaweicloud.com/repository/maven/</url></mirror>","删除 settings.xml 中该 mirror 节点"]],
+go:[["goproxy.cn","https://goproxy.cn,direct","go env -w GOPROXY=https://goproxy.cn,direct","go env -w GOPROXY=https://proxy.golang.org,direct"],
+["七牛云","https://goproxy.io,direct","go env -w GOPROXY=https://goproxy.io,direct","go env -w GOPROXY=https://proxy.golang.org,direct"]],
+docker:[["Docker Hub 官方","https://registry-1.docker.io","（默认源，无需配置）","-"],
+["DaoCloud 加速","https://docker.m.daocloud.io","daemon.json: {\"registry-mirrors\":[\"https://docker.m.daocloud.io\"]}","移除 daemon.json 中 registry-mirrors"] ]};
+function fillMirrors(){const list=DATA[$("toolIn").value];const sel=$("mirrorIn");sel.innerHTML="";
+list.forEach((m,i)=>{const o=document.createElement("option");o.value=i;o.textContent=m[0];sel.appendChild(o)})}
+$("toolIn").addEventListener("change",fillMirrors);fillMirrors();
+function calc(){showErr("");const tool=$("toolIn").value;if($("mirrorIn").selectedIndex<0){showErr(t("请选择镜像。","Pick a mirror."));return}const m=DATA[tool][+$("mirrorIn").value];
+if(!m){showErr(t("请选择镜像。","Pick a mirror."));return}
+showOut(t(tool+" 镜像："+m[0]+"\n地址："+m[1]+"\n配置命令：\n"+m[2]+"\n恢复官方源：\n"+m[3],
+tool+" mirror: "+m[0]+"\nURL: "+m[1]+"\nConfigure:\n"+m[2]+"\nRestore official:\n"+m[3]))}
+function sample(){$("toolIn").value="pip";fillMirrors();$("mirrorIn").value="0";calc()}
+
+</script></body></html>

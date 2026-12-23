@@ -1,0 +1,3 @@
+(function(g){const L={};L.compress=s=>s.replace(/\s+/g,' ').replace(/\s*([,()])\s*/g,'$1').trim();
+L.format=s=>{let c=L.compress(s);['SELECT','FROM','WHERE','GROUP BY','ORDER BY','HAVING','LIMIT','LEFT JOIN','RIGHT JOIN','INNER JOIN','JOIN','UNION'].forEach(k=>{c=c.replace(new RegExp('\\b'+k+'\\b','gi'),'\n'+k)});c=c.replace(/\b(AND|OR)\b/gi,'\n  $1');c=c.replace(/,/g,',\n  ');return c.trim()};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

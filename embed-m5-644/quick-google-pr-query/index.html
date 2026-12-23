@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>站点权重自查台 | Site Authority Self-Check</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#15803d"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">权</text></svg><span data-zh="站点权重自查台" data-en="Site Authority Self-Check">站点权重自查台</span></h1>
+<p class="sub" data-zh="Google PageRank 公开值已停更多年；本页用本地自查模型按外链、内容、域名等信号估算站点健康度，不冒充真实 PR 值。" data-en="Public PageRank is long discontinued; this local self-check estimates site health from links, content and domain signals. Not a real PR value.">Google PageRank 公开值已停更多年；本页用本地自查模型按外链、内容、域名等信号估算站点健康度，不冒充真实 PR 值。</p>
+<div class="card">
+<label><span data-zh='域名' data-en='Domain'>域名</span> <input type="text" id="domIn" value="example.com"></label>
+<label><span data-zh='域名年限' data-en='Domain age (yrs)'>域名年限</span> <input type="number" id="ageIn" value="5" step="any"></label>
+<label><span data-zh='高质量外链数（估）' data-en='Quality backlinks (est.)'>高质量外链数（估）</span> <input type="number" id="linkIn" value="120" step="any"></label>
+<label><span data-zh='原创内容页数' data-en='Original pages'>原创内容页数</span> <input type="number" id="pageIn" value="300" step="any"></label>
+<label><span data-zh='月自然搜索点击（估）' data-en='Monthly organic clicks (est.)'>月自然搜索点击（估）</span> <input type="number" id="clickIn" value="8000" step="any"></label>
+<p class="hint" data-zh='本地估算模型，不联网、不查询任何搜索引擎，分数仅供自查改进方向。' data-en='Local estimate only; no network calls, not a search-engine metric.'>本地估算模型，不联网、不查询任何搜索引擎，分数仅供自查改进方向。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="自查评分" data-en="Score it">自查评分</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");const dom=$("domIn").value.trim();
+const age=num("ageIn"),link=num("linkIn"),page=num("pageIn"),click=num("clickIn");
+if(!/^[a-z0-9.\-]+\.[a-z]{2,}$/i.test(dom)){showErr(t("域名格式不对，如 example.com。","Bad domain, e.g. example.com."));return}
+if(!need([[age,"域名年限","Domain age",1],[link,"外链数","Backlinks",1],[page,"内容页数","Pages",1],[click,"月点击","Monthly clicks",1]]))return;
+const sAge=Math.min(20,age*3),sLink=Math.min(35,Math.log10(link+1)*14),sPage=Math.min(25,Math.log10(page+1)*10),sClick=Math.min(20,Math.log10(click+1)*5.5);
+const total=Math.round(sAge+sLink+sPage+sClick);
+const grade=total>=80?t("强","Strong"):total>=60?t("较好","Good"):total>=40?t("一般","Fair"):t("起步","Starting");
+const tips=[];if(sLink<20)tips.push(t("外链偏弱：做可被引用的原创工具/数据页。","Weak backlinks: publish citable original tools or data."));
+if(sPage<15)tips.push(t("内容量偏少：围绕核心主题持续更新。","Thin content: publish steadily around core topics."));
+if(sClick<12)tips.push(t("搜索点击偏低：检查标题与搜索意图匹配。","Low organic clicks: align titles with search intent."));
+if(!tips.length)tips.push(t("各信号均衡，保持更新节奏。","Signals look balanced; keep publishing."));
+showOut(t(dom+" 站点健康度自查（本地估算，非 Google PR）\n总分 = "+total+" / 100（"+grade+"）\n域名年限 "+fmt(sAge,1)+" · 外链 "+fmt(sLink,1)+" · 内容 "+fmt(sPage,1)+" · 搜索点击 "+fmt(sClick,1)+"\n改进建议：\n- "+tips.join("\n- "),
+dom+" site health self-check (local estimate, not Google PR)\nScore = "+total+" / 100 ("+grade+")\nAge "+fmt(sAge,1)+" · Links "+fmt(sLink,1)+" · Content "+fmt(sPage,1)+" · Clicks "+fmt(sClick,1)+"\nTips:\n- "+tips.join("\n- ")))}
+function sample(){$("domIn").value="example.com";$("ageIn").value=5;$("linkIn").value=120;$("pageIn").value=300;$("clickIn").value=8000;calc()}
+
+</script></body></html>

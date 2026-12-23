@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>键盘钢琴台 | Keyboard Piano</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#111827"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">琴</text></svg><span data-zh="键盘钢琴台" data-en="Keyboard Piano">键盘钢琴台</span></h1>
+<p class="sub" data-zh="用电脑键盘 A-K 或点击琴键弹奏，WebAudio 实时合成音色，可切换音色并回放录制片段。" data-en="Play with keys A-K or clicks; WebAudio synth with timbre switch and playback of your recording.">用电脑键盘 A-K 或点击琴键弹奏，WebAudio 实时合成音色，可切换音色并回放录制片段。</p>
+<div class="card">
+<label><span data-zh='音色' data-en='Timbre'>音色</span> <select id="waveIn"><option value="triangle" data-zh='钢琴感' data-en='Piano-like'>钢琴感</option><option value="sine" data-zh='柔和' data-en='Soft'>柔和</option><option value="square" data-zh='电子' data-en='Electronic'>电子</option></select></label>
+<div id="keys" style="display:flex;gap:4px;flex-wrap:wrap;margin-top:10px"></div>
+<p><button type="button" id="recBtn" data-zh='录制开关' data-en='Toggle record'>录制开关</button>
+<button type="button" id="playBtn" data-zh='回放录制' data-en='Play recording'>回放录制</button></p>
+<p class="hint" data-zh='键盘 A S D F G H J K 对应 do 到高音 do。' data-en='Keys A S D F G H J K map to C D E F G A B C.'>键盘 A S D F G H J K 对应 do 到高音 do。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="试弹音阶" data-en="Play scale">试弹音阶</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const NOTES=[["do","C4",261.63,"A"],["re","D4",293.66,"S"],["mi","E4",329.63,"D"],["fa","F4",349.23,"F"],
+["sol","G4",392.0,"G"],["la","A4",440.0,"H"],["si","B4",493.88,"J"],["do'","C5",523.25,"K"]];
+let actx=null,recording=false,recorded=[],played=[];
+function audio(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();
+if(actx.state==="suspended")actx.resume();return actx}
+function playNote(i,when=0){const ctx=audio();const t0=ctx.currentTime+when;
+const osc=ctx.createOscillator(),gain=ctx.createGain();
+osc.type=$("waveIn").value;osc.frequency.value=NOTES[i][2];
+gain.gain.setValueAtTime(0.25,t0);gain.gain.exponentialRampToValueAtTime(0.001,t0+0.9);
+osc.connect(gain).connect(ctx.destination);osc.start(t0);osc.stop(t0+0.95);
+played.push(NOTES[i][0]);if(recording)recorded.push(i);
+showOut(t("正在演奏："+played.slice(-16).join(" "),"Playing: "+played.slice(-16).join(" ")))}
+const keysBox=$("keys");
+NOTES.forEach((n,i)=>{const b=document.createElement("button");b.type="button";
+b.textContent=n[0]+" ("+n[3]+")";b.style.minWidth="64px";b.style.padding="18px 6px";
+b.addEventListener("click",()=>playNote(i));keysBox.appendChild(b)});
+document.addEventListener("keydown",e=>{const i=NOTES.findIndex(n=>n[3]===e.key.toUpperCase());
+if(i>=0&&!e.repeat)playNote(i)});
+$("recBtn").addEventListener("click",()=>{recording=!recording;if(recording)recorded=[];
+showOut(t(recording?"录制中，弹奏琴键…":"录制结束，共 "+recorded.length+" 个音。",
+recording?"Recording...":"Recorded "+recorded.length+" note(s)."))});
+$("playBtn").addEventListener("click",()=>{if(!recorded.length){showErr(t("还没有录制内容，先打开录制弹几下。","Nothing recorded yet."));return}
+showErr("");recorded.forEach((n,i)=>playNote(n,i*0.35))});
+function calc(){showErr("");played=[];NOTES.forEach((n,i)=>playNote(i,i*0.28));
+showOut(t("试弹音阶：do re mi fa sol la si do'（8 个音）","Scale: do re mi fa sol la si do' (8 notes)"))}
+function sample(){$("waveIn").value="triangle";calc()}
+
+</script></body></html>

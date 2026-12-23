@@ -1,0 +1,4 @@
+(function(g){const L={};L.to24=(h,m,ap)=>{h=+h;m=+m;if(ap){ap=ap.toUpperCase();if(ap.startsWith('P')&&h<12)h+=12;if(ap.startsWith('A')&&h===12)h=0}return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')};
+L.to12=(h,m)=>{h=+h;let ap=h>=12?'PM':'AM';let h12=h%12||12;return h12+':'+String(m).padStart(2,'0')+' '+ap};
+L.conv=s=>{let m=s.trim().match(/^(\d{1,2}):(\d{2})\s*([AaPp][Mm])?$/);if(!m)throw new Error('格式如 2:30 PM 或 14:30');return m[3]?('24小时制：'+L.to24(m[1],m[2],m[3])):('12小时制：'+L.to12(m[1],m[2]))};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

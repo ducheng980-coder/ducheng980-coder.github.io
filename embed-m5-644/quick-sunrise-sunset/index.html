@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>日出日落测算台 | Sunrise &amp; Sunset Calculator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#ea580c"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">日</text></svg><span data-zh="日出日落测算台" data-en="Sunrise &amp; Sunset Calculator">日出日落测算台</span></h1>
+<p class="sub" data-zh="按城市预设或经纬度与日期，用天文近似算法测算日出、日落、正午与昼长。" data-en="Sunrise, sunset, solar noon and day length from city presets or coordinates and date.">按城市预设或经纬度与日期，用天文近似算法测算日出、日落、正午与昼长。</p>
+<div class="card">
+<label><span data-zh='城市预设' data-en='City preset'>城市预设</span> <select id="cityIn">
+<option value="39.90,116.40,8" data-zh='北京' data-en='Beijing'>北京</option>
+<option value="31.23,121.47,8" data-zh='上海' data-en='Shanghai'>上海</option>
+<option value="23.13,113.26,8" data-zh='广州' data-en='Guangzhou'>广州</option>
+<option value="30.57,104.07,8" data-zh='成都' data-en='Chengdu'>成都</option>
+<option value="43.83,87.62,8" data-zh='乌鲁木齐' data-en='Urumqi'>乌鲁木齐</option>
+<option value="custom" data-zh='自定义经纬度' data-en='Custom coordinates'>自定义经纬度</option></select></label>
+<label><span data-zh='纬度' data-en='Latitude'>纬度</span> <input type="number" id="latIn" value="39.90" step="any"></label>
+<label><span data-zh='经度' data-en='Longitude'>经度</span> <input type="number" id="lngIn" value="116.40" step="any"></label>
+<label><span data-zh='时区（UTC+）' data-en='Timezone (UTC+)'>时区（UTC+）</span> <input type="number" id="tzIn" value="8" step="any"></label>
+<label><span data-zh='日期' data-en='Date'>日期</span> <input type="date" id="dateIn" value="2026-06-21"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="测算" data-en="Calculate">测算</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+$("cityIn").addEventListener("change",()=>{const v=$("cityIn").value;
+if(v!=="custom"){const[la,ln,tz]=v.split(",");$("latIn").value=la;$("lngIn").value=ln;$("tzIn").value=tz}});
+function sunTimes(dateStr,lat,lng,tz){
+const d=new Date(dateStr+"T12:00:00Z");
+const start=new Date(Date.UTC(d.getUTCFullYear(),0,0));
+const N=Math.floor((d-start)/864e5);
+const lngHour=lng/15;
+function calcEvent(isRise){
+const t=N+(((isRise?6:18)-lngHour)/24);
+const M=(0.9856*t)-3.289;
+let L=M+(1.916*Math.sin(M*Math.PI/180))+(0.020*Math.sin(2*M*Math.PI/180))+282.634;
+L=((L%360)+360)%360;
+let RA=Math.atan(0.91764*Math.tan(L*Math.PI/180))*180/Math.PI;
+RA=((RA%360)+360)%360;RA+=Math.floor(L/90)*90-Math.floor(RA/90)*90;RA/=15;
+const sinDec=0.39782*Math.sin(L*Math.PI/180),cosDec=Math.cos(Math.asin(sinDec));
+const cosH=(Math.cos(90.833*Math.PI/180)-sinDec*Math.sin(lat*Math.PI/180))/(cosDec*Math.cos(lat*Math.PI/180));
+if(cosH>1||cosH<-1)return null;
+let H=isRise?360-Math.acos(cosH)*180/Math.PI:Math.acos(cosH)*180/Math.PI;H/=15;
+const T=H+RA-(0.06571*t)-6.622;
+let UT=T-lngHour;UT=((UT%24)+24)%24;
+return UT+tz}
+let rise=calcEvent(true),set=calcEvent(false);
+if(rise!==null)rise=((rise%24)+24)%24;
+if(set!==null)set=((set%24)+24)%24;
+return{rise,set}}
+function hm(hours){if(hours===null)return "--:--";
+let h=((hours%24)+24)%24;const hh=Math.floor(h),mm=Math.round((h-hh)*60);
+return String(hh).padStart(2,"0")+":"+String(mm%60).padStart(2,"0")}
+function calc(){showErr("");
+const lat=num("latIn"),lng=num("lngIn"),tz=num("tzIn"),date=$("dateIn").value;
+if(!date){showErr(t("请选择日期。","Pick a date."));return}
+if(!Number.isFinite(lat)||lat<-90||lat>90){showErr(t("纬度须在 -90 到 90 之间。","Latitude must be -90..90."));return}
+if(!Number.isFinite(lng)||lng<-180||lng>180){showErr(t("经度须在 -180 到 180 之间。","Longitude must be -180..180."));return}
+if(!Number.isFinite(tz)||tz<-12||tz>14){showErr(t("时区须在 -12 到 14 之间。","Timezone must be -12..14."));return}
+const{riseset}= {};const res=sunTimes(date,lat,lng,tz);
+if(res.rise===null||res.set===null){showOut(t(date+" 该纬度出现极昼或极夜，无日出日落。",date+": polar day/night at this latitude."));return}
+let dayLen=res.set-res.rise;if(dayLen<0)dayLen+=24;
+const noon=(res.rise+res.set)/2;
+showOut(t(date+"（纬度 "+lat+"，经度 "+lng+"，UTC+"+tz+"）\n日出 ≈ "+hm(res.rise)+"\n日落 ≈ "+hm(res.set)+
+"\n太阳正午 ≈ "+hm(noon)+"\n昼长 ≈ "+Math.floor(dayLen)+" 小时 "+Math.round((dayLen%1)*60)+" 分钟\n（天文近似算法，误差约数分钟）",
+date+" (lat "+lat+", lng "+lng+", UTC+"+tz+")\nSunrise ≈ "+hm(res.rise)+"\nSunset ≈ "+hm(res.set)+
+"\nSolar noon ≈ "+hm(noon)+"\nDay length ≈ "+Math.floor(dayLen)+"h "+Math.round((dayLen%1)*60)+"m\n(Approximation, within a few minutes)"))}
+function sample(){$("cityIn").value="39.90,116.40,8";$("latIn").value=39.90;$("lngIn").value=116.40;$("tzIn").value=8;$("dateIn").value="2026-06-21";calc()}
+
+</script></body></html>

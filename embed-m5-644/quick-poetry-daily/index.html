@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日诗词册 | Daily Poetry</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#9d174d"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">诗</text></svg><span data-zh="每日诗词册" data-en="Daily Poetry">每日诗词册</span></h1>
+<p class="sub" data-zh="按日期推荐一首唐诗宋词名篇，附简注；也可按作者或关键词检索。" data-en="A classic poem a day with brief notes; search by poet or keyword.">按日期推荐一首唐诗宋词名篇，附简注；也可按作者或关键词检索。</p>
+<div class="card">
+<label><span data-zh='作者或关键词（可空）' data-en='Poet or keyword (optional)'>作者或关键词（可空）</span> <input type="text" id="kwIn" data-ph-zh='如：李白 / 月' data-ph-en='e.g. Li Bai' placeholder="如：李白"></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="今日诗词" data-en="Poem of the day">今日诗词</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["静夜思","李白","唐","床前明月光，疑是地上霜。举头望明月，低头思故乡。","月夜思乡，千古绝唱。","Quiet Night Thoughts","Li Bai"],
+["春晓","孟浩然","唐","春眠不觉晓，处处闻啼鸟。夜来风雨声，花落知多少。","惜春之情，含蓄蕴藉。","Spring Dawn","Meng Haoran"],
+["登鹳雀楼","王之涣","唐","白日依山尽，黄河入海流。欲穷千里目，更上一层楼。","登高望远，哲理隽永。","On the Stork Tower","Wang Zhihuan"],
+["望庐山瀑布","李白","唐","日照香炉生紫烟，遥看瀑布挂前川。飞流直下三千尺，疑是银河落九天。","想象奇绝，气势磅礴。","Waterfall at Mount Lu","Li Bai"],
+["江雪","柳宗元","唐","千山鸟飞绝，万径人踪灭。孤舟蓑笠翁，独钓寒江雪。","孤高清冷，意境深远。","River Snow","Liu Zongyuan"],
+["春望","杜甫","唐","国破山河在，城春草木深。感时花溅泪，恨别鸟惊心。","忧国忧民，沉郁顿挫。","Spring View","Du Fu"],
+["水调歌头·明月几时有","苏轼","宋","明月几时有？把酒问青天。不知天上宫阙，今夕是何年。","中秋怀人，旷达超脱。","Prelude to Water Melody","Su Shi"],
+["声声慢·寻寻觅觅","李清照","宋","寻寻觅觅，冷冷清清，凄凄惨惨戚戚。","叠字传情，愁绪万千。","Slow, Slow Song","Li Qingzhao"],
+["满江红·写怀","岳飞","宋","怒发冲冠，凭栏处、潇潇雨歇。抬望眼，仰天长啸，壮怀激烈。","精忠报国，慷慨悲壮。","Full River Red","Yue Fei"],
+["山居秋暝","王维","唐","空山新雨后，天气晚来秋。明月松间照，清泉石上流。","诗中有画，清幽明净。","Autumn Evening in the Mountains","Wang Wei"],
+["枫桥夜泊","张继","唐","月落乌啼霜满天，江枫渔火对愁眠。姑苏城外寒山寺，夜半钟声到客船。","羁旅愁思，钟声悠远。","Mooring by Maple Bridge","Zhang Ji"],
+["咏鹅","骆宾王","唐","鹅，鹅，鹅，曲项向天歌。白毛浮绿水，红掌拨清波。","童趣盎然，观察入微。","Ode to the Goose","Luo Binwang"],
+["悯农","李绅","唐","锄禾日当午，汗滴禾下土。谁知盘中餐，粒粒皆辛苦。","珍惜粮食，体恤农人。","Pity the Farmers","Li Shen"],
+["黄鹤楼送孟浩然之广陵","李白","唐","故人西辞黄鹤楼，烟花三月下扬州。孤帆远影碧空尽，唯见长江天际流。","送别名篇，情景交融。","Farewell at Yellow Crane Tower","Li Bai"],
+["出塞","王昌龄","唐","秦时明月汉时关，万里长征人未还。但使龙城飞将在，不教胡马度阴山。","边塞雄风，慨叹良将。","Out of the Frontier","Wang Changling"],
+["游子吟","孟郊","唐","慈母手中线，游子身上衣。临行密密缝，意恐迟迟归。","母爱深沉，感人至深。","Song of the Wandering Son","Meng Jiao"],
+["题西林壁","苏轼","宋","横看成岭侧成峰，远近高低各不同。不识庐山真面目，只缘身在此山中。","哲理诗名篇。","Written on West Forest Wall","Su Shi"],
+["夏日绝句","李清照","宋","生当作人杰，死亦为鬼雄。至今思项羽，不肯过江东。","气节凛然，借古讽今。","Summer Quatrain","Li Qingzhao"],
+["石灰吟","于谦","明","千锤万凿出深山，烈火焚烧若等闲。粉骨碎身浑不怕，要留清白在人间。","托物言志，清白自守。","Song of Limestone","Yu Qian"],
+["竹石","郑燮","清","咬定青山不放松，立根原在破岩中。千磨万击还坚劲，任尔东西南北风。","坚韧不拔，立身之本。","Bamboo and Rock","Zheng Xie"]];
+function showPoem(p,label){showOut(label+"\n《"+t(p[0],p[5])+"》 "+t(p[1],p[6])+"（"+p[2]+"）\n"+p[3]+"\n简注："+p[4])}
+function calc(){showErr("");const kw=$("kwIn").value.trim().toLowerCase();
+if(kw){const hit=DATA.filter(d=>(d[0]+d[1]+d[3]+d[5]+d[6]).toLowerCase().includes(kw));
+if(!hit.length){showErr(t("未找到匹配诗词。","No matching poems."));return}
+showOut(t("找到 "+hit.length+" 首：\n","Found "+hit.length+":\n")+
+hit.map(p=>"《"+t(p[0],p[5])+"》 "+t(p[1],p[6])+"\n"+p[3]).join("\n\n"));return}
+const now=new Date();const day=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+showPoem(DATA[day%DATA.length],t("今日诗词（"+now.toISOString().slice(0,10)+"）：","Poem of the day:"))}
+function sample(){$("kwIn").value="李白";calc()}
+
+</script></body></html>

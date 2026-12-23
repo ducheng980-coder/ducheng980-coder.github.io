@@ -1,0 +1,4 @@
+(function(g){const L={};L.solved=b=>b.every((v,i)=>v===(i+1)%16);
+L.move=(b,i)=>{let z=b.indexOf(0),x=i%4,y=(i/4)|0,zx=z%4,zy=(z/4)|0;if(Math.abs(x-zx)+Math.abs(y-zy)!==1)return null;let n=[...b];[n[i],n[z]]=[n[z],n[i]];return n};
+L.shuffle=()=>{let b=[...Array(15).keys()].map(i=>i+1).concat(0);for(let k=0;k<200;k++){let z=b.indexOf(0);let opts=[z-1,z+1,z-4,z+4].filter(i=>i>=0&&i<16&&Math.abs((i%4)-(z%4))+Math.abs(((i/4)|0)-((z/4)|0))===1);b=L.move(b,opts[Math.floor(Math.random()*opts.length)])}return b};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

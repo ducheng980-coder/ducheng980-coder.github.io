@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>饮食搭配参考册 | Food Pairing Reference</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#b45309"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">食</text></svg><span data-zh="饮食搭配参考册" data-en="Food Pairing Reference">饮食搭配参考册</span></h1>
+<p class="sub" data-zh="查询常见食材搭配的传统说法与现代营养提示，仅作饮食参考，不作医疗结论。" data-en="Look up traditional food-pairing sayings with modern nutrition notes. Reference only, not medical advice.">查询常见食材搭配的传统说法与现代营养提示，仅作饮食参考，不作医疗结论。</p>
+<div class="card">
+<label><span data-zh='食材一' data-en='Food A'>食材一</span> <input type="text" id="aIn" data-ph-zh='如：螃蟹' data-ph-en='e.g. crab' placeholder="如：螃蟹"></label>
+<label><span data-zh='食材二' data-en='Food B'>食材二</span> <input type="text" id="bIn" data-ph-zh='如：柿子' data-ph-en='e.g. persimmon' placeholder="如：柿子"></label>
+<p class="hint" data-zh='传统“相克”说法多无严格科学证据；本页区分传统说法与营养提示，不适请就医。' data-en='Traditional incompatibility sayings often lack strict evidence; notes are split accordingly.'>传统“相克”说法多无严格科学证据；本页区分传统说法与营养提示，不适请就医。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="查询搭配" data-en="Check pairing">查询搭配</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const PAIRS=[
+["螃蟹","柿子","crab","persimmon","传统说法称同食易腹痛；现代观点：两者都偏寒凉且柿子含鞣酸，肠胃弱者同食确易不适，建议间隔食用、不过量。","Tradition warns of stomach ache; both are cooling and persimmon has tannins, so sensitive stomachs may feel unwell. Space them out."],
+["菠菜","豆腐","spinach","tofu","传统说法称影响钙吸收；现代观点：菠菜草酸与豆腐钙结合，焯水去草酸后可同食，营养互补。","Oxalate in spinach binds calcium; blanch spinach first and they pair fine."],
+["牛奶","柑橘","milk","citrus","传统说法称易结块腹胀；现代观点：酸使奶蛋白凝固属正常现象，多数人无碍，胃弱者间隔食用。","Acid curdles milk protein, usually harmless; sensitive stomachs may prefer spacing."],
+["鸡蛋","豆浆","egg","soy milk","传统说法称降低营养；现代观点：豆浆煮熟后与鸡蛋同食无碍，未煮熟豆浆才需避免。","Fully cooked soy milk with egg is fine; avoid undercooked soy milk."],
+["蜂蜜","葱","honey","scallion","传统说法称同食不适；现代观点：无可靠证据证明显著危害，口味不搭，一般不建议同烹。","No reliable evidence of harm; flavours clash, rarely cooked together."],
+["海鲜","啤酒","seafood","beer","传统说法称易痛风；现代观点：海鲜嘌呤加酒精影响尿酸排泄，高尿酸人群应避免同饮同食。","Purines plus alcohol raise uric acid risk; people with gout should avoid the combo."],
+["土豆","牛肉","potato","beef","传统说法称影响消化；现代观点：经典搭配，土豆淀粉与牛肉蛋白同食无碍，注意总热量。","A classic pairing; no issue beyond total calories."],
+["胡萝卜","白萝卜","carrot","radish","传统说法称破坏维生素C；现代观点：胡萝卜含分解酶，少量同食影响有限，不必忌口。","Enzyme effect is minor at normal portions."],
+["茶","鸡蛋","tea","egg","传统说法称茶叶蛋不易消化；现代观点：茶多酚与蛋白结合，偶尔食用无碍，不宜天天大量吃。","Occasional tea eggs are fine; avoid large daily amounts."],
+["柿子","红薯","persimmon","sweet potato","传统说法称易胀气结石；现代观点：空腹大量同食可能不适，适量并间隔更稳妥。","Large amounts on an empty stomach may discomfort; moderate portions are fine."],
+["羊肉","西瓜","lamb","watermelon","传统说法称伤元气；现代观点：无可靠证据，冷热同食肠胃弱者可能不适。","No reliable evidence; hot-cold contrast may bother sensitive stomachs."],
+["牛奶","巧克力","milk","chocolate","传统说法称影响钙吸收；现代观点：草酸含量有限，正常量同食无碍。","Oxalate is limited; normal portions are fine."],
+["豆腐","蜂蜜","tofu","honey","传统说法称易腹泻；现代观点：无可靠证据，甜豆腐脑属地方吃法。","No reliable evidence; sweet tofu pudding is a regional dish."],
+["韭菜","牛肉","chive","beef","传统说法称易上火；现代观点：均为温性食材，燥热体质适量食用、多喝水。","Both are warming foods; moderate portions and water help."],
+["黄瓜","番茄","cucumber","tomato","传统说法称破坏维生素C；现代观点：影响很小，凉拌常见搭配。","Effect is tiny; a common salad pairing."],
+["虾","维生素C","shrimp","vitamin C","传统说法称生成砒霜；现代观点：需极端剂量才成立，正常饮食量无需担心。","Would need extreme doses; normal diet amounts are not a concern."],
+["咖啡","牛奶","coffee","milk","传统说法称影响钙；现代观点：拿铁常见搭配，钙摄入总体达标即可。","A normal latte pairing; overall calcium intake matters more."],
+["大蒜","蜂蜜","garlic","honey","传统说法称刺激肠胃；现代观点：生蒜刺激性强，胃弱者少食。","Raw garlic is pungent; sensitive stomachs should go easy."],
+["芹菜","鸡肉","celery","chicken","传统说法称伤元气；现代观点：无可靠证据，家常搭配。","No reliable evidence; a home-style pairing."],
+["竹笋","豆腐","bamboo shoot","tofu","传统说法称易结石；现代观点：笋草酸较高，焯水后同食更稳妥。","Blanch shoots to reduce oxalate, then pair freely."]];
+function calc(){showErr("");const a=$("aIn").value.trim(),b=$("bIn").value.trim();
+if(!a||!b){showErr(t("请填写两种食材。","Enter both foods."));return}
+const hit=PAIRS.find(p=>(p[0]===a&&p[1]===b)||(p[0]===b&&p[1]===a)||(p[2]===a.toLowerCase()&&p[3]===b.toLowerCase())||(p[2]===b.toLowerCase()&&p[3]===a.toLowerCase()));
+if(hit){showOut(t(hit[0]+" + "+hit[1]+"\n"+hit[4]+"\n（饮食参考，非医疗结论；明显不适请就医。）",hit[2]+" + "+hit[3]+"\n"+hit[5]+"\n(Reference only, not medical advice.)"));return}
+const known=[...new Set(PAIRS.flatMap(p=>[p[0],p[1]]))];
+showOut(t("库中暂无「"+a+" + "+b+"」的专门条目。\n通用原则：食材新鲜、烹熟、不过量；肠胃弱或过敏体质对新搭配先少量尝试。\n库内可查食材："+known.join("、"),
+"No specific entry for "+a+" + "+b+".\nGeneral rules: fresh ingredients, cook thoroughly, moderate portions."))}
+function sample(){$("aIn").value="螃蟹";$("bIn").value="柿子";calc()}
+
+</script></body></html>

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>号码品相评估台 | Number Pattern Scorer</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0891b2"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">号</text></svg><span data-zh="号码品相评估台" data-en="Number Pattern Scorer">号码品相评估台</span></h1>
+<p class="sub" data-zh="从位数、规律、记忆度、吉祥数字等维度给 QQ 号/手机号打分评级，本地计算不联网。" data-en="Score a QQ or phone number on length, pattern, memorability and lucky digits. Local only.">从位数、规律、记忆度、吉祥数字等维度给 QQ 号/手机号打分评级，本地计算不联网。</p>
+<div class="card">
+<label><span data-zh='号码' data-en='Number'>号码</span> <input type="text" id="numIn" value="13888888888"></label>
+<p class="hint" data-zh='趣味评估，不构成交易估价；请勿输入他人号码做不当用途。' data-en='Fun scoring only, not a trade valuation.'>趣味评估，不构成交易估价；请勿输入他人号码做不当用途。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="评估" data-en="Score">评估</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");const s=$("numIn").value.replace(/[\s\-]/g,"");
+if(!/^\d{5,15}$/.test(s)){showErr(t("请输入 5-15 位纯数字号码。","Enter a 5-15 digit number."));return}
+let lenScore=s.length<=6?30:s.length<=8?24:s.length<=10?16:10;
+let pattern=0;const runs=s.match(/(\d)\1+/g)||[];
+pattern+=Math.min(25,runs.reduce((a,r)=>a+(r.length-1)*6,0));
+if(/0123|1234|2345|3456|4567|5678|6789/.test(s))pattern+=12;
+if(/9876|8765|7654|6543|5432|4321/.test(s))pattern+=10;
+if(s===s.split("").reverse().join(""))pattern+=15;
+pattern=Math.min(35,pattern);
+const uniq=new Set(s).size;
+const memo=Math.max(0,20-(uniq-2)*3);
+let lucky=0;for(const ch of s){if(ch==="8")lucky+=3;else if(ch==="6"||ch==="9")lucky+=2;else if(ch==="4")lucky-=2}
+lucky=Math.max(0,Math.min(15,lucky));
+const total=Math.min(100,lenScore+pattern+memo+lucky);
+const grade=total>=85?"S":total>=70?"A":total>=55?"B":total>=40?"C":"D";
+showOut(t("号码 "+s+"（"+s.length+" 位）\n总分 = "+total+" / 100，等级 "+grade+
+"\n位数 "+lenScore+" · 规律性 "+pattern+" · 记忆度 "+memo+" · 吉祥度 "+lucky+
+"\n（趣味评估，非交易估价）",
+"Number "+s+" ("+s.length+" digits)\nScore = "+total+" / 100, grade "+grade+
+"\nLength "+lenScore+" · Pattern "+pattern+" · Memorability "+memo+" · Lucky "+lucky+
+"\n(Fun scoring, not a valuation)"))}
+function sample(){$("numIn").value="13888888888";calc()}
+
+</script></body></html>

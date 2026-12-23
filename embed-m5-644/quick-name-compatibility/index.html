@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>姓名缘分趣味测 | Name Match Fun Test</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#be185d"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">缘</text></svg><span data-zh="姓名缘分趣味测" data-en="Name Match Fun Test">姓名缘分趣味测</span></h1>
+<p class="sub" data-zh="输入两个姓名，按笔画与字形趣味算法给出缘分指数与一句评语。纯属娱乐。" data-en="Enter two names for a playful match score and comment. Entertainment only.">输入两个姓名，按笔画与字形趣味算法给出缘分指数与一句评语。纯属娱乐。</p>
+<div class="card">
+<label><span data-zh='姓名一' data-en='Name A'>姓名一</span> <input type="text" id="aIn" value="李小明"></label>
+<label><span data-zh='姓名二' data-en='Name B'>姓名二</span> <input type="text" id="bIn" value="王小红"></label>
+<p class="hint" data-zh='趣味算法，同一对姓名结果固定；不代表真实感情判断。' data-en='Playful deterministic algorithm; not a real relationship judgement.'>趣味算法，同一对姓名结果固定；不代表真实感情判断。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="测一测" data-en="Test match">测一测</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function hashName(s){let h=0;for(const ch of s){h=(h*31+ch.codePointAt(0))>>>0}return h}
+function calc(){showErr("");const a=$("aIn").value.trim(),b=$("bIn").value.trim();
+if(!a||!b){showErr(t("请输入两个姓名。","Enter both names."));return}
+if(a===b){showErr(t("两个姓名相同，换一对试试。","Names are identical; try a pair."));return}
+const h=hashName(a+"|"+b)+hashName(b+"|"+a);
+const score=55+(h%46);
+const dims=[t("默契","Rapport"),t("互补","Complement"),t("沟通","Communication"),t("长久","Longevity")];
+const vals=dims.map((d,i)=>55+((h>>(i*5))%46));
+const comment=score>=90?t("天作之合，越相处越合拍。","A natural match."):score>=80?t("缘分不浅，值得用心经营。","Strong chemistry worth nurturing."):
+score>=70?t("相处舒服，多些包容更长久。","Comfortable together; patience helps."):t("性格各异，沟通是关键。","Different temperaments; communication is key.");
+showOut(t(a+" × "+b+"\n缘分指数 = "+score+" 分\n"+dims.map((d,i)=>d+" "+vals[i]).join(" · ")+"\n评语："+comment+"\n（纯属娱乐）",
+a+" x "+b+"\nMatch score = "+score+"\n"+dims.map((d,i)=>d+" "+vals[i]).join(" · ")+"\n"+comment+"\n(Entertainment only)"))}
+function sample(){$("aIn").value="李小明";$("bIn").value="王小红";calc()}
+
+</script></body></html>

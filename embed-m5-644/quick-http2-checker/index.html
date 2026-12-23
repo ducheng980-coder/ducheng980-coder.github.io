@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>协议版本判读台 | Protocol Version Reader</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#6d28d9"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">协</text></svg><span data-zh="协议版本判读台" data-en="Protocol Version Reader">协议版本判读台</span></h1>
+<p class="sub" data-zh="粘贴响应头或 curl 输出，判读 HTTP/1.1、HTTP/2、HTTP/3 线索并解释差异；本地判读，不直连目标站。" data-en="Paste headers or curl output to identify HTTP/1.1, HTTP/2 or HTTP/3 clues. Local reading only.">粘贴响应头或 curl 输出，判读 HTTP/1.1、HTTP/2、HTTP/3 线索并解释差异；本地判读，不直连目标站。</p>
+<div class="card">
+<textarea id="inp" data-ph-zh='粘贴响应头状态行或 curl -I 输出，如 HTTP/2 200' data-ph-en='Paste status line or curl -I output' placeholder="粘贴响应头或 curl 输出"></textarea>
+<p class="hint" data-zh='浏览器页面无法直接探测任意站点的协议版本；请用 curl -I 或开发者工具复制后粘贴判读。' data-en='Pages cannot probe arbitrary sites; paste curl -I or devtools output instead.'>浏览器页面无法直接探测任意站点的协议版本；请用 curl -I 或开发者工具复制后粘贴判读。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="判读协议" data-en="Identify">判读协议</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");const s=$("inp").value.trim();
+if(!s){showErr(t("请先粘贴响应头或 curl 输出。","Paste headers or curl output first."));return}
+let proto="",code="";
+let m=/HTTP\/3(?:\.\d)?\s+(\d{3})/i.exec(s)||/alt-svc:[^\n]*h3/i.exec(s);
+if(/HTTP\/3/i.test(s)){proto="HTTP/3";code=(/HTTP\/3(?:\.\d)?\s+(\d{3})/i.exec(s)||[])[1]||""}
+else if(/HTTP\/2/i.test(s)){proto="HTTP/2";code=(/HTTP\/2(?:\.\d)?\s+(\d{3})/i.exec(s)||[])[1]||""}
+else if(/HTTP\/1\.1/i.test(s)){proto="HTTP/1.1";code=(/HTTP\/1\.1\s+(\d{3})/i.exec(s)||[])[1]||""}
+else if(/HTTP\/1\.0/i.test(s)){proto="HTTP/1.0";code=(/HTTP\/1\.0\s+(\d{3})/i.exec(s)||[])[1]||""}
+if(!proto){showErr(t("未找到 HTTP/x 状态行，请粘贴完整响应头首行。","No HTTP/x status line found."));return}
+const altSvc=/alt-svc:\s*([^\n]+)/i.exec(s);
+const notes={"HTTP/3":t("基于 QUIC/UDP，弱网与连接迁移表现更好。","QUIC/UDP based; better on lossy networks and connection migration."),
+"HTTP/2":t("多路复用与头部压缩，一条连接并行多请求。","Multiplexing and header compression over one connection."),
+"HTTP/1.1":t("经典协议，浏览器靠多连接并行；可考虑升级 HTTP/2。","Classic protocol; consider upgrading to HTTP/2."),
+"HTTP/1.0":t("老旧协议，建议尽快升级服务器配置。","Legacy protocol; upgrade server config soon.")};
+showOut(t("判读结果："+proto+(code?"（状态码 "+code+"）":"")+"\n"+notes[proto]+
+(altSvc?"\nAlt-Svc: "+altSvc[1].trim()+"（提示可升级协议）":"")+
+"\n说明：本地判读粘贴文本，未访问目标网站。",
+"Detected: "+proto+(code?" (status "+code+")":"")+"\n"+notes[proto]+
+(altSvc?"\nAlt-Svc: "+altSvc[1].trim():"")+"\nLocal reading; target site not contacted."))}
+function sample(){$("inp").value="HTTP/2 200\ncontent-type: text/html\nalt-svc: h3=\":443\"; ma=86400";calc()}
+
+</script></body></html>

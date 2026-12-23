@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电影金句收藏册 | Movie Quote Collection</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1e3a8a"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">影</text></svg><span data-zh="电影金句收藏册" data-en="Movie Quote Collection">电影金句收藏册</span></h1>
+<p class="sub" data-zh="按影片名或关键词检索经典电影短句，标注出处影片，重温感人瞬间。" data-en="Search classic short movie lines by film or keyword, with sources credited.">按影片名或关键词检索经典电影短句，标注出处影片，重温感人瞬间。</p>
+<div class="card">
+<label><span data-zh='影片名或关键词' data-en='Film or keyword'>影片名或关键词</span> <input type="text" id="kwIn" data-ph-zh='如：希望 / 肖申克' data-ph-en='e.g. hope' placeholder="如：希望"></label>
+<p class="hint" data-zh='仅收录短句并标注出处影片，供欣赏与引用参考。' data-en='Short lines only, credited to their films.'>仅收录短句并标注出处影片，供欣赏与引用参考。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="检索金句" data-en="Search quotes">检索金句</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["希望是件好东西，也许是人间至善。","Hope is a good thing, maybe the best of things.","肖申克的救赎","The Shawshank Redemption"],
+["生活就像一盒巧克力，你永远不知道下一块是什么味道。","Life is like a box of chocolates.","阿甘正传","Forrest Gump"],
+["人生不能像做菜，把所有材料都准备好了才下锅。","Life is not cooking with everything prepared.","饮食男女","Eat Drink Man Woman"],
+["说好一辈子，差一年、一个月、一天、一个时辰，都不算一辈子。","A lifetime means a lifetime, not a day less.","霸王别姬","Farewell My Concubine"],
+["我养你啊。","I will support you.","喜剧之王","King of Comedy"],
+["曾经有一份真诚的爱情放在我面前，我没有珍惜。","Once a true love was before me and I did not cherish it.","大话西游","A Chinese Odyssey"],
+["做人如果没有梦想，那跟咸鱼有什么分别？","Without dreams, how are we different from salted fish?","少林足球","Shaolin Soccer"],
+["念念不忘，必有回响。","What you keep in mind will echo back.","一代宗师","The Grandmaster"],
+["风往北吹，你走西口。","The wind blows north; you head west.","让子弹飞","Let the Bullets Fly"],
+["我命由我不由天。","My fate is mine, not heaven.","哪吒之魔童降世","Ne Zha"],
+["愿你走出半生，归来仍是少年。","May you return still young at heart.","少年派的奇幻漂流（影评语）","Life of Pi (review line)"],
+["你要尽全力保护你的梦想。","You got to protect your dream.","当幸福来敲门","The Pursuit of Happyness"],
+["人若没有梦想，和咸鱼有什么区别。","No dream, no difference from a salted fish.","少林足球","Shaolin Soccer"],
+["有些鸟是关不住的，它们的羽毛太鲜亮了。","Some birds are not meant to be caged.","肖申克的救赎","The Shawshank Redemption"],
+["死亡不是终点，遗忘才是。","Death is not the end; forgetting is.","寻梦环游记","Coco"],
+["真正的死亡是世界上再没有一个人记得你。","Real death is when no one remembers you.","寻梦环游记","Coco"],
+["勇敢不是不害怕，而是害怕了还坚持。","Courage is persisting while afraid.","公主日记（意译）","The Princess Diaries (paraphrase)"],
+["我们听过无数的道理，却仍旧过不好这一生。","We heard countless truths yet still struggle with life.","后会无期","The Continent"],
+["喜欢就会放肆，但爱就是克制。","Liking is indulgence; love is restraint.","后会无期","The Continent"],
+["世界上有两种人，一种是忘记往事的人，一种是记住的人。","Two kinds of people: those who forget and those who remember.","东邪西毒","Ashes of Time"],
+["我一直在寻找的那个人，就是我自己。","The one I searched for was myself.","重庆森林","Chungking Express"],
+["如果记忆是一个罐头，我希望它永远不会过期。","If memories were canned, may they never expire.","重庆森林","Chungking Express"],
+["每个人都会死，但不是每个人都真正活过。","Every man dies; not every man really lives.","勇敢的心","Braveheart"],
+["生活不是电影，生活比电影难多了。","Life is not a movie; life is harder.","天堂电影院","Cinema Paradiso"]];
+function calc(){showErr("");const kw=$("kwIn").value.trim().toLowerCase();
+if(!kw){showErr(t("请输入影片名或关键词。","Enter a film or keyword."));return}
+const hit=DATA.filter(d=>(d[0]+d[1]+d[2]+d[3]).toLowerCase().includes(kw));
+if(!hit.length){showErr(t("未找到匹配金句。","No matching quotes."));return}
+showOut(t("找到 "+hit.length+" 句：\n","Found "+hit.length+":\n")+
+hit.map(d=>"「"+t(d[0],d[1])+"」——《"+t(d[2],d[3])+"》").join("\n"))}
+function sample(){$("kwIn").value="希望";calc()}
+
+</script></body></html>

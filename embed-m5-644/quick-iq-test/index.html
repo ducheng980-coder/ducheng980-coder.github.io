@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逻辑思维小测 | Logic Reasoning Quiz</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#7c3aed"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">智</text></svg><span data-zh="逻辑思维小测" data-en="Logic Reasoning Quiz">逻辑思维小测</span></h1>
+<p class="sub" data-zh="10 道逻辑与数列小题，即时判分并给出参考区间。娱乐自测，非标准化智商测验。" data-en="10 logic and sequence questions with instant scoring. For fun, not a standardized IQ test.">10 道逻辑与数列小题，即时判分并给出参考区间。娱乐自测，非标准化智商测验。</p>
+<div class="card">
+<div id="quiz"></div>
+<p class="hint" data-zh='共 10 题，每题 10 分；结果仅为娱乐参考，不能替代标准化测验。' data-en='10 questions, 10 points each; entertainment only.'>共 10 题，每题 10 分；结果仅为娱乐参考，不能替代标准化测验。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="提交判分" data-en="Score my answers">提交判分</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const QS=[
+["数列 2, 6, 12, 20, 30, ? 下一个是","Sequence 2,6,12,20,30,? next is",["36","40","42","44"],2],
+["所有玫瑰都是花，有些花很快凋谢，所以","All roses are flowers; some flowers fade fast, so",["所有玫瑰很快凋谢","有些玫瑰很快凋谢","不能确定玫瑰是否很快凋谢","玫瑰不是花"],2],
+["若 A>B，B>C，C>D，则","If A>B, B>C, C>D then",["D>A","A>D","A=C","B=D"],1],
+["3 台机器 3 分钟做 3 个零件，100 台做 100 个需几分钟","3 machines make 3 parts in 3 min; 100 machines make 100 parts in",["100 分钟","3 分钟","33 分钟","1 分钟"],1],
+["找规律：1, 1, 2, 3, 5, 8, ?","Pattern: 1,1,2,3,5,8,?",["11","12","13","15"],2],
+["一个数的一半加 6 等于 20，这个数是","Half of a number plus 6 equals 20; the number is",["24","26","28","32"],2],
+["时钟 3 点整，时针与分针夹角是","At 3:00 the clock hands form",["60°","90°","120°","180°"],1],
+["下列哪个词与其他不同类","Which word is the odd one out",["苹果","香蕉","胡萝卜","葡萄"],2],
+["若昨天是星期五的前一天，今天是","If yesterday was the day before Friday, today is",["星期四","星期五","星期六","星期日"],1],
+["正方形边长扩大 2 倍，面积扩大","Doubling a square side multiplies area by",["2 倍","3 倍","4 倍","8 倍"],2]];
+function renderQuiz(){const box=$("quiz");box.innerHTML="";
+QS.forEach((q,i)=>{const d=document.createElement("div");d.className="q";
+d.innerHTML="<b>"+(i+1)+". "+esc(t(q[0],q[1]))+"</b>"+q[2].map((o,j)=>
+'<label><input type="radio" name="q'+i+'" value="'+j+'"> '+esc(o)+"</label>").join("");
+box.appendChild(d)})}
+renderQuiz();window.onLang=renderQuiz;
+function calc(){showErr("");let score=0,answered=0;const wrong=[];
+QS.forEach((q,i)=>{const sel=document.querySelector('input[name="q'+i+'"]:checked');
+if(sel){answered++;if(+sel.value===q[3])score+=10;else wrong.push(i+1)}});
+if(answered<QS.length){showErr(t("还有 "+(QS.length-answered)+" 题未作答。",(QS.length-answered)+" question(s) unanswered."));return}
+const band=score>=90?t("逻辑很敏捷","Very sharp"):score>=70?t("逻辑较好","Good logic"):score>=50?t("中规中矩","Average"):t("多练练数列与推理","Keep practising");
+showOut(t("得分 = "+score+" / 100（答对 "+(score/10)+" 题）\n参考评价："+band+(wrong.length?"\n答错题号："+wrong.join("、"):"\n全部答对")+"\n（娱乐自测，非标准化智商测验）",
+"Score = "+score+" / 100 ("+(score/10)+" correct)\nBand: "+band+(wrong.length?"\nWrong: Q"+wrong.join(", Q"):"\nAll correct")+"\n(Entertainment only, not a standardized IQ test)"))}
+function sample(){QS.forEach((q,i)=>{const want=i<8?q[3]:(q[3]+1)%4;
+document.querySelector('input[name="q'+i+'"][value="'+want+'"]').checked=true});calc()}
+
+</script></body></html>

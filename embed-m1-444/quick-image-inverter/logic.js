@@ -1,0 +1,2 @@
+(function(g){const L={};L.invert=(d,t)=>{for(let i=0;i<d.length;i+=4)for(let c=0;c<3;c++)d[i+c]=d[i+c]+((255-d[i+c])-d[i+c])*t;return d};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

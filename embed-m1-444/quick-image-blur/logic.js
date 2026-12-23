@@ -1,0 +1,2 @@
+(function(g){const L={};L.boxBlur=(d,w,h,r)=>{let src=new Uint8ClampedArray(d);for(let y=0;y<h;y++)for(let x=0;x<w;x++){let sr=0,sg=0,sb=0,n=0;for(let dy=-r;dy<=r;dy++)for(let dx=-r;dx<=r;dx++){let nx=x+dx,ny=y+dy;if(nx<0||ny<0||nx>=w||ny>=h)continue;let i=(ny*w+nx)*4;sr+=src[i];sg+=src[i+1];sb+=src[i+2];n++}let i=(y*w+x)*4;d[i]=sr/n;d[i+1]=sg/n;d[i+2]=sb/n}return d};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

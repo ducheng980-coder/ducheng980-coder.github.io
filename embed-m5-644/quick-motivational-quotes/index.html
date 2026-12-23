@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>每日一句励志册 | Daily Motivational Quotes</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#db2777"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">励</text></svg><span data-zh="每日一句励志册" data-en="Daily Motivational Quotes">每日一句励志册</span></h1>
+<p class="sub" data-zh="按日期选出今日一句，也可随机抽取或按关键词检索励志短句。" data-en="Quote of the day by date, random draw, or keyword search.">按日期选出今日一句，也可随机抽取或按关键词检索励志短句。</p>
+<div class="card">
+<label><span data-zh='关键词（可空）' data-en='Keyword (optional)'>关键词（可空）</span> <input type="text" id="kwIn" data-ph-zh='如：坚持' data-ph-en='e.g. persist' placeholder="如：坚持"></label>
+<p><button type="button" id="randBtn" data-zh='随机一句' data-en='Random quote'>随机一句</button></p>
+<p><button type="button" class="primary" id="goBtn" data-zh="今日一句" data-en="Quote of the day">今日一句</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["把每一个平凡的日子，过成值得纪念的时光。","Make ordinary days worth remembering.","佚名"],
+["坚持不是一时兴起，而是日复一日的选择。","Persistence is a daily choice, not a mood.","佚名"],
+["你流的汗，会变成脚下的路。","Your sweat becomes the road under your feet.","佚名"],
+["慢一点没关系，别停下来。","Slow is fine; stopping is not.","佚名"],
+["真正的强大，是温柔而坚定。","Real strength is gentle and firm.","佚名"],
+["今天的努力，是明天的底气。","Today effort is tomorrow confidence.","佚名"],
+["山高路远，看世界也找自己。","Mountains are high and roads long; see the world, find yourself.","佚名"],
+["与其抱怨黑暗，不如提灯前行。","Better light a lamp than curse the dark.","佚名"],
+["自律给你自由。","Discipline brings freedom.","佚名"],
+["把抱怨的时间，用来解决问题。","Spend complaint time on solutions.","佚名"],
+["没有白走的路，每一步都算数。","No step is wasted; each one counts.","佚名"],
+["你若盛开，清风自来。","Bloom, and the breeze will come.","佚名"],
+["行动是治愈焦虑的良药。","Action cures anxiety.","佚名"],
+["先完成，再完美。","Done first, perfect later.","佚名"],
+["生活不会辜负认真的人。","Life does not betray the earnest.","佚名"],
+["低谷时蓄力，高峰时谦逊。","Gather strength in valleys, stay humble on peaks.","佚名"],
+["把简单的事情重复做，就是不简单。","Repeating simple things well is not simple.","佚名"],
+["你的时间花在哪里，人生就在哪里。","Where your time goes, your life goes.","佚名"],
+["不怕慢，就怕站。","Fear standing still, not moving slow.","佚名"],
+["每一次跌倒，都是为了更好地站起。","Every fall teaches a better rise.","佚名"],
+["心之所向，素履以往。","Follow your heart in plain shoes.","佚名"],
+["越努力，越幸运。","The harder you work, the luckier you get.","佚名"],
+["把今天过好，就是对未来最大的慷慨。","A good today is generosity to the future.","佚名"],
+["坚持读书，世界会为你让路。","Keep reading; the world makes way.","佚名"]];
+function showQuote(q,label){showOut(label+"\n「"+t(q[0],q[1])+"」\n—— "+q[2])}
+function calc(){showErr("");const kw=$("kwIn").value.trim().toLowerCase();
+if(kw){const hit=DATA.filter(d=>(d[0]+d[1]).toLowerCase().includes(kw));
+if(!hit.length){showErr(t("未找到含该关键词的句子。","No quote matches that keyword."));return}
+showOut(t("找到 "+hit.length+" 句：\n","Found "+hit.length+":\n")+hit.map(d=>"「"+t(d[0],d[1])+"」").join("\n"));return}
+const now=new Date();const day=Math.floor((now-new Date(now.getFullYear(),0,0))/864e5);
+showQuote(DATA[day%DATA.length],t("今日一句（"+now.toISOString().slice(0,10)+"）：","Quote of the day:"))}
+$("randBtn").addEventListener("click",()=>{showErr("");showQuote(DATA[Math.floor(Math.random()*DATA.length)],t("随机一句：","Random quote:"))});
+function sample(){$("kwIn").value="坚持";calc()}
+
+</script></body></html>

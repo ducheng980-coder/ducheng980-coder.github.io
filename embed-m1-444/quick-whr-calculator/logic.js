@@ -1,0 +1,2 @@
+(function(g){const L={};L.whr=(sex,waist,hip)=>{let r=waist/hip;let limit=sex==='m'?0.90:0.85;return{ratio:Math.round(r*100)/100,note:r<limit?'在常用参考上限（'+limit+'）以内':'高于常用参考上限（'+limit+'），建议关注腹部脂肪（仅供参考，非医疗诊断）'}};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

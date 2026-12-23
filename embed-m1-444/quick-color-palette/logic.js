@@ -1,0 +1,4 @@
+(function(g){const L={};L.PRESETS=[['#264653','#2a9d8f','#e9c46a','#f4a261','#e76f51'],['#606c38','#283618','#fefae0','#dda15e','#bc6c25'],['#003049','#d62828','#f77f00','#fcbf49','#eae2b7'],['#22223b','#4a4e69','#9a8c98','#c9ada7','#f2e9e4']];
+L.hslToHex=(h,s,l)=>{s/=100;l/=100;let k=n=>(n+h/30)%12;let a=s*Math.min(l,1-l);let f=n=>l-a*Math.max(-1,Math.min(k(n)-3,Math.min(9-k(n),1)));return '#'+[f(0),f(8),f(4)].map(v=>Math.round(v*255).toString(16).padStart(2,'0')).join('')};
+L.randomPalette=base=>[0,40,90,180,220].map((d,i)=>L.hslToHex((base+d)%360,65,35+i*10));
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

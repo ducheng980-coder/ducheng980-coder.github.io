@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>孕期日常姿势参考 | Pregnancy Posture Reference</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#db2777"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">孕</text></svg><span data-zh="孕期日常姿势参考" data-en="Pregnancy Posture Reference">孕期日常姿势参考</span></h1>
+<p class="sub" data-zh="按孕期阶段查看站、坐、睡、起身等日常姿势的一般参考要点。非医疗建议，产检请遵医嘱。" data-en="General posture reference by trimester for standing, sitting, sleeping and getting up. Not medical advice.">按孕期阶段查看站、坐、睡、起身等日常姿势的一般参考要点。非医疗建议，产检请遵医嘱。</p>
+<div class="card">
+<label><span data-zh='孕期阶段' data-en='Stage'>孕期阶段</span> <select id="stageIn">
+<option value="early" data-zh='孕早期（1-12周）' data-en='First trimester'>孕早期（1-12周）</option>
+<option value="mid" data-zh='孕中期（13-27周）' data-en='Second trimester'>孕中期（13-27周）</option>
+<option value="late" selected data-zh='孕晚期（28周后）' data-en='Third trimester'>孕晚期（28周后）</option></select></label>
+<label><span data-zh='场景' data-en='Scene'>场景</span> <select id="sceneIn">
+<option value="sleep" data-zh='睡觉' data-en='Sleeping'>睡觉</option>
+<option value="sit" data-zh='久坐办公' data-en='Sitting'>久坐办公</option>
+<option value="stand" data-zh='站立行走' data-en='Standing'>站立行走</option>
+<option value="rise" data-zh='起身弯腰' data-en='Getting up'>起身弯腰</option></select></label>
+<p class="hint" data-zh='一般生活参考，不是医疗建议；腹痛、出血、胎动异常等请立即就医。' data-en='General reference, not medical advice; seek care for pain, bleeding or reduced movement.'>一般生活参考，不是医疗建议；腹痛、出血、胎动异常等请立即就医。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="查看参考" data-en="View reference">查看参考</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA={
+sleep:{early:["以舒适为主，仰卧侧卧均可；避免趴睡压迫腹部。","Comfort first; back or side sleeping is fine early on."],
+mid:["建议以左侧卧为主，可在双腿间夹枕头减轻腰背压力。","Left-side sleeping with a pillow between knees eases back strain."],
+late:["以左侧卧为宜，避免长时间平躺；起夜时先侧身再坐起，防头晕。","Prefer left side; avoid long flat-on-back periods; roll to side before rising."]},
+sit:{early:["坐姿端正，腰后垫小枕；每 45 分钟起身活动。","Sit upright with lumbar support; stand and move every 45 minutes."],
+mid:["双脚平放地面，椅面高度以大腿与地面平行；避免跷二郎腿。","Feet flat, thighs parallel to floor; avoid crossing legs."],
+late:["久坐易水肿，可垫高双脚并做踝泵运动；每小时走动几分钟。","Elevate feet, do ankle pumps, walk a few minutes hourly."]},
+stand:{early:["穿低跟防滑鞋，避免久站与提重物。","Low non-slip shoes; avoid long standing and heavy lifting."],
+mid:["站立时一脚稍前、重心轮换；走路步幅适中防滑倒。","Alternate weight between feet; moderate strides, watch for slips."],
+late:["重心前移更易腰酸，可用托腹带分担；上下楼梯扶扶手。","A support belt can help; use handrails on stairs."]},
+rise:{early:["起身动作放缓，避免突然弯腰提重物。","Rise slowly; avoid sudden bending with loads."],
+mid:["捡东西先屈膝下蹲、保持背部挺直，用腿部力量站起。","Squat with knees bent and back straight; lift with legs."],
+late:["从床上起身：先侧卧、用手撑起再坐起；避免直接仰卧起坐式起身。","Roll to your side, push up with arms, then sit; avoid sit-up style rising."]}};
+function calc(){showErr("");const st=$("stageIn").value,sc=$("sceneIn").value;
+const item=DATA[sc]&&DATA[sc][st];
+if(!item){showErr(t("请选择阶段与场景。","Pick a stage and scene."));return}
+const stageName=$("stageIn").selectedOptions[0].textContent,sceneName=$("sceneIn").selectedOptions[0].textContent;
+showOut(t(stageName+" · "+sceneName+"\n参考要点："+item[0]+"\n（一般生活参考，非医疗建议；不适请就医并遵产检医嘱。）",
+stageName+" · "+sceneName+"\nReference: "+item[1]+"\n(General reference, not medical advice.)"))}
+function sample(){$("stageIn").value="late";$("sceneIn").value="sleep";calc()}
+
+</script></body></html>

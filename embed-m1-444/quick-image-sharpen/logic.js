@@ -1,0 +1,2 @@
+(function(g){const L={};L.sharpen=(d,w,h,amt)=>{let src=new Uint8ClampedArray(d);let a=amt/4;for(let y=1;y<h-1;y++)for(let x=1;x<w-1;x++){let i=(y*w+x)*4;for(let ch=0;ch<3;ch++){let v=src[i+ch]*(1+4*a)-a*(src[i-4+ch]+src[i+4+ch]+src[i-w*4+ch]+src[i+w*4+ch]);d[i+ch]=v}}return d};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

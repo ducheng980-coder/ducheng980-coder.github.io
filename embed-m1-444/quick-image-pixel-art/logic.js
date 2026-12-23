@@ -1,0 +1,2 @@
+(function(g){const L={};L.pixelate=(d,w,h,bs)=>{for(let by=0;by<h;by+=bs)for(let bx=0;bx<w;bx+=bs){let r=0,g=0,b=0,n=0;for(let y=by;y<Math.min(h,by+bs);y++)for(let x=bx;x<Math.min(w,bx+bs);x++){let i=(y*w+x)*4;r+=d[i];g+=d[i+1];b+=d[i+2];n++}for(let y=by;y<Math.min(h,by+bs);y++)for(let x=bx;x<Math.min(w,bx+bs);x++){let i=(y*w+x)*4;d[i]=r/n;d[i+1]=g/n;d[i+2]=b/n}}return d};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,2 @@
+(function(g){const L={};L.caesar=(s,k)=>s.replace(/[a-z]/gi,c=>{let b=c<='Z'?65:97;return String.fromCharCode((c.charCodeAt(0)-b+((k%26)+26)%26)%26+b)});
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

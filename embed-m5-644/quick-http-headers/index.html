@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>响应头解析台 | HTTP Header Parser</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#334155"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">头</text></svg><span data-zh="响应头解析台" data-en="HTTP Header Parser">响应头解析台</span></h1>
+<p class="sub" data-zh="粘贴 HTTP 响应头文本，逐项解析状态行与各字段，并检查常见安全头是否齐全。" data-en="Paste HTTP response headers to parse the status line and fields, with a security-header checklist.">粘贴 HTTP 响应头文本，逐项解析状态行与各字段，并检查常见安全头是否齐全。</p>
+<div class="card">
+<textarea id="inp" data-ph-zh='从浏览器开发者工具 Network 面板复制响应头粘贴到这里' data-ph-en='Paste response headers from devtools Network panel' placeholder="粘贴 HTTP 响应头"></textarea>
+<p class="hint" data-zh='本地解析粘贴文本，不访问目标网站。' data-en='Parses pasted text locally; target site is not contacted.'>本地解析粘贴文本，不访问目标网站。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="解析响应头" data-en="Parse headers">解析响应头</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const SEC=["strict-transport-security","content-security-policy","x-content-type-options","x-frame-options","referrer-policy","permissions-policy"];
+function calc(){showErr("");const s=$("inp").value.trim();
+if(!s){showErr(t("请先粘贴响应头。","Paste headers first."));return}
+const lines=s.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
+let status="",rows=[];
+for(const line of lines){if(/^HTTP\/[\d.]+\s+\d{3}/i.test(line)){status=line;continue}
+const i=line.indexOf(":");if(i>0)rows.push([line.slice(0,i).trim(),line.slice(i+1).trim()])}
+if(!rows.length&&!status){showErr(t("未解析出响应头，格式应为 名称: 值。","No headers parsed; expected Name: value lines."));return}
+const have=new Set(rows.map(r=>r[0].toLowerCase()));
+const missing=SEC.filter(h=>!have.has(h));
+showOut(t((status?"状态行："+status+"\n":"")+"共 "+rows.length+" 个响应头：\n"+rows.map(r=>r[0]+": "+r[1]).join("\n")+
+"\n安全头检查："+(missing.length?"缺少 "+missing.join(", "):"6 项常见安全头齐全")+
+"\n说明：本地解析，未访问目标网站。",
+(status?"Status: "+status+"\n":"")+rows.length+" header(s):\n"+rows.map(r=>r[0]+": "+r[1]).join("\n")+
+"\nSecurity headers: "+(missing.length?"missing "+missing.join(", "):"all 6 common ones present")+
+"\nParsed locally; target site not contacted."))}
+function sample(){$("inp").value="HTTP/2 200\ncontent-type: text/html; charset=utf-8\ncontent-encoding: br\nstrict-transport-security: max-age=31536000\nx-content-type-options: nosniff\ncache-control: public, max-age=3600";calc()}
+
+</script></body></html>

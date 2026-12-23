@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>前端库引用生成台 | Frontend CDN Snippet Builder</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#1d4ed8"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">库</text></svg><span data-zh="前端库引用生成台" data-en="Frontend CDN Snippet Builder">前端库引用生成台</span></h1>
+<p class="sub" data-zh="选择常用前端库与版本，生成 CDN 引用标签（jsDelivr / cdnjs），一键复制到页面。" data-en="Pick a library and version to generate a CDN snippet (jsDelivr / cdnjs) ready to paste.">选择常用前端库与版本，生成 CDN 引用标签（jsDelivr / cdnjs），一键复制到页面。</p>
+<div class="card">
+<label><span data-zh='库' data-en='Library'>库</span> <select id="libIn"></select></label>
+<label><span data-zh='版本' data-en='Version'>版本</span> <input type="text" id="verIn" value="3.7.1"></label>
+<label><span data-zh='来源' data-en='Source'>来源</span> <select id="srcIn"><option value="jsdelivr">jsDelivr</option><option value="cdnjs">cdnjs</option></select></label>
+<p class="hint" data-zh='版本号请以各库官方发布为准；生成后建议打开链接确认可访问再上线。' data-en='Check versions against official releases and open the URL before shipping.'>版本号请以各库官方发布为准；生成后建议打开链接确认可访问再上线。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="生成引用" data-en="Build snippet">生成引用</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const LIBS=[
+["jQuery","jquery","jquery","dist/jquery.min.js","jquery.min.js","3.7.1"],
+["Vue 3","vue","vue","dist/vue.global.prod.js","vue.global.prod.min.js","3.5.13"],
+["React","react","react","umd/react.production.min.js","umd/react.production.min.js","18.3.1"],
+["ReactDOM","react-dom","react-dom","umd/react-dom.production.min.js","umd/react-dom.production.min.js","18.3.1"],
+["Bootstrap CSS","bootstrap","twitter-bootstrap","dist/css/bootstrap.min.css","css/bootstrap.min.css","5.3.3"],
+["Bootstrap JS","bootstrap","twitter-bootstrap","dist/js/bootstrap.bundle.min.js","js/bootstrap.bundle.min.js","5.3.3"],
+["Tailwind Play CDN","@tailwindcss/browser","tailwindcss","dist/index.global.js","","4.0.0"],
+["Axios","axios","axios","dist/axios.min.js","axios.min.js","1.7.9"],
+["Lodash","lodash","lodash.js","lodash.min.js","lodash.min.js","4.17.21"],
+["Day.js","dayjs","dayjs","dayjs.min.js","dayjs.min.js","1.11.13"],
+["ECharts","echarts","echarts","dist/echarts.min.js","echarts.min.js","5.6.0"],
+["Three.js","three","three.js","build/three.min.js","three.min.js","0.160.0"],
+["Marked","marked","marked","marked.min.js","marked.min.js","15.0.6"],
+["DOMPurify","dompurify","dompurify","dist/purify.min.js","purify.min.js","3.2.4"],
+["Normalize.css","normalize.css","normalize","normalize.min.css","normalize.min.css","8.0.1"]];
+const sel=$("libIn");LIBS.forEach((l,i)=>{const o=document.createElement("option");o.value=i;o.textContent=l[0];sel.appendChild(o)});
+sel.addEventListener("change",()=>{$("verIn").value=LIBS[+sel.value][5]});
+function calc(){showErr("");const l=LIBS[+sel.value],v=$("verIn").value.trim(),src=$("srcIn").value;
+if(!/^[0-9][0-9A-Za-z.\-]*$/.test(v)){showErr(t("版本号格式不对，如 3.7.1。","Bad version format, e.g. 3.7.1."));return}
+let url;
+if(src==="jsdelivr")url="https://cdn.jsdelivr.net/npm/"+l[1]+"@"+v+"/"+l[3];
+else{if(!l[4]){showErr(t("该库在 cdnjs 无对应文件，请改用 jsDelivr。","No cdnjs file for this library; use jsDelivr."));return}
+url="https://cdnjs.cloudflare.com/ajax/libs/"+l[2]+"/"+v+"/"+l[4]}
+const isCss=url.endsWith(".css");
+const tag=isCss?'<link rel="stylesheet" href="'+url+'">':'<script src="'+url+'"><\/script>';
+showOut(t(l[0]+" "+v+"（"+src+"）\n地址："+url+"\n引用标签：\n"+tag+"\n提示：上线前打开地址确认返回 200，并按需加 SRI integrity。",
+l[0]+" "+v+" ("+src+")\nURL: "+url+"\nSnippet:\n"+tag+"\nOpen the URL to confirm HTTP 200 before shipping; add SRI if needed."))}
+function sample(){sel.value="0";$("verIn").value="3.7.1";$("srcIn").value="jsdelivr";calc()}
+
+</script></body></html>

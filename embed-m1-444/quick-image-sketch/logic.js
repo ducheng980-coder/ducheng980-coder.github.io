@@ -1,0 +1,3 @@
+(function(g){const L={};L.sketch=(d,w,h,k)=>{let gray=new Float32Array(w*h);for(let i=0;i<w*h;i++)gray[i]=0.299*d[i*4]+0.587*d[i*4+1]+0.114*d[i*4+2];
+for(let y=0;y<h;y++)for(let x=0;x<w;x++){let i=y*w+x;let gx=(gray[y*w+Math.min(w-1,x+1)]-gray[y*w+Math.max(0,x-1)]);let gy=(gray[Math.min(h-1,y+1)*w+x]-gray[Math.max(0,y-1)*w+x]);let edge=Math.min(255,Math.hypot(gx,gy)*k);let v=255-edge;d[i*4]=d[i*4+1]=d[i*4+2]=v}return d};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>谜语猜猜乐 | Riddle Time</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#7c2d12"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">谜</text></svg><span data-zh="谜语猜猜乐" data-en="Riddle Time">谜语猜猜乐</span></h1>
+<p class="sub" data-zh="随机抽一条谜语，点开看谜底；也可按关键词检索谜面。" data-en="Draw a random riddle, reveal the answer, or search by keyword.">随机抽一条谜语，点开看谜底；也可按关键词检索谜面。</p>
+<div class="card">
+<label><span data-zh='关键词（可空）' data-en='Keyword (optional)'>关键词（可空）</span> <input type="text" id="kwIn" data-ph-zh='如：月亮' data-ph-en='e.g. moon' placeholder="如：月亮"></label>
+<p><button type="button" id="ansBtn" data-zh='看谜底' data-en='Reveal answer'>看谜底</button></p>
+<p><button type="button" class="primary" id="goBtn" data-zh="抽一条谜语" data-en="Draw a riddle">抽一条谜语</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["有时落在山腰，有时挂在树梢，有时像面圆镜，有时像把镰刀。","月亮","Sometimes on the hillside, sometimes in treetops; a round mirror, then a sickle.","The moon"],
+["千条线，万条线，落到水里看不见。","雨","A thousand threads fall into water and vanish.","Rain"],
+["白天一起玩，夜里各分开，忙时不见面，闲时才回来。","影子","Together by day, apart at night.","Shadow"],
+["身穿绿衣裳，肚里水汪汪，生的子儿多，个个黑脸膛。","西瓜","Green coat, watery belly, many black-faced children.","Watermelon"],
+["一个小姑娘，生在水中央，身穿粉红衫，坐在绿船上。","荷花","A little lady in pink sits on a green boat.","Lotus flower"],
+["有头没有颈，身上冷冰冰，有翅不能飞，无脚也能行。","鱼","Head without neck, cold body, wings that cannot fly.","Fish"],
+["麻屋子，红帐子，里面住着白胖子。","花生","Hemp house, red curtain, white plump resident.","Peanut"],
+["兄弟七八个，围着柱子坐，只要一分开，衣服就扯破。","大蒜","Brothers around a pillar; parting tears their clothes.","Garlic"],
+["白嫩小宝宝，洗澡吹泡泡，洗洗身体小，再洗不见了。","肥皂","A white baby blowing bubbles, shrinking as it washes.","Soap"],
+["有面没有口，有脚没有手，虽有四只脚，自己不会走。","桌子","Face without mouth, feet without hands, cannot walk.","Table"],
+["一物三口，有腿无手，谁要没它，难见亲友。","裤子","Three openings, legs without hands.","Trousers"],
+["天上一个罐，地下两个瓣，罐里开了花，瓣上结了蒜。","棉花","A jar in the sky blooms; garlic-like bolls below.","Cotton"],
+["圆圆像个瓜，人们爱玩它，没有到手抢，抢到手就打。","篮球","Round like a melon, everyone grabs and hits it.","Basketball"],
+["耳朵长，尾巴短，只吃菜，不吃饭。","兔子","Long ears, short tail, eats greens not rice.","Rabbit"],
+["头戴红帽子，身穿白袍子，走路摆架子，说话伸脖子。","鹅","Red cap, white robe, strutting walk.","Goose"],
+["四四方方一座城，城里住着十万兵，只见兵打兵，不见兵出城。","象棋","A square city of soldiers who fight but never leave.","Chinese chess"],
+["一根竹竿通天，上面挂满铜钱。","向日葵","A bamboo pole to the sky hung with coins.","Sunflower"],
+["小时四条腿，长大两条腿，老了三条腿。","人","Four legs in childhood, two in adulthood, three in old age.","A human"],
+["什么东西越洗越脏？","水","What gets dirtier the more it washes?","Water"],
+["什么门永远关不上？","球门","What door can never be closed?","A goal"],
+["五个兄弟，住在一起，名字不同，高矮不一。","手指","Five brothers living together, different heights.","Fingers"],
+["白天睡，夜里飞，两只眼睛放光辉。","猫头鹰","Sleeps by day, flies by night, glowing eyes.","Owl"],
+["身穿花衣裳，飞舞花丛中，传粉又采蜜，劳动最光荣。","蜜蜂","Flower clothes, dancing among blooms, gathering honey.","Bee"],
+["一物生来强，敢在水里躺，不怕刀和斧，就怕火来烤。","钢铁","Lies in water, fears fire not blades.","Steel"]];
+let current=null;
+function showRiddle(r){current=r;showOut(t("谜面："+r[0]+"\n（想好了点「看谜底」）","Riddle: "+r[2]+"\n(Click Reveal when ready)"))}
+function calc(){showErr("");const kw=$("kwIn").value.trim().toLowerCase();
+if(kw){const hit=DATA.filter(d=>(d[0]+d[1]+d[2]+d[3]).toLowerCase().includes(kw));
+if(!hit.length){showErr(t("未找到匹配谜语。","No matching riddles."));return}
+showRiddle(hit[0]);return}
+showRiddle(DATA[Math.floor(Math.random()*DATA.length)])}
+$("ansBtn").addEventListener("click",()=>{if(!current){showErr(t("先抽一条谜语。","Draw a riddle first."));return}
+showErr("");showOut(t("谜面："+current[0]+"\n谜底："+current[1],"Riddle: "+current[2]+"\nAnswer: "+current[3]))});
+function sample(){$("kwIn").value="月亮";calc()}
+
+</script></body></html>

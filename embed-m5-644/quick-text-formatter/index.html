@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文本排版整理台 | Text Formatter</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#334155"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">文</text></svg><span data-zh="文本排版整理台" data-en="Text Formatter">文本排版整理台</span></h1>
+<p class="sub" data-zh="整理文本排版：段首缩进、标点规范、中英文间加空格、合并多余空行。" data-en="Tidy text: paragraph indent, punctuation fixes, CJK-Latin spacing, blank-line cleanup.">整理文本排版：段首缩进、标点规范、中英文间加空格、合并多余空行。</p>
+<div class="card">
+<textarea id="inp" data-ph-zh='粘贴要整理的文本' data-ph-en='Paste text to format' placeholder="粘贴要整理的文本"></textarea>
+<label><input type="checkbox" id="indentIn" checked> <span data-zh='段首缩进两格' data-en='Indent paragraphs'>段首缩进两格</span></label>
+<label><input type="checkbox" id="spaceIn" checked> <span data-zh='中英文间加空格' data-en='Space between CJK and Latin'>中英文间加空格</span></label>
+<p><button type="button" class="primary" id="goBtn" data-zh="整理排版" data-en="Format text">整理排版</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");const s=$("inp").value;
+if(!s.trim()){showErr(t("请先粘贴文本。","Paste text first."));return}
+let paras=s.split(/\n\s*\n/).map(p=>p.replace(/\s*\n\s*/g,"").trim()).filter(Boolean);
+if(!paras.length)paras=[s.trim()];
+paras=paras.map(p=>{
+p=p.replace(/,/g,"，").replace(/;/g,"；").replace(/:/g,"：")
+.replace(/\(/g,"（").replace(/\)/g,"）")
+.replace(/([。！？；：，、])\s+/g,"$1");
+if($("spaceIn").checked)p=p.replace(/([\u4e00-\u9fff])([A-Za-z0-9])/g,"$1 $2")
+.replace(/([A-Za-z0-9])([\u4e00-\u9fff])/g,"$1 $2");
+return p});
+const out=paras.map(p=>($("indentIn").checked?"　　":"")+p).join("\n\n");
+showOut(t("整理完成（"+paras.length+" 段，"+out.length+" 字）：\n---\n",
+"Formatted ("+paras.length+" paragraph(s), "+out.length+" chars):\n---\n")+out)}
+function sample(){$("inp").value="今天学习了JavaScript编程,感觉很有趣;明天继续练习。\n\n\n第二段:使用Git管理代码,效率提高了。";
+$("indentIn").checked=true;$("spaceIn").checked=true;calc()}
+
+</script></body></html>

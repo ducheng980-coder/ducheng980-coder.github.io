@@ -1,0 +1,3 @@
+(function(g){const L={};L.pem=(label,buf)=>{let b='';new Uint8Array(buf).forEach(x=>b+=String.fromCharCode(x));let b64=(typeof btoa!=='undefined'?btoa(b):Buffer.from(buf).toString('base64'));return '-----BEGIN '+label+'-----\n'+b64.replace(/(.{64})/g,'$1\n')+'\n-----END '+label+'-----'};
+L.gen=async bits=>{let kp=await crypto.subtle.generateKey({name:'RSASSA-PKCS1-v1_5',modulusLength:bits,publicExponent:new Uint8Array([1,0,1]),hash:'SHA-256'},true,['sign','verify']);let pub=await crypto.subtle.exportKey('spki',kp.publicKey);let priv=await crypto.subtle.exportKey('pkcs8',kp.privateKey);return{pub:L.pem('PUBLIC KEY',pub),priv:L.pem('PRIVATE KEY',priv)}};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>路由追踪判读台 | Traceroute Output Reader</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#155e75"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">路</text></svg><span data-zh="路由追踪判读台" data-en="Traceroute Output Reader">路由追踪判读台</span></h1>
+<p class="sub" data-zh="粘贴 tracert / traceroute 输出，逐跳解析 IP 与延迟，标出超时与延迟突增点；本地判读。" data-en="Paste tracert/traceroute output to parse hops, latency, timeouts and spikes. Local reading.">粘贴 tracert / traceroute 输出，逐跳解析 IP 与延迟，标出超时与延迟突增点；本地判读。</p>
+<div class="card">
+<textarea id="inp" data-ph-zh='粘贴 tracert（Windows）或 traceroute（Mac/Linux）输出' data-ph-en='Paste tracert/traceroute output' placeholder="粘贴 tracert 输出"></textarea>
+<p class="hint" data-zh='浏览器无法直接做路由追踪；请在系统终端运行 tracert 域名 后粘贴结果判读。' data-en='Browsers cannot traceroute; run tracert in a terminal and paste the output.'>浏览器无法直接做路由追踪；请在系统终端运行 tracert 域名 后粘贴结果判读。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="判读路由" data-en="Read route">判读路由</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+function calc(){showErr("");const s=$("inp").value.trim();
+if(!s){showErr(t("请先粘贴 tracert 输出。","Paste tracert output first."));return}
+const hops=[];
+for(const line of s.split(/\r?\n/)){
+const m=/^\s*(\d+)\s+(.*)$/.exec(line);if(!m)continue;
+const rest=m[2];
+const times=[...rest.matchAll(/(\d+(?:\.\d+)?)\s*ms/g)].map(x=>+x[1]);
+const ip=(/(\d{1,3}(?:\.\d{1,3}){3})/.exec(rest)||[])[1]||"";
+const timeout=/\*|请求超时|timed out/i.test(rest)&&!times.length;
+if(times.length||ip||timeout)hops.push({n:+m[1],times,ip,timeout})}
+if(!hops.length){showErr(t("未解析出跳数行，请粘贴完整 tracert 输出。","No hop lines parsed."));return}
+let prevAvg=null;const notes=[];
+const lines=hops.map(h=>{
+if(h.timeout){notes.push(t("第 "+h.n+" 跳超时（可能节点不回 ICMP，不等于断网）","Hop "+h.n+" timed out"));
+return h.n+". * * * "+t("超时","timeout")}
+const avg=h.times.reduce((a,b)=>a+b,0)/h.times.length;
+let flag="";if(prevAvg!==null&&avg-prevAvg>50){flag=t(" ← 延迟突增"," <- latency spike");notes.push(t("第 "+h.n+" 跳延迟突增至 "+fmt(avg,0)+"ms","Hop "+h.n+" latency spike "+fmt(avg,0)+"ms"))}
+prevAvg=avg;
+return h.n+". "+(h.ip||"-")+"  "+h.times.map(x=>x+"ms").join(" ")+"  "+t("均值","avg")+" "+fmt(avg,1)+"ms"+flag});
+const last=hops[hops.length-1];
+showOut(t("共 "+hops.length+" 跳，末跳 "+(last.ip||"未知")+"\n","Hops: "+hops.length+", last "+(last.ip||"?")+"\n")+
+lines.join("\n")+(notes.length?"\n"+t("提示：","Notes: ")+notes.join("；"):"")+
+t("\n说明：本地判读粘贴文本，未发起网络探测。","\nLocal reading; no network probe sent."))}
+function sample(){$("inp").value="  1    1 ms    1 ms    1 ms  192.168.1.1\n  2    8 ms    7 ms    8 ms  10.0.0.1\n  3   25 ms   24 ms   26 ms  202.96.128.1\n  4     *        *        *     请求超时。\n  5  120 ms  118 ms  121 ms  203.0.113.8\n  6  125 ms  124 ms  126 ms  198.51.100.23";calc()}
+
+</script></body></html>

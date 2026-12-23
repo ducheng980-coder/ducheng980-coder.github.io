@@ -1,0 +1,3 @@
+(function(g){const L={};L.rotSize=(w,h,deg)=>{let r=Math.abs(deg)*Math.PI/180;return{w:Math.round(w*Math.cos(r)+h*Math.sin(r)),h:Math.round(w*Math.sin(r)+h*Math.cos(r))}};
+L.rotate=(c,deg)=>{let s=L.rotSize(c.width,c.height,deg);let o=document.createElement('canvas');o.width=s.w;o.height=s.h;let x=o.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,s.w,s.h);x.translate(s.w/2,s.h/2);x.rotate(deg*Math.PI/180);x.drawImage(c,-c.width/2,-c.height/2);return o};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,2 @@
+(function(g){const L={};L.solve=(a,b,c)=>{if(a===0)return{text:b===0?'不是方程':'一次方程，x = '+(-c/b),roots:b?[-c/b]:[]};let d=b*b-4*a*c;if(d<0){let re=-b/(2*a),im=Math.sqrt(-d)/(2*Math.abs(a));return{text:`判别式 Δ=${d} < 0，无实数根。复数根：${re} ± ${im}i`,roots:[]}}let r1=(-b+Math.sqrt(d))/(2*a),r2=(-b-Math.sqrt(d))/(2*a);return{text:`判别式 Δ=${d}，x1 = ${r1}，x2 = ${r2}`,roots:[r1,r2]}};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

@@ -1,0 +1,2 @@
+(function(g){const L={};L.targetSize=(ow,oh,w,h,lock)=>lock?{w,h:Math.max(1,Math.round(oh*w/ow))}:{w,h};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

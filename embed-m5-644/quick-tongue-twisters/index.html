@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>绕口令练习册 | Tongue Twister Trainer</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#c2410c"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">绕</text></svg><span data-zh="绕口令练习册" data-en="Tongue Twister Trainer">绕口令练习册</span></h1>
+<p class="sub" data-zh="按难度抽绕口令练习发音，计时挑战读完并记录用时，亲子与口才训练好素材。" data-en="Draw tongue twisters by difficulty and time your reading challenge.">按难度抽绕口令练习发音，计时挑战读完并记录用时，亲子与口才训练好素材。</p>
+<div class="card">
+<label><span data-zh='难度' data-en='Difficulty'>难度</span> <select id="lvIn">
+<option value="easy" data-zh='入门' data-en='Easy'>入门</option>
+<option value="mid" data-zh='进阶' data-en='Medium'>进阶</option>
+<option value="hard" data-zh='挑战' data-en='Hard'>挑战</option></select></label>
+<p><button type="button" id="timerBtn" data-zh='开始/停止计时' data-en='Start/stop timer'>开始/停止计时</button></p>
+<p><button type="button" class="primary" id="goBtn" data-zh="抽一条" data-en="Draw one">抽一条</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["easy","吃葡萄不吐葡萄皮，不吃葡萄倒吐葡萄皮。","Grapes without spitting skins."],
+["easy","四是四，十是十，十四是十四，四十是四十。","Four is four, ten is ten."],
+["easy","八百标兵奔北坡，炮兵并排北边跑。","Eight hundred soldiers run north."],
+["easy","黑化肥发灰，灰化肥发黑。","Black fertilizer turns grey."],
+["easy","扁担长，板凳宽，扁担没有板凳宽。","Pole long, bench wide."],
+["mid","刘奶奶找牛奶奶买牛奶，牛奶奶给刘奶奶拿牛奶。","Granny Liu buys milk from Granny Niu."],
+["mid","红凤凰，粉凤凰，红粉凤凰，花凤凰。","Red phoenix, pink phoenix."],
+["mid","老龙恼怒闹老农，老农恼怒闹老龙。","Old dragon and old farmer quarrel."],
+["mid","石狮寺前有四十四只石狮子。","Forty-four stone lions at the temple."],
+["mid","化肥会挥发，黑化肥发灰会挥发。","Fertilizer volatilizes."],
+["hard","打南边来了个喇嘛，手里提拉着五斤鳎目；打北边来了个哑巴，腰里别着个喇叭。","A lama from the south, a mute from the north."],
+["hard","山前有个严圆眼，山后有个严眼圆，二人山前来比眼，不知是严圆眼的眼圆，还是严眼圆的眼圆。","Round eyes contest on the mountain."],
+["hard","白石塔，白石搭，白石搭白塔，白塔白石搭。","White stone pagoda built of white stone."],
+["hard","牛郎恋刘娘，刘娘念牛郎，牛郎年年恋刘娘，刘娘年年念牛郎。","Niulang loves Liuniang, year after year."],
+["hard","稀奇稀奇真稀奇，蟋蟀踩死老母鸡，气球碰坏大机器。","Strange: cricket kills hen, balloon breaks machine."],
+["easy","小小鞋，小小脚，小小鞋穿小小脚。","Little shoes for little feet."]];
+let timerStart=null,current=null;
+function calc(){showErr("");const lv=$("lvIn").value;
+const pool=DATA.filter(d=>d[0]===lv);
+if(!pool.length){showErr(t("该难度暂无条目。","No entries at this level."));return}
+current=pool[Math.floor(Math.random()*pool.length)];
+showOut(t("难度 "+lv+"，请朗读：\n"+current[1]+"\n点「开始/停止计时」挑战速度。",
+"Level "+lv+", read aloud:\n"+current[1]+"\nUse the timer to challenge yourself."))}
+$("timerBtn").addEventListener("click",()=>{
+if(timerStart===null){timerStart=Date.now();showOut(t("计时开始，读完再点一次停止。","Timer started; click again when done."))}
+else{const sec=(Date.now()-timerStart)/1000;timerStart=null;
+showOut(t("用时 "+fmt(sec,1)+" 秒。"+(current?"\n绕口令："+current[1]:""),"Time: "+fmt(sec,1)+"s"))}});
+function sample(){$("lvIn").value="easy";calc()}
+
+</script></body></html>

@@ -1,0 +1,2 @@
+(function(g){const L={};L.freq=s=>{let m=new Map();(s.match(/[\u4e00-\u9fa5]+|[A-Za-z]+|\d+/g)||[]).forEach(w=>{let k=w.toLowerCase();m.set(k,(m.get(k)||0)+1)});return [...m.entries()].sort((a,b)=>b[1]-a[1])};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

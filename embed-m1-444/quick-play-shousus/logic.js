@@ -1,0 +1,2 @@
+(function(g){const L={};L.cps=(n,sec)=>Math.round(n/sec*10)/10;L.level=c=>c>=8?'闪电手':c>=6?'很快':c>=4?'不错':c>=2?'正常':'热热身再来';
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

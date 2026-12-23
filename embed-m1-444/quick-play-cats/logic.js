@@ -1,0 +1,4 @@
+(function(g){const L={};L.neighbors=p=>{let x=p%9,y=(p/9)|0,r=[];let dirs=y%2?[[1,0],[-1,0],[0,-1],[1,-1],[0,1],[1,1]]:[[1,0],[-1,0],[-1,-1],[0,-1],[-1,1],[0,1]];dirs.forEach(([dx,dy])=>{let nx=x+dx,ny=y+dy;if(nx>=0&&nx<9&&ny>=0&&ny<9)r.push(ny*9+nx)});return r};
+L.isEdge=p=>{let x=p%9,y=(p/9)|0;return x===0||y===0||x===8||y===8};
+L.catStep=(cat,walls)=>{let prev=new Map([[cat,-1]]),q=[cat];while(q.length){let cur=q.shift();if(cur!==cat&&L.isEdge(cur)){let path=[];while(cur!==-1){path.push(cur);cur=prev.get(cur)}return path[path.length-2]}L.neighbors(cur).forEach(n=>{if(!walls.has(n)&&!prev.has(n)){prev.set(n,cur);q.push(n)}})}return -1};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

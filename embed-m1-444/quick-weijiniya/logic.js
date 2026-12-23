@@ -1,0 +1,2 @@
+(function(g){const L={};L.vig=(s,key,dir)=>{key=key.toUpperCase().replace(/[^A-Z]/g,'')||'A';let j=0;return s.replace(/[a-z]/gi,c=>{let b=c<='Z'?65:97;let sh=key.charCodeAt(j++%key.length)-65;return String.fromCharCode((c.charCodeAt(0)-b+dir*sh%26+26)%26+b)})};
+g.L=L;if(typeof module!=='undefined')module.exports=L;})(typeof window!=='undefined'?window:globalThis);

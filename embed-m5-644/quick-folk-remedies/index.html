@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>生活小方参考册 | Everyday Home Tips Reference</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;max-width:880px;margin:0 auto;padding:24px 16px 48px;line-height:1.65;color:#1c2430;background:#f7f8fa}h1{font-size:26px;margin:0 0 6px}.sub{color:#5a6577;margin:0 0 16px}.icon{vertical-align:-6px;margin-right:8px}.card{background:#fff;border:1px solid #dde2ea;border-radius:14px;padding:18px;margin:14px 0;overflow-x:auto}button,input,select,textarea{font-size:16px;padding:9px 12px;margin:4px;border:1px solid #b9c2d0;border-radius:9px;background:#fff;color:inherit;max-width:100%}button{cursor:pointer}button:hover{background:#eef3fb}button.primary{background:#2456c8;color:#fff;border-color:#2456c8}#langBtn{float:right}.err{color:#b42318;min-height:1.5em;font-weight:600;white-space:pre-wrap}.hint{color:#5a6577;font-size:14px}textarea{width:100%;min-height:110px;font-size:15px}pre{background:#0f172a;color:#e2e8f0;border-radius:10px;padding:14px;overflow:auto;max-height:560px;font-size:14px;white-space:pre-wrap;word-break:break-word}label{display:inline-block;margin:4px 8px 4px 0}input[type=number]{width:140px}input[type=text]{min-width:200px}table{border-collapse:collapse}td,th{border:1px solid #dde2ea;padding:5px 9px;text-align:left}canvas{max-width:100%;height:auto}.q{margin:10px 0}.q label{display:block}</style></head><body>
+<button id="langBtn" type="button">English</button>
+<h1><svg class="icon" width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="9" fill="#0f766e"/><text x="17" y="22" font-size="12" font-family="system-ui" font-weight="700" fill="#fff" text-anchor="middle">方</text></svg><span data-zh="生活小方参考册" data-en="Everyday Home Tips Reference">生活小方参考册</span></h1>
+<p class="sub" data-zh="收录日常家居小窍门（除垢、除味、收纳等生活参考），可按分类与关键词检索。非医疗建议，不涉及诊疗与用药。" data-en="Searchable everyday home tips (descaling, odours, storage). General life reference only, not medical advice.">收录日常家居小窍门（除垢、除味、收纳等生活参考），可按分类与关键词检索。非医疗建议，不涉及诊疗与用药。</p>
+<div class="card">
+<label><span data-zh='分类' data-en='Category'>分类</span> <select id="catIn"><option value="" data-zh='全部' data-en='All'>全部</option><option value="clean" data-zh='清洁除垢' data-en='Cleaning'>清洁除垢</option><option value="odor" data-zh='除味防潮' data-en='Odour &amp; damp'>除味防潮</option><option value="kitchen" data-zh='厨房日常' data-en='Kitchen'>厨房日常</option><option value="storage" data-zh='收纳整理' data-en='Storage'>收纳整理</option></select></label>
+<label><span data-zh='关键词' data-en='Keyword'>关键词</span> <input type="text" id="kwIn" data-ph-zh='如：水垢' data-ph-en='e.g. scale' placeholder="如：水垢"></label>
+<p class="hint" data-zh='仅为一般生活参考，不是医疗建议；身体不适请就医，勿自行用药。' data-en='General life reference only, not medical advice. See a doctor if unwell.'>仅为一般生活参考，不是医疗建议；身体不适请就医，勿自行用药。</p>
+<p><button type="button" class="primary" id="goBtn" data-zh="检索" data-en="Search">检索</button>
+<button type="button" id="sampleBtn" data-zh="填入示例" data-en="Load sample">填入示例</button>
+<button type="button" id="copyBtn" data-zh="复制结果" data-en="Copy result">复制结果</button></p>
+<p class="err" id="err" role="alert"></p><pre id="out" hidden></pre>
+
+</div>
+<script>
+"use strict";
+let lang="zh";const $=id=>document.getElementById(id);
+function t(zh,en){return lang==="zh"?zh:en}
+$("langBtn").addEventListener("click",()=>{lang=lang==="zh"?"en":"zh";document.documentElement.lang=lang==="zh"?"zh-CN":"en";
+document.querySelectorAll("[data-zh]").forEach(e=>{e.textContent=e.dataset[lang]});
+document.querySelectorAll("[data-ph-zh]").forEach(e=>{e.placeholder=e.dataset["ph"+(lang==="zh"?"Zh":"En")]});
+$("langBtn").textContent=lang==="zh"?"English":"中文";if(window.onLang)onLang()});
+function copyText(s){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(s).catch(()=>{});
+const ta=document.createElement("textarea");ta.value=s;document.body.appendChild(ta);ta.select();try{document.execCommand("copy")}catch(e){}ta.remove();return Promise.resolve()}
+let lastOut="";
+function showOut(s){lastOut=s;const o=$("out");o.hidden=false;o.textContent=s}
+function showErr(s){$("err").textContent=s||"";if(s){$("out").hidden=true;lastOut=""}}
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+const fmt=(v,d=2)=>{if(!Number.isFinite(v))return String(v);return String(parseFloat(v.toFixed(d)))};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function need(pairs){for(const[v,zh,en,allowZero]of pairs){if(!Number.isFinite(v)||(allowZero?v<0:v<=0)){showErr(t(zh+(allowZero?"不能小于 0。":"必须大于 0。"),en+(allowZero?" must be >= 0.":" must be > 0.")));return false}}return true}
+$("copyBtn").addEventListener("click",()=>{if(lastOut)copyText(lastOut)});
+$("goBtn").addEventListener("click",()=>calc());
+$("sampleBtn").addEventListener("click",()=>sample());
+
+
+const DATA=[
+["clean","白醋除水垢","水壶、淋浴头水垢：白醋加水浸泡后刷洗，再用清水冲净。","White vinegar vs scale","Soak kettle or shower head in vinegar-water, scrub, rinse."],
+["clean","小苏打去茶渍","茶杯内壁茶渍：小苏打加少量水成糊，涂抹静置后刷洗。","Baking soda vs tea stains","Make a paste, coat the cup, wait, scrub."],
+["clean","柠檬擦微波炉","碗里放柠檬水加热数分钟，蒸汽软化油污后擦拭内壁。","Lemon steam for microwave","Heat lemon water, let steam loosen grease, wipe."],
+["clean","牙膏擦小白鞋边","鞋边发黄处涂少量牙膏，用旧牙刷轻刷后擦净。","Toothpaste for shoe edges","Brush yellowed edges gently with toothpaste."],
+["clean","盐擦铸铁锅","铸铁锅粘锅：撒粗盐干擦，再抹薄油养护。","Salt scrub for cast iron","Scrub with coarse salt, then a thin oil coat."],
+["clean","土豆皮擦不锈钢","水槽水渍：土豆切面蘸小苏打擦拭后冲净擦干。","Potato for steel sink","Rub with potato cut side and soda, rinse, dry."],
+["odor","咖啡渣除冰箱味","晒干的咖啡渣装小碗放冰箱，定期更换。","Coffee grounds in fridge","Dried grounds in a bowl absorb fridge odours."],
+["odor","茶叶包放鞋柜","干茶叶包放鞋柜角落，帮助吸附潮气与异味。","Tea bags in shoe cabinet","Dry tea bags absorb damp and odour."],
+["odor","柚子皮放衣柜","阴干柚子皮放衣柜，清香并帮助防潮。","Pomelo peel in wardrobe","Air-dried peel adds scent and fights damp."],
+["odor","活性炭包除新柜味","新家具柜内放活性炭包并开门通风数日。","Charcoal for new cabinets","Charcoal packs plus ventilation for new furniture."],
+["kitchen","姜片去鱼腥手","手沾鱼腥：姜片或柠檬片擦手后洗净。","Ginger for fishy hands","Rub hands with ginger or lemon, then wash."],
+["kitchen","洋葱切前冷藏","洋葱冷藏后再切，可减少刺激流泪。","Chill onion before cutting","Refrigerate first to reduce tearing."],
+["kitchen","面包片吸汤面浮油","汤面浮油多：干净面包片轻贴表面吸油后取出。","Bread slice lifts soup oil","Touch a bread slice to the surface to lift oil."],
+["kitchen","米汤洗油腻碗","淘米水浸泡油腻碗碟，再正常清洗更省洗洁精。","Rice water for greasy bowls","Soak greasy dishes in rice-rinsing water first."],
+["kitchen","香蕉柄包保鲜膜","香蕉柄部缠保鲜膜，可延缓整串变熟。","Wrap banana stems","Film on stems slows ripening."],
+["storage","数据线用纸筒收纳","空纸筒并排放入抽屉，数据线卷好分别塞入。","Cardboard tubes for cables","Coil cables into tubes lined in a drawer."],
+["storage","床单套收纳法","整套床品折好塞进同套枕套，取用整齐。","Sheet set in pillowcase","Fold the set into its own pillowcase."],
+["storage","密封袋分装调料","常用调料分装密封袋并贴标签，防潮好找。","Labelled spice bags","Portion spices into labelled sealed bags."],
+["storage","鞋盒做抽屉分隔","裁剪鞋盒放入抽屉分隔内衣袜子。","Shoebox drawer dividers","Cut shoeboxes to divide drawers."],
+["clean","酒精擦遥控器","棉片蘸少量酒精擦遥控器按键缝隙，注意断电晾干。","Alcohol wipe for remotes","Wipe gaps with a lightly dampened pad, let dry."],
+["odor","白醋拖地去宠物味","拖地水加少量白醋，通风后气味散去。","Vinegar mop water","A splash of vinegar in mop water, then ventilate."],
+["kitchen","鸡蛋新鲜度水测","鸡蛋放入清水：沉底较新鲜，漂浮则不宜食用。","Egg float test","Sinks: fresher. Floats: do not eat."],
+["storage","文件按月归档","票据按月份装文件袋，袋面写清年月。","Monthly receipt folders","File receipts by month in labelled envelopes."],
+["clean","橡皮擦墙面铅笔印","墙面浅铅笔印可用干净橡皮轻擦。","Eraser for pencil marks","Gently erase light pencil marks on walls."]];
+function calc(){showErr("");const cat=$("catIn").value,kw=$("kwIn").value.trim().toLowerCase();
+const hit=DATA.filter(d=>(!cat||d[0]===cat)&&(!kw||(d[1]+d[2]+d[3]+d[4]).toLowerCase().includes(kw)));
+if(!hit.length){showErr(t("未找到匹配条目，换个关键词试试。","No matches. Try another keyword."));return}
+showOut(t("共找到 "+hit.length+" 条（生活参考，非医疗建议）：\n","Found "+hit.length+" tips (life reference, not medical advice):\n")+
+hit.map((d,i)=>(i+1)+". "+t(d[1],d[3])+"\n   "+t(d[2],d[4])).join("\n"))}
+function sample(){$("catIn").value="clean";$("kwIn").value="水垢";calc()}
+
+</script></body></html>
