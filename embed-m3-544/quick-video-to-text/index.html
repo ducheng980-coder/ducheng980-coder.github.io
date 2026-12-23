@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文稿转字幕小帮手（本地版） | Transcript to Subtitles (local)</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}h1{font-size:26px;margin:8px 0}p.desc{color:#52606d;line-height:1.6}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:110px}button{padding:10px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font:inherit;cursor:pointer;margin:14px 8px 0 0}
+button.secondary{background:#e8edf2;color:#17202a}pre{white-space:pre-wrap;word-break:break-word;background:#0f1720;color:#d7f0d0;padding:14px;border-radius:10px;min-height:60px;overflow:auto}
+.note{background:#fff7e0;border:1px solid #f0d98c;border-radius:10px;padding:12px;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+#preview{position:relative;overflow:hidden;background:#111827;color:#fff;border-radius:10px;min-height:120px;margin-top:14px;padding:12px}
+.lang{float:right}.slot{position:absolute;border:2px solid #4da3ff;background:#1f3a5f;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden}
+@keyframes danmaku{from{transform:translateX(100%)}to{transform:translateX(-120%)}}.dm{position:absolute;right:0;white-space:nowrap;animation-name:danmaku;animation-timing-function:linear;animation-iteration-count:infinite}
+</style></head>
+<body><main>
+<button class="secondary lang" id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="文稿转字幕小帮手（本地版）" data-en="Transcript to Subtitles (local)">文稿转字幕小帮手（本地版）</h1>
+<p class="desc" data-zh="粘贴手动整理的文稿，按句切分并估算时间轴，导出 TXT/SRT/VTT 字幕格式，可再导入剪辑软件微调。纯本地。" data-en="Paste a manually prepared transcript; it is split into timed cues and exported as TXT/SRT/VTT for your editor. Local only.">粘贴手动整理的文稿，按句切分并估算时间轴，导出 TXT/SRT/VTT 字幕格式，可再导入剪辑软件微调。纯本地。</p>
+<div class="note" data-zh="换题说明：原题「视频转文字」需浏览器内 Whisper 模型（体积大、需下载模型）或云端 ASR 付费接口，本工具不下载模型、不接云端识别，改为本地文稿转字幕版：粘贴已有文稿生成带时间轴的 SRT/VTT/TXT。" data-en="Scope change: the original video-to-text tool needs a large in-browser Whisper model download or paid cloud ASR. This version downloads no model and calls no cloud ASR: paste an existing transcript to get timed SRT/VTT/TXT.">换题说明：原题「视频转文字」需浏览器内 Whisper 模型（体积大、需下载模型）或云端 ASR 付费接口，本工具不下载模型、不接云端识别，改为本地文稿转字幕版：粘贴已有文稿生成带时间轴的 SRT/VTT/TXT。</div>
+<section class="card"><div><label for="text" data-zh="文稿（粘贴已有文字稿）" data-en="Transcript text">文稿（粘贴已有文字稿）</label><textarea id="text">大家好，今天分享一个本地小工具。不用上传文件，打开网页就能用。最后记得点赞关注，我们下期见！</textarea></div><div><label for="secondsPerCue" data-zh="每条字幕固定秒数（0=按字数估算）" data-en="Fixed seconds per cue (0=estimate)">每条字幕固定秒数（0=按字数估算）</label><input id="secondsPerCue" type="number" step="any" value="0"></div><div><label for="maxChars" data-zh="每条最多字数" data-en="Max chars per cue">每条最多字数</label><input id="maxChars" type="number" step="any" value="42"></div>
+<button id="run" type="button" data-zh="计算 / 生成" data-en="Compute / Generate">计算 / 生成</button>
+<button id="copy" class="secondary" type="button" data-zh="复制结果" data-en="Copy result">复制结果</button>
+<button id="download" class="secondary" type="button" data-zh="下载结果 (.txt)" data-en="Download result (.txt)">下载结果 (.txt)</button>
+
+<div id="preview" aria-live="polite"></div>
+<pre id="out"></pre>
+<p class="desc" data-zh="纯本地运行：输入不上传服务器。" data-en="Runs locally only: nothing is uploaded.">纯本地运行：输入不上传服务器。</p>
+</section></main>
+<script src="logic.js"></script>
+<script>
+"use strict";
+let lang="zh";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function applyLang(){document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.querySelectorAll("[data-zh]").forEach(function(el){el.textContent=el.dataset[lang];});}
+document.getElementById("langBtn").addEventListener("click",function(){lang=lang==="zh"?"en":"zh";applyLang();run();});
+function collect(){const o={lang:lang};document.querySelectorAll("input,textarea,select").forEach(function(el){o[el.id]=el.type==="number"?(el.value===""?"":Number(el.value)):el.value;});return o;}
+let lastText="";
+function run(){const r=window.ToolLogic.compute(collect());lastText=JSON.stringify(r,null,2);
+document.getElementById("out").textContent=lastText;
+const pv=document.getElementById("preview");pv.innerHTML="";
+pv.textContent=r.ok?(r.summary||"OK"):(r.error||"Error");
+}
+document.getElementById("run").addEventListener("click",run);
+document.getElementById("copy").addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(lastText);});
+document.getElementById("download").addEventListener("click",function(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lastText],{type:"text/plain;charset=utf-8"}));a.download="quick-video-to-text-result.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},500);});
+
+run();
+</script></body></html>

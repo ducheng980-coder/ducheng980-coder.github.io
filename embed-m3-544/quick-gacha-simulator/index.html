@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>通用抽卡概率模拟器小帮手 | Gacha Probability Simulator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="通用抽卡概率模拟器小帮手" data-en="Gacha Probability Simulator">通用抽卡概率模拟器小帮手</h1>
+<p data-zh="单抽概率+抽数+保底，算至少出一次概率、期望抽数并模拟一轮。" data-en="Rate + pulls + pity: chance of at least one hit, expected pulls, one simulation.">单抽概率+抽数+保底，算至少出一次概率、期望抽数并模拟一轮。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="单抽概率%" data-en="Rate %">单抽概率%</label><input id="prob" type="number" step="0.1" value="1"><label data-zh="抽数" data-en="Pulls">抽数</label><input id="pulls" type="number" value="90"><label data-zh="保底抽数(0=无)" data-en="Pity (0=none)">保底</label><input id="pity" type="number" value="90"><label data-zh="已垫抽数" data-en="Current pity count">已垫</label><input id="cur" type="number" value="0"><button onclick="run()" data-zh="模拟" data-en="Simulate">模拟</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){let r=compute({probability:+prob.value,pulls:+pulls.value,pity:+pity.value,currentPity:+cur.value,seed:Date.now()%100000});show(r.ok?(lang==='zh'?`至少出一次概率 ${r.atLeastOnePct}%\n期望抽数 ${r.expectedPulls}\n本轮模拟出货 ${r.simulatedHits} 次，首次第 ${r.firstHit} 抽`:`At least one: ${r.atLeastOnePct}%\nExpected pulls ${r.expectedPulls}\nSimulated hits ${r.simulatedHits}`):r.message)}run();
+</script></body></html>

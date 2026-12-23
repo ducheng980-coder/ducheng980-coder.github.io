@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>养老院入住费用测算器小帮手 | Nursing Home Cost Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="养老院入住费用测算器小帮手" data-en="Nursing Home Cost Calculator">养老院入住费用测算器小帮手</h1>
+<p data-zh="床位+护理+伙食+其他，算月费/年费/入住期总费用。押金单独列。" data-en="Bed + nursing + food + other: monthly, annual and total cost. Deposit shown separately.">床位+护理+伙食+其他，算月费/年费/入住期总费用。押金单独列。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="床位费/月" data-en="Bed /month">床位费/月</label><input id="bed" type="number" value="2000"><label data-zh="护理费/月" data-en="Nursing /month">护理费/月</label><input id="nursing" type="number" value="1500"><label data-zh="伙食费/月" data-en="Food /month">伙食费/月</label><input id="food" type="number" value="1000"><label data-zh="其他/月" data-en="Other /month">其他/月</label><input id="other" type="number" value="500"><label data-zh="入住月数" data-en="Months">入住月数</label><input id="months" type="number" value="12"><label data-zh="一次性费用" data-en="One-time fee">一次性费用</label><input id="oneTime" type="number" value="3000"><label data-zh="押金(可退)" data-en="Deposit (refundable)">押金(可退)</label><input id="deposit" type="number" value="5000"><button onclick="run()" data-zh="测算" data-en="Calculate">测算</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){let o={};['bed','nursing','food','other','months','oneTime','deposit'].forEach(id=>o[id]=Number(document.getElementById(id).value));let r=compute(o);show(r.ok?(lang==='zh'?`月费 ¥${r.monthly}\n年费 ¥${r.annual}\n${r.months}个月+一次性 ¥${r.total}\n含押金 ¥${r.totalWithDeposit}`:`Monthly ¥${r.monthly}\nAnnual ¥${r.annual}\nTotal ¥${r.total}`):r.message)}run();
+</script></body></html>

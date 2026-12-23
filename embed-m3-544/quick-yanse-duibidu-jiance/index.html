@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>颜色对比度WCAG检测器小帮手 | WCAG Contrast Checker</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="颜色对比度WCAG检测器小帮手" data-en="WCAG Contrast Checker">颜色对比度WCAG检测器小帮手</h1>
+<p data-zh="前景/背景色对比度，AA/AAA判定（普通字4.5/7，大字3/4.5）。" data-en="Foreground/background contrast with AA/AAA verdicts.">前景/背景色对比度，AA/AAA判定（普通字4.5/7，大字3/4.5）。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="前景色" data-en="Foreground">前景色</label><input id="fg" type="color" value="#111111"><label data-zh="背景色" data-en="Background">背景色</label><input id="bg" type="color" value="#ffffff"><div id="demo" style="padding:20px;font-size:20px;border:1px solid #ccc">示例文字 Sample text</div><button onclick="run()" data-zh="检测" data-en="Check">检测</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){demo.style.color=fg.value;demo.style.background=bg.value;let r=compute({fg:fg.value,bg:bg.value});show(lang==='zh'?(`对比度 ${r.ratio}:1\nAA普通字 ${r.aaNormal?'通过':'不通过'} / AA大字 ${r.aaLarge?'通过':'不通过'}\nAAA普通字 ${r.aaaNormal?'通过':'不通过'} / AAA大字 ${r.aaaLarge?'通过':'不通过'}`):(`Ratio ${r.ratio}:1 AA ${r.aaNormal} AAA ${r.aaaNormal}`))}run();
+</script></body></html>

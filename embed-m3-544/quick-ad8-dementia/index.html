@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AD8认知障碍筛查表小帮手 | AD8 Dementia Screening</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="AD8认知障碍筛查表小帮手" data-en="AD8 Dementia Screening">AD8认知障碍筛查表小帮手</h1>
+<p data-zh="AD8共8题，有变化计1分，≥2分建议就医评估。家属根据近几年变化回答。" data-en="8 AD8 items; a change = 1 point. Score ≥2: seek clinical evaluation.">AD8共8题，有变化计1分，≥2分建议就医评估。家属根据近几年变化回答。</p>
+<p class="warn" data-zh="⚠️ 本工具仅供参考/筛查，不能替代医生诊断。如有疑问请咨询专业医护人员。" data-en="For reference/screening only, not a medical diagnosis. Consult a healthcare professional.">⚠️ 本工具仅供参考/筛查，不能替代医生诊断。如有疑问请咨询专业医护人员。</p>
+<div id="qs"></div><button onclick="run()" data-zh="查看结果" data-en="Result">查看结果</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+let QZ=['判断力出现问题','兴趣减退','重复相同的话','学习新工具困难','记不清年月','处理财务困难','记不住约定','记忆思考有问题'],QE=['Judgment problems','Less interest in hobbies','Repeats stories/questions','Trouble learning tools','Forgets month/year','Trouble with finances','Forgets appointments','Memory/thinking problems'];function render(){qs.innerHTML=(lang==='zh'?QZ:QE).map((q,i)=>'<label><input type="checkbox" id="q'+i+'" style="width:auto"> '+esc(q)+'</label>').join('')}window.onLang=render;render();function run(){let a=QZ.map((_,i)=>document.getElementById('q'+i).checked?1:0);let r=compute({answers:a});show(lang==='zh'?('得分 '+r.score+'/8\n'+r.levelZh):('Score '+r.score+'/8\n'+r.level));}
+</script></body></html>

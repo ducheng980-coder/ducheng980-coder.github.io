@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>多人连麦布局预览小帮手（本地版） | Multi-Guest Layout Preview (local)</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}h1{font-size:26px;margin:8px 0}p.desc{color:#52606d;line-height:1.6}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:110px}button{padding:10px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font:inherit;cursor:pointer;margin:14px 8px 0 0}
+button.secondary{background:#e8edf2;color:#17202a}pre{white-space:pre-wrap;word-break:break-word;background:#0f1720;color:#d7f0d0;padding:14px;border-radius:10px;min-height:60px;overflow:auto}
+.note{background:#fff7e0;border:1px solid #f0d98c;border-radius:10px;padding:12px;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+#preview{position:relative;overflow:hidden;background:#111827;color:#fff;border-radius:10px;min-height:120px;margin-top:14px;padding:12px}
+.lang{float:right}.slot{position:absolute;border:2px solid #4da3ff;background:#1f3a5f;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden}
+@keyframes danmaku{from{transform:translateX(100%)}to{transform:translateX(-120%)}}.dm{position:absolute;right:0;white-space:nowrap;animation-name:danmaku;animation-timing-function:linear;animation-iteration-count:infinite}
+</style></head>
+<body><main>
+<button class="secondary lang" id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="多人连麦布局预览小帮手（本地版）" data-en="Multi-Guest Layout Preview (local)">多人连麦布局预览小帮手（本地版）</h1>
+<p class="desc" data-zh="输入嘉宾名单与布局，生成本地分屏预览、每人画面位置百分比与 OBS 场景搭建清单；可开本机摄像头预览自己一格。纯本地。" data-en="Enter guest names and a layout to get a local split-screen preview, slot positions and an OBS scene checklist; optionally preview your own camera. Local only.">输入嘉宾名单与布局，生成本地分屏预览、每人画面位置百分比与 OBS 场景搭建清单；可开本机摄像头预览自己一格。纯本地。</p>
+<div class="note" data-zh="换题说明：原题「多人连麦直播」需 PeerJS 信令/P2P 连接与房间服务，本工具不建连接、不生成房间链接，改为本地布局预览版：先排好分屏与 OBS 场景，真正连麦请用会议软件窗口捕获进 OBS。" data-en="Scope change: the original multi-guest live tool needs PeerJS signalling/P2P rooms. This version makes no connection and no room link: it previews layouts and OBS setup locally; capture your meeting app window in OBS for the real call.">换题说明：原题「多人连麦直播」需 PeerJS 信令/P2P 连接与房间服务，本工具不建连接、不生成房间链接，改为本地布局预览版：先排好分屏与 OBS 场景，真正连麦请用会议软件窗口捕获进 OBS。</div>
+<section class="card"><div><label for="text" data-zh="嘉宾名单（每行一人，最多 9 人）" data-en="Guests (one per line, max 9)">嘉宾名单（每行一人，最多 9 人）</label><textarea id="text">主持人
+嘉宾A
+嘉宾B
+嘉宾C</textarea></div><div><label for="layout" data-zh="布局" data-en="Layout">布局</label><select id="layout"><option value="grid">宫格 Grid</option><option value="speaker">主讲+侧栏 Speaker+sidebar</option><option value="side">左右并排 Side by side</option></select></div><div><label for="ratio" data-zh="画面比例" data-en="Aspect ratio">画面比例</label><select id="ratio"><option value="16:9">16:9</option><option value="9:16">9:16</option><option value="1:1">1:1</option></select></div>
+<button id="run" type="button" data-zh="计算 / 生成" data-en="Compute / Generate">计算 / 生成</button>
+<button id="copy" class="secondary" type="button" data-zh="复制结果" data-en="Copy result">复制结果</button>
+<button id="download" class="secondary" type="button" data-zh="下载结果 (.txt)" data-en="Download result (.txt)">下载结果 (.txt)</button>
+<button id="cam" class="secondary" type="button" data-zh="开本机摄像头预览（可选）" data-en="Preview my camera (optional)">开本机摄像头预览（可选）</button>
+<div id="preview" aria-live="polite"></div>
+<pre id="out"></pre>
+<p class="desc" data-zh="纯本地运行：输入不上传服务器。" data-en="Runs locally only: nothing is uploaded.">纯本地运行：输入不上传服务器。</p>
+</section></main>
+<script src="logic.js"></script>
+<script>
+"use strict";
+let lang="zh";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function applyLang(){document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.querySelectorAll("[data-zh]").forEach(function(el){el.textContent=el.dataset[lang];});}
+document.getElementById("langBtn").addEventListener("click",function(){lang=lang==="zh"?"en":"zh";applyLang();run();});
+function collect(){const o={lang:lang};document.querySelectorAll("input,textarea,select").forEach(function(el){o[el.id]=el.type==="number"?(el.value===""?"":Number(el.value)):el.value;});return o;}
+let lastText="";
+function run(){const r=window.ToolLogic.compute(collect());lastText=JSON.stringify(r,null,2);
+document.getElementById("out").textContent=lastText;
+const pv=document.getElementById("preview");pv.innerHTML="";
+pv.style.minHeight="260px";if(r.ok){r.slots.forEach(function(s){const d=document.createElement("div");d.className="slot";d.style.left=s.x+"%";d.style.top=s.y+"%";d.style.width=s.w+"%";d.style.height=s.h+"%";d.textContent=s.name;pv.appendChild(d);});}else pv.textContent=r.error;
+}
+document.getElementById("run").addEventListener("click",run);
+document.getElementById("copy").addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(lastText);});
+document.getElementById("download").addEventListener("click",function(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lastText],{type:"text/plain;charset=utf-8"}));a.download="quick-multi-guest-chat-result.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},500);});
+
+let stream=null;
+document.getElementById("cam").addEventListener("click",async function(){
+ if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;run();return;}
+ try{stream=await navigator.mediaDevices.getUserMedia({video:true,audio:false});
+  const v=document.createElement("video");v.autoplay=true;v.muted=true;v.playsInline=true;v.srcObject=stream;
+  v.style.cssText="position:absolute;inset:0;width:100%;height:100%;object-fit:cover";
+  const pv=document.getElementById("preview");pv.style.minHeight="260px";pv.appendChild(v);
+ }catch(e){document.getElementById("out").textContent="Camera unavailable / 摄像头不可用: "+e.message;}
+});
+
+run();
+</script></body></html>

@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>月子方案对比器 | Postpartum Care Comparison</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0}input,select,textarea{padding:8px;width:100%;box-sizing:border-box}button{padding:9px 18px;margin:8px 6px 8px 0;cursor:pointer}#out{background:#f6f6f6;padding:14px;border-radius:8px;white-space:pre-wrap;word-break:break-word}.disc{color:#a33;font-size:14px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}</style></head>
+<body><button id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="月子方案对比器" data-en="Postpartum Care Comparison">月子方案对比器</h1>
+<p data-zh="月嫂/月子中心/家人/自己四方案，按预算与权重打分（费用示例）。" data-en="Compare 4 options by budget and weights (example costs).">月嫂/月子中心/家人/自己四方案，按预算与权重打分（费用示例）。</p><p class="disc" data-zh="⚠️ 非诊断工具：结果仅供家庭记录参考，不构成医疗建议；示例数据非权威标准，请以儿保/产科医生评估为准，遵医嘱。" data-en="⚠️ Not a diagnostic tool: for family reference only, not medical advice. Example data is not an authoritative standard; follow your doctor.">⚠️ 非诊断工具：结果仅供家庭记录参考，不构成医疗建议；示例数据非权威标准，请以儿保/产科医生评估为准，遵医嘱。</p>
+<form id="f"><label><span data-zh="预算 元" data-en="Budget CNY">预算 元</span><input id="budget" type="number" ></label><label><span data-zh="天数" data-en="Days">天数</span><input id="days" type="number" value="26"></label><label><span data-zh="省钱权重1-5" data-en="Cost weight 1-5">省钱权重1-5</span><input id="wc" type="number" value="3"></label><label><span data-zh="护理权重1-5" data-en="Care weight">护理权重1-5</span><input id="wcare" type="number" value="3"></label><label><span data-zh="休息权重1-5" data-en="Rest weight">休息权重1-5</span><input id="wr" type="number" value="3"></label><label><span data-zh="隐私权重1-5" data-en="Privacy weight">隐私权重1-5</span><input id="wp" type="number" value="3"></label><button type="submit" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button></form>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(function(e){e.textContent=e.dataset[lang]})};
+function val(id){var e=document.getElementById(id);return e?e.value:''}
+function num(id){return parseFloat(val(id))}
+function chk(id){var e=document.getElementById(id);return !!(e&&e.checked)}
+document.getElementById('f').onsubmit=function(ev){ev.preventDefault();var input=({budget:num('budget'),days:num('days'),wCost:num('wc'),wCare:num('wcare'),wRest:num('wr'),wPrivacy:num('wp')});var r=window.ToolLogic.compute(input);var out=document.getElementById('out');if(r&&r.error){out.innerHTML='<b>'+esc(r.error)+'</b>';return;}out.innerHTML=(esc(JSON.stringify(r,null,2)));};
+</script></body></html>

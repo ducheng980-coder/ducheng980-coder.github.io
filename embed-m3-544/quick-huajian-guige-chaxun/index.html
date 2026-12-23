@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>矩形花键规格速查 | Rectangular Spline Reference</title><style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button id="langBtn" class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="矩形花键规格速查" data-en="Rectangular Spline Reference">矩形花键规格速查</h1>
+<p data-zh="GB/T 1144矩形花键轻/中系列 N×d×D×B 常用表，按系列/键数/小径筛选。常用参考，以标准原文为准。" data-en="GB/T 1144 rectangular spline light/medium series N×d×D×B. Reference only; follow the standard.">GB/T 1144矩形花键轻/中系列 N×d×D×B 常用表，按系列/键数/小径筛选。常用参考，以标准原文为准。</p>
+<label data-zh="系列" data-en="Series">系列</label><select id="series">
+<option value="">全部/All</option><option value="light">轻系列/Light</option><option value="medium">中系列/Medium</option></select>
+<label data-zh="键数N(6/8/10,留空全部)" data-en="Keys N (6/8/10, blank=all)">键数</label><input id="N" type="number" placeholder="8">
+<label data-zh="小径d(mm,留空全部)" data-en="Minor dia d (mm, blank=all)">小径</label><input id="d" type="number" step="any" placeholder="32">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。" data-en="Runs locally, no upload. Spec/policy data is common reference; follow the original standard/current policy.">纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var r=ToolLogic.compute({series:document.getElementById('series').value,N:document.getElementById('N').value,d:document.getElementById('d').value});
+ var h='<table><tr><th>'+esc(lang==='zh'?'系列':'Series')+'</th><th>N×d×D×B</th><th>N</th><th>d</th><th>D</th><th>B</th></tr>';
+ r.rows.forEach(function(x){h+='<tr><td>'+esc(lang==='zh'?(x.series==='light'?'轻':'中'):x.series)+'</td><td><b>'+esc(x.designation)+'</b></td><td>'+esc(x.N)+'</td><td>'+esc(x.d)+'</td><td>'+esc(x.D)+'</td><td>'+esc(x.B)+'</td></tr>';});
+ document.getElementById('out').innerHTML=h+'</table><p>'+esc(r.count)+'/'+esc(r.total)+'</p>';}
+run();
+</script></body></html>

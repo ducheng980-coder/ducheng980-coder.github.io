@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>大字服药时间表生成工坊 | Large-Print Medication Schedule</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="大字服药时间表生成工坊" data-en="Large-Print Medication Schedule">大字服药时间表生成工坊</h1>
+<p data-zh="每行：时间 药名 剂量，如 08:00 降压药 1片。生成超大字日程可打印贴墙。" data-en="One per line: time medicine dose, e.g. 08:00 Aspirin 1 tablet. Large print, printable.">每行：时间 药名 剂量，如 08:00 降压药 1片。生成超大字日程可打印贴墙。</p>
+<p class="warn" data-zh="⚠️ 本工具仅供参考/筛查，不能替代医生诊断。如有疑问请咨询专业医护人员。" data-en="For reference/screening only, not a medical diagnosis. Consult a healthcare professional.">⚠️ 本工具仅供参考/筛查，不能替代医生诊断。如有疑问请咨询专业医护人员。</p>
+<label data-zh="姓名" data-en="Name">姓名</label><input id="patient"><label data-zh="服药清单（每行一条）" data-en="Medications (one per line)">服药清单</label><textarea id="text" rows="6">08:00 降压药 1片&#10;12:30 维生素 1粒&#10;20:00 钙片 1片</textarea><button onclick="run()" data-zh="生成时间表" data-en="Generate">生成时间表</button><button onclick="window.print()" data-zh="打印" data-en="Print">打印</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){let r=compute({patient:patient.value,text:text.value});if(!r.ok)return show(r.message);document.getElementById('out').innerHTML='<div style="font-size:32px;line-height:1.8">'+esc(r.patient)+'<br>'+r.lines.map(esc).join('<br>')+'</div>';}run();
+</script></body></html>

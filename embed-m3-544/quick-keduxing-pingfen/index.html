@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>文章可读性评分器小帮手 | Readability Scorer</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="文章可读性评分器小帮手" data-en="Readability Scorer">文章可读性评分器小帮手</h1>
+<p data-zh="中英文分析：Flesch/Gunning Fog/SMOG、句长、复杂词比例。" data-en="Flesch / Gunning Fog / SMOG, sentence length, complex-word ratio.">中英文分析：Flesch/Gunning Fog/SMOG、句长、复杂词比例。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="文章" data-en="Text">文章</label><textarea id="text" rows="8">The cat sat on the mat. Reading simple words is easy and fun for everyone.</textarea><button onclick="run()" data-zh="评分" data-en="Score">评分</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){let r=compute({text:text.value});show(r.ok?(lang==='zh'?`汉字 ${r.zhChars}，英文词 ${r.words}，句子 ${r.sentences}\n平均句长 ${r.avgSentenceLength}\nFlesch ${r.flesch} / Fog ${r.gunningFog} / SMOG ${r.smog}\n复杂词 ${r.complexWords} (${r.complexRatio}%)\n等级：${r.level}`:`Words ${r.words}, sentences ${r.sentences}\nFlesch ${r.flesch} Fog ${r.gunningFog} SMOG ${r.smog}\n${r.level}`):r.message)}run();
+</script></body></html>

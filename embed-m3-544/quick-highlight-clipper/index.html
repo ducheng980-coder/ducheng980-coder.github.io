@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高光切片标记器小帮手 | Highlight Clipper Helper</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}h1{font-size:26px;margin:8px 0}p.desc{color:#52606d;line-height:1.6}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:110px}button{padding:10px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font:inherit;cursor:pointer;margin:14px 8px 0 0}
+button.secondary{background:#e8edf2;color:#17202a}pre{white-space:pre-wrap;word-break:break-word;background:#0f1720;color:#d7f0d0;padding:14px;border-radius:10px;min-height:60px;overflow:auto}
+.note{background:#fff7e0;border:1px solid #f0d98c;border-radius:10px;padding:12px;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+#preview{position:relative;overflow:hidden;background:#111827;color:#fff;border-radius:10px;min-height:120px;margin-top:14px;padding:12px}
+.lang{float:right}.slot{position:absolute;border:2px solid #4da3ff;background:#1f3a5f;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden}
+@keyframes danmaku{from{transform:translateX(100%)}to{transform:translateX(-120%)}}.dm{position:absolute;right:0;white-space:nowrap;animation-name:danmaku;animation-timing-function:linear;animation-iteration-count:infinite}
+</style></head>
+<body><main>
+<button class="secondary lang" id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="高光切片标记器小帮手" data-en="Highlight Clipper Helper">高光切片标记器小帮手</h1>
+<p class="desc" data-zh="每行写「开始 结束 标签|备注」标记高光片段，自动排序、查时长与重叠，导出 CSV/EDL/JSON 与 ffmpeg 切片脚本。纯本地。" data-en="Mark highlights as 'start end label|note' per line; get sorted clips, overlap warnings and CSV/EDL/JSON/ffmpeg exports. Local only.">每行写「开始 结束 标签|备注」标记高光片段，自动排序、查时长与重叠，导出 CSV/EDL/JSON 与 ffmpeg 切片脚本。纯本地。</p>
+
+<section class="card"><div><label for="filename" data-zh="录像文件名" data-en="Recording filename">录像文件名</label><input id="filename" type="text" value="live.mp4"></div><div><label for="text" data-zh="高光片段（开始 结束 标签|备注）" data-en="Highlights (start end label|note)">高光片段（开始 结束 标签|备注）</label><textarea id="text">00:12 00:45 开场金句|适合做封面
+03:20 04:05 演示翻车|评论区最热
+10:00 10:30 总结干货</textarea></div>
+<button id="run" type="button" data-zh="计算 / 生成" data-en="Compute / Generate">计算 / 生成</button>
+<button id="copy" class="secondary" type="button" data-zh="复制结果" data-en="Copy result">复制结果</button>
+<button id="download" class="secondary" type="button" data-zh="下载结果 (.txt)" data-en="Download result (.txt)">下载结果 (.txt)</button>
+
+<div id="preview" aria-live="polite"></div>
+<pre id="out"></pre>
+<p class="desc" data-zh="纯本地运行：输入不上传服务器。" data-en="Runs locally only: nothing is uploaded.">纯本地运行：输入不上传服务器。</p>
+</section></main>
+<script src="logic.js"></script>
+<script>
+"use strict";
+let lang="zh";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function applyLang(){document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.querySelectorAll("[data-zh]").forEach(function(el){el.textContent=el.dataset[lang];});}
+document.getElementById("langBtn").addEventListener("click",function(){lang=lang==="zh"?"en":"zh";applyLang();run();});
+function collect(){const o={lang:lang};document.querySelectorAll("input,textarea,select").forEach(function(el){o[el.id]=el.type==="number"?(el.value===""?"":Number(el.value)):el.value;});return o;}
+let lastText="";
+function run(){const r=window.ToolLogic.compute(collect());lastText=JSON.stringify(r,null,2);
+document.getElementById("out").textContent=lastText;
+const pv=document.getElementById("preview");pv.innerHTML="";
+pv.textContent=r.ok?(r.summary||"OK"):(r.error||"Error");
+}
+document.getElementById("run").addEventListener("click",run);
+document.getElementById("copy").addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(lastText);});
+document.getElementById("download").addEventListener("click",function(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lastText],{type:"text/plain;charset=utf-8"}));a.download="quick-highlight-clipper-result.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},500);});
+
+run();
+</script></body></html>

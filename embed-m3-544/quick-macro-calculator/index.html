@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>减脂期宏量营养素配比快算台 | Macro Calculator for Fat Loss / Muscle Gain</title><style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button id="langBtn" class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="减脂期宏量营养素配比快算台" data-en="Macro Calculator for Fat Loss / Muscle Gain">减脂期宏量营养素配比快算台</h1>
+<p data-zh="Mifflin-St Jeor估算基础代谢，按目标拆分蛋白质/脂肪/碳水克数。常用参考，不替代医疗/营养建议。" data-en="Mifflin-St Jeor BMR, split calories into protein/fat/carbs by goal. Reference only, not medical advice.">Mifflin-St Jeor估算基础代谢，按目标拆分蛋白质/脂肪/碳水克数。常用参考，不替代医疗/营养建议。</p>
+<label data-zh="体重(kg)" data-en="Weight (kg)">体重</label><input id="weight" type="number" value="70" step="any">
+<label data-zh="身高(cm)" data-en="Height (cm)">身高</label><input id="height" type="number" value="175">
+<label data-zh="年龄" data-en="Age">年龄</label><input id="age" type="number" value="30">
+<label data-zh="性别" data-en="Sex">性别</label><select id="sex"><option value="male">男/Male</option><option value="female">女/Female</option></select>
+<label data-zh="活动系数(1.2久坐-1.9高强度)" data-en="Activity factor (1.2-1.9)">活动系数</label><input id="activity" type="number" value="1.55" step="0.01">
+<label data-zh="目标" data-en="Goal">目标</label><select id="goal"><option value="cut">减脂/Cut</option><option value="maintain">维持/Maintain</option><option value="bulk">增肌/Bulk</option></select>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。" data-en="Runs locally, no upload. Spec/policy data is common reference; follow the original standard/current policy.">纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({weight:v('weight'),height:v('height'),age:v('age'),sex:v('sex'),activity:v('activity'),goal:v('goal')});
+ document.getElementById('out').innerHTML=r.ok?('<p>BMR <b>'+esc(r.bmr)+'</b> · TDEE <b>'+esc(r.tdee)+'</b> · '+esc(lang==='zh'?'目标热量':'Target')+' <b>'+esc(r.targetKcal)+' kcal</b></p><p>'+esc(lang==='zh'?'蛋白质':'Protein')+' <b>'+esc(r.proteinG)+'g</b> ('+esc(r.proteinPct)+'%) · '+esc(lang==='zh'?'脂肪':'Fat')+' <b>'+esc(r.fatG)+'g</b> ('+esc(r.fatPct)+'%) · '+esc(lang==='zh'?'碳水':'Carbs')+' <b>'+esc(r.carbsG)+'g</b> ('+esc(r.carbsPct)+'%)</p>'):esc(lang==='zh'?'请输入有效数据':'Enter valid data');}
+run();
+</script></body></html>

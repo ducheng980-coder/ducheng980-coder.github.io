@@ -1,0 +1,36 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>墙面油漆用量估算器 | Wall Paint Calculator</title><style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button id="langBtn" class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="墙面油漆用量估算器" data-en="Wall Paint Calculator">墙面油漆用量估算器</h1>
+<p data-zh="扣除门窗面积，按底漆/面漆遍数与涂布率估算乳胶漆升数。常用参考，实际以产品说明为准。" data-en="Deduct doors/windows and estimate primer/topcoat litres by coats and coverage. Reference only; follow product label.">扣除门窗面积，按底漆/面漆遍数与涂布率估算乳胶漆升数。常用参考，实际以产品说明为准。</p>
+<label data-zh="长(m)" data-en="Length (m)">长(m)</label><input id="length" type="number" value="5" step="any">
+<label data-zh="宽(m)" data-en="Width (m)">宽(m)</label><input id="width" type="number" value="4" step="any">
+<label data-zh="高(m)" data-en="Height (m)">高(m)</label><input id="height" type="number" value="2.8" step="any">
+<label data-zh="门数(每扇约1.89㎡)" data-en="Doors (~1.89㎡ each)">门数</label><input id="doors" type="number" value="1">
+<label data-zh="窗数(每扇约2.25㎡)" data-en="Windows (~2.25㎡ each)">窗数</label><input id="windows" type="number" value="2">
+<label data-zh="面漆遍数" data-en="Topcoat coats">面漆遍数</label><input id="coats" type="number" value="2">
+<label data-zh="底漆遍数" data-en="Primer coats">底漆遍数</label><input id="primerCoats" type="number" value="1">
+<label data-zh="涂布率(㎡/L/遍)" data-en="Coverage (㎡/L/coat)">涂布率</label><input id="coverage" type="number" value="10" step="any">
+<label><input id="ceiling" type="checkbox" checked> <span data-zh="含天花板" data-en="Include ceiling">含天花板</span></label>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。" data-en="Runs locally, no upload. Spec/policy data is common reference; follow the original standard/current policy.">纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({length:v('length'),width:v('width'),height:v('height'),doors:v('doors'),windows:v('windows'),coats:v('coats'),primerCoats:v('primerCoats'),coverage:v('coverage'),ceiling:document.getElementById('ceiling').checked});
+ document.getElementById('out').innerHTML=r.ok?('<p>'+esc(lang==='zh'?'净涂刷面积':'Net area')+': <b>'+esc(r.netArea)+' ㎡</b> ('+esc(lang==='zh'?'墙':'wall')+' '+esc(r.wallArea)+' + '+esc(lang==='zh'?'顶':'ceiling')+' '+esc(r.ceilingArea)+' − '+esc(lang==='zh'?'门窗':'openings')+' '+esc(r.deduction)+')</p><p>'+esc(lang==='zh'?'面漆':'Topcoat')+': <b>'+esc(r.topcoatLitres)+' L</b> ('+esc(r.topcoatCans5L)+'×5L) · '+esc(lang==='zh'?'底漆':'Primer')+': <b>'+esc(r.primerLitres)+' L</b> ('+esc(r.primerCans5L)+'×5L)</p>'):esc(lang==='zh'?'请输入有效尺寸':'Enter valid dimensions');}
+run();
+</script></body></html>

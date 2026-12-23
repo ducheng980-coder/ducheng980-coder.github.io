@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>发票凑数/组合小助手小帮手 | Invoice Combiner</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="发票凑数/组合小助手小帮手" data-en="Invoice Combiner">发票凑数/组合小助手小帮手</h1>
+<p data-zh="输入报销目标与多张发票金额，算法拼出最接近目标的组合（动态规划）。" data-en="Target + invoice amounts; DP finds the closest combination.">输入报销目标与多张发票金额，算法拼出最接近目标的组合（动态规划）。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="报销目标金额" data-en="Target amount">目标</label><input id="target" type="number" value="1000"><label data-zh="发票金额（逗号/空格分隔）" data-en="Invoice amounts">发票金额</label><textarea id="amounts" rows="4">320, 450, 280, 199, 560, 88</textarea><button onclick="run()" data-zh="凑数组合" data-en="Combine">凑数组合</button>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+function run(){let r=compute({target:+target.value,amounts:amounts.value});show(r.ok?(lang==='zh'?`最佳组合：${r.combination.join(' + ')} = ${r.sum}\n与目标差 ${r.diff}${r.exact?'（正好）':''}`:`Best: ${r.combination.join(' + ')} = ${r.sum}, diff ${r.diff}`):r.message)}run();
+</script></body></html>

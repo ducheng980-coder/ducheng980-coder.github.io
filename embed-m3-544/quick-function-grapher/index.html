@@ -1,0 +1,41 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高中函数图像在线绘制 | Function Grapher</title><style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button id="langBtn" class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="高中函数图像在线绘制" data-en="Function Grapher">高中函数图像在线绘制</h1>
+<p data-zh="支持 + - * / ^ 括号 sin cos tan sqrt log ln abs exp pi e，安全解析不使用eval。" data-en="Supports + - * / ^ parentheses sin cos tan sqrt log ln abs exp pi e. Safe parser, no eval.">支持 + - * / ^ 括号 sin cos tan sqrt log ln abs exp pi e，安全解析不使用eval。</p>
+<label data-zh="函数 f(x)=" data-en="Function f(x)=">函数</label><input id="expr" value="x^2-2*x+1">
+<label data-zh="x最小" data-en="x min">x最小</label><input id="xmin" type="number" value="-5" step="any">
+<label data-zh="x最大" data-en="x max">x最大</label><input id="xmax" type="number" value="5" step="any">
+<p data-zh="例: sin(x) · sqrt(x) · 2^x · log(x)" data-en="e.g. sin(x) · sqrt(x) · 2^x · log(x)">例</p>
+<canvas id="cv" width="640" height="400" style="max-width:100%;border:1px solid #ccc;background:#fff"></canvas>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。" data-en="Runs locally, no upload. Spec/policy data is common reference; follow the original standard/current policy.">纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var r=ToolLogic.compute({expr:document.getElementById('expr').value,xmin:document.getElementById('xmin').value,xmax:document.getElementById('xmax').value,steps:400});
+ var cv=document.getElementById('cv'),ctx=cv.getContext('2d');ctx.clearRect(0,0,640,400);
+ if(!r.ok){document.getElementById('out').textContent=(lang==='zh'?'表达式无效: ':'Invalid: ')+r.error;return;}
+ var xmin=Number(document.getElementById('xmin').value),xmax=Number(document.getElementById('xmax').value);
+ var ymin=r.ymin,ymax=r.ymax;if(ymax-ymin<1e-9){ymax+=1;ymin-=1;}
+ var pad=(ymax-ymin)*0.1;ymax+=pad;ymin-=pad;
+ var X=function(x){return (x-xmin)/(xmax-xmin)*640;},Y=function(y){return 400-(y-ymin)/(ymax-ymin)*400;};
+ ctx.strokeStyle='#ddd';ctx.beginPath();if(xmin<0&&xmax>0){ctx.moveTo(X(0),0);ctx.lineTo(X(0),400);}if(ymin<0&&ymax>0){ctx.moveTo(0,Y(0));ctx.lineTo(640,Y(0));}ctx.stroke();
+ ctx.strokeStyle='#2563eb';ctx.lineWidth=2;ctx.beginPath();var pen=false;
+ r.points.forEach(function(p){if(p.y===null||p.y<ymin||p.y>ymax){pen=false;return;}
+  if(!pen){ctx.moveTo(X(p.x),Y(p.y));pen=true;}else ctx.lineTo(X(p.x),Y(p.y));});ctx.stroke();
+ document.getElementById('out').innerHTML='<p>f(x)='+esc(r.expr)+' · y∈['+esc(r.ymin)+', '+esc(r.ymax)+'] · f(0)='+esc(r.atZero)+'</p>';}
+run();
+</script></body></html>

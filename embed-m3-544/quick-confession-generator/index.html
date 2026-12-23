@@ -1,0 +1,15 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>表白网页生成工坊 | Confession Page Generator</title><style>body{font-family:system-ui,sans-serif;max-width:820px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0}input,select,textarea{padding:8px;width:100%;box-sizing:border-box}button{padding:9px 18px;margin:8px 6px 8px 0;cursor:pointer}#out{background:#f6f6f6;padding:14px;border-radius:8px;white-space:pre-wrap;word-break:break-word}.disc{color:#a33;font-size:14px}table{border-collapse:collapse}td,th{border:1px solid #ccc;padding:6px 10px}</style></head>
+<body><button id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="表白网页生成工坊" data-en="Confession Page Generator">表白网页生成工坊</h1>
+<p data-zh="生成互动表白页源码（拒绝按钮会躲开），复制保存为 html 分享。" data-en="Generate a playful confession page source to save and share.">生成互动表白页源码（拒绝按钮会躲开），复制保存为 html 分享。</p>
+<form id="f"><label><span data-zh="对方名字" data-en="Recipient">对方名字</span><input id="to" type="text" ></label><label><span data-zh="你的名字" data-en="Your name">你的名字</span><input id="from" type="text" ></label><label><span data-zh="表白语" data-en="Message">表白语</span><input id="msg" type="text" ></label><label><span data-zh="主题色" data-en="Theme">主题色</span><select id="theme"><option value="pink">粉 / Pink</option><option value="blue">蓝 / Blue</option><option value="purple">紫 / Purple</option></select></label><button type="submit" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button></form>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+document.getElementById('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(function(e){e.textContent=e.dataset[lang]})};
+function val(id){var e=document.getElementById(id);return e?e.value:''}
+function num(id){return parseFloat(val(id))}
+function chk(id){var e=document.getElementById(id);return !!(e&&e.checked)}
+document.getElementById('f').onsubmit=function(ev){ev.preventDefault();var input=({to:val('to'),from:val('from'),message:val('msg'),theme:val('theme')});var r=window.ToolLogic.compute(input);var out=document.getElementById('out');if(r&&r.error){out.innerHTML='<b>'+esc(r.error)+'</b>';return;}out.innerHTML=(esc(r.note)+'<br><textarea rows=12 style="width:100%">'+esc(r.html)+'</textarea>');};
+</script></body></html>

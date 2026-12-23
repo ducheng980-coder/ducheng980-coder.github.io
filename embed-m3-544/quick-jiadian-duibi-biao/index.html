@@ -1,0 +1,35 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>家电参数对比表生成工坊 | Appliance Comparison Table Builder</title><style>
+body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}
+table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button id="langBtn" class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="家电参数对比表生成工坊" data-en="Appliance Comparison Table Builder">家电参数对比表生成工坊</h1>
+<p data-zh="每行：名称,价格,功率W,容量L,噪音dB。自动高亮每项最优并计分。" data-en="One per line: name,price,powerW,capacityL,noise dB. Best in each metric highlighted and scored.">每行：名称,价格,功率W,容量L,噪音dB。自动高亮每项最优并计分。</p>
+<label data-zh="产品(每行 名称,价格,功率W,容量L,噪音dB)" data-en="Products (name,price,power,capacity,noise per line)">产品</label>
+<textarea id="text" rows="5">冰箱A,2999,120,450,38
+冰箱B,3599,100,520,36
+冰箱C,2599,140,400,40</textarea>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。" data-en="Runs locally, no upload. Spec/policy data is common reference; follow the original standard/current policy.">纯本地运行，不上传数据。规格/政策类为常用参考，以标准原文/现行政策为准。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var r=ToolLogic.compute({text:document.getElementById('text').value});
+ if(!r.ok){document.getElementById('out').textContent=lang==='zh'?'请输入产品':'Enter products';return;}
+ var h='<table><tr><th>'+esc(lang==='zh'?'名称':'Name')+'</th><th>'+esc(lang==='zh'?'价格':'Price')+'</th><th>W</th><th>L</th><th>dB</th><th>'+esc(lang==='zh'?'最优项':'Wins')+'</th></tr>';
+ r.rows.forEach(function(x){var c=function(k,v){return '<td'+(x.wins.indexOf(k)>=0?' style="background:#d7f5d0;font-weight:bold"':'')+'>'+esc(isFinite(v)?v:'-')+'</td>';};
+  h+='<tr><td>'+esc(x.name)+'</td>'+c('price',x.price)+c('power',x.power)+c('capacity',x.capacity)+c('noise',x.noise)+'<td>'+esc(x.score)+'</td></tr>';});
+ h+='</table><p>'+esc(lang==='zh'?'综合最优':'Overall best')+': <b>'+esc(r.winner)+'</b></p>';
+ document.getElementById('out').innerHTML=h;}
+run();
+</script></body></html>

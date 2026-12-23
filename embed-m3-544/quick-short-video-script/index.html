@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>短视频脚本生成工坊 | Short-Video Script Generator</title><style>*{box-sizing:border-box}body{font-family:system-ui,-apple-system,'PingFang SC','Microsoft YaHei',sans-serif;margin:0;background:#f6f7f9;color:#17202a}
+main{max-width:920px;margin:0 auto;padding:24px 16px 48px}h1{font-size:26px;margin:8px 0}p.desc{color:#52606d;line-height:1.6}
+.card{background:#fff;border:1px solid #dfe3e8;border-radius:14px;padding:18px;margin:16px 0}
+label{display:block;font-weight:600;margin:12px 0 6px}input,textarea,select{width:100%;padding:10px;border:1px solid #cbd2d9;border-radius:8px;font:inherit;background:#fff}
+textarea{min-height:110px}button{padding:10px 18px;border:0;border-radius:8px;background:#1769e0;color:#fff;font:inherit;cursor:pointer;margin:14px 8px 0 0}
+button.secondary{background:#e8edf2;color:#17202a}pre{white-space:pre-wrap;word-break:break-word;background:#0f1720;color:#d7f0d0;padding:14px;border-radius:10px;min-height:60px;overflow:auto}
+.note{background:#fff7e0;border:1px solid #f0d98c;border-radius:10px;padding:12px;line-height:1.6}.row{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:640px){.row{grid-template-columns:1fr}}
+#preview{position:relative;overflow:hidden;background:#111827;color:#fff;border-radius:10px;min-height:120px;margin-top:14px;padding:12px}
+.lang{float:right}.slot{position:absolute;border:2px solid #4da3ff;background:#1f3a5f;display:flex;align-items:center;justify-content:center;border-radius:8px;overflow:hidden}
+@keyframes danmaku{from{transform:translateX(100%)}to{transform:translateX(-120%)}}.dm{position:absolute;right:0;white-space:nowrap;animation-name:danmaku;animation-timing-function:linear;animation-iteration-count:infinite}
+</style></head>
+<body><main>
+<button class="secondary lang" id="langBtn" type="button">EN / 中文</button>
+<h1 data-zh="短视频脚本生成工坊" data-en="Short-Video Script Generator">短视频脚本生成工坊</h1>
+<p class="desc" data-zh="填主题、平台、时长与风格，本地模板生成 3 秒钩子、按秒分镜、标题候选与话题标签。纯本地，不调用 AI 接口。" data-en="Topic + platform + duration + style produce a 3-second hook, timed scenes, title options and hashtags from local templates. No AI API.">填主题、平台、时长与风格，本地模板生成 3 秒钩子、按秒分镜、标题候选与话题标签。纯本地，不调用 AI 接口。</p>
+
+<section class="card"><div><label for="topic" data-zh="主题" data-en="Topic">主题</label><input id="topic" type="text" value="三七粉怎么保存"></div><div><label for="platform" data-zh="平台" data-en="Platform">平台</label><select id="platform"><option value="douyin">抖音 Douyin</option><option value="xiaohongshu">小红书 Xiaohongshu</option><option value="bilibili">B站 Bilibili</option><option value="shipinhao">视频号 Channels</option><option value="youtube">YouTube Shorts</option></select></div><div><label for="duration" data-zh="时长秒" data-en="Duration (s)">时长秒</label><select id="duration"><option value="30">30 秒</option><option value="15">15 秒</option><option value="60">60 秒</option><option value="90">90 秒</option></select></div><div><label for="style" data-zh="风格" data-en="Style">风格</label><select id="style"><option value="tips">干货 Tips</option><option value="story">故事 Story</option><option value="review">测评 Review</option><option value="funny">搞笑 Funny</option></select></div><div><label for="audience" data-zh="目标人群（可选）" data-en="Audience (optional)">目标人群（可选）</label><input id="audience" type="text" value="上班族"></div>
+<button id="run" type="button" data-zh="计算 / 生成" data-en="Compute / Generate">计算 / 生成</button>
+<button id="copy" class="secondary" type="button" data-zh="复制结果" data-en="Copy result">复制结果</button>
+<button id="download" class="secondary" type="button" data-zh="下载结果 (.txt)" data-en="Download result (.txt)">下载结果 (.txt)</button>
+
+<div id="preview" aria-live="polite"></div>
+<pre id="out"></pre>
+<p class="desc" data-zh="纯本地运行：输入不上传服务器。" data-en="Runs locally only: nothing is uploaded.">纯本地运行：输入不上传服务器。</p>
+</section></main>
+<script src="logic.js"></script>
+<script>
+"use strict";
+let lang="zh";
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function applyLang(){document.documentElement.lang=lang==="zh"?"zh-CN":"en";document.querySelectorAll("[data-zh]").forEach(function(el){el.textContent=el.dataset[lang];});}
+document.getElementById("langBtn").addEventListener("click",function(){lang=lang==="zh"?"en":"zh";applyLang();run();});
+function collect(){const o={lang:lang};document.querySelectorAll("input,textarea,select").forEach(function(el){o[el.id]=el.type==="number"?(el.value===""?"":Number(el.value)):el.value;});return o;}
+let lastText="";
+function run(){const r=window.ToolLogic.compute(collect());lastText=JSON.stringify(r,null,2);
+document.getElementById("out").textContent=lastText;
+const pv=document.getElementById("preview");pv.innerHTML="";
+pv.textContent=r.ok?(r.summary||"OK"):(r.error||"Error");
+}
+document.getElementById("run").addEventListener("click",run);
+document.getElementById("copy").addEventListener("click",function(){if(navigator.clipboard)navigator.clipboard.writeText(lastText);});
+document.getElementById("download").addEventListener("click",function(){const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([lastText],{type:"text/plain;charset=utf-8"}));a.download="quick-short-video-script-result.txt";a.click();setTimeout(function(){URL.revokeObjectURL(a.href);},500);});
+
+run();
+</script></body></html>

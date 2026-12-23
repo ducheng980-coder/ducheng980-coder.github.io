@@ -1,0 +1,8 @@
+(function(root){'use strict';
+
+var FOODS=[['酒精/酒','alcohol','avoid','孕期应避免饮酒'],['生鱼片/生海鲜','raw seafood sashimi','avoid','生食有微生物风险，避免'],['未煮熟的肉/蛋','undercooked meat egg','avoid','彻底煮熟再吃'],['未消毒奶制品','unpasteurized dairy','avoid','选择巴氏消毒产品'],['咖啡','coffee caffeine','caution','含咖啡因，注意总量，遵医嘱'],['浓茶','strong tea','caution','含咖啡因，注意总量'],['山楂','hawthorn','caution','少量食用因人而异，不适停食并咨询医生'],['螃蟹','crab','caution','煮熟、适量，过敏者避免'],['菠菜','spinach','generally','煮熟食用，均衡饮食'],['鸡蛋（熟）','cooked egg','generally','彻底煮熟'],['牛奶（消毒）','pasteurized milk','generally','巴氏消毒奶'],['苹果','apple','generally','洗净食用'],['香蕉','banana','generally','适量食用'],['坚果','nuts','generally','适量，过敏者避免'],['深海鱼（熟）','cooked fish','caution','煮熟，注意汞含量较高的鱼类少吃，遵医嘱'],['豆制品','soy tofu','generally','煮熟食用'],['辣椒','chili spicy','caution','适量，肠胃不适者少吃'],['冰淇淋','ice cream','caution','注意卫生与糖分，适量'],['罐头食品','canned food','caution','注意保质期与钠含量'],['保健品/中药','supplements herbal medicine','caution','不要自行服用，先咨询医生'],['西瓜','watermelon','generally','洗净切开后尽快吃，适量'],['葡萄','grapes','generally','洗净，适量'],['酸奶','yogurt','generally','选消毒奶源、注意保质期'],['火锅','hot pot','caution','食材彻底烫熟，避免生熟交叉']];
+function compute(input){input=input||{};var q=String(input.query||'').trim().toLowerCase();
+ var list=FOODS.filter(function(f){return !q||f[0].toLowerCase().indexOf(q)>=0||f[1].indexOf(q)>=0});
+ return{query:q,count:list.length,results:list.map(function(f){return{food:f[0],foodEn:f[1],level:f[2],note:f[3]}}),note:'一般性饮食信息，非医疗建议；过敏/妊娠并发症/用药请遵医嘱。generally≠对所有人绝对安全'};}
+
+var api={compute:compute};if(typeof module!=='undefined'&&module.exports)module.exports=api;root.ToolLogic=api;})(typeof window!=='undefined'?window:globalThis);

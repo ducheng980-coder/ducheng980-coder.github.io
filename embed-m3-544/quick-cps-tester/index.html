@@ -1,0 +1,14 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CPS手速测一测 | CPS Click Speed Test</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px}.warn{color:#b45309}@media print{button,textarea,input,select,.noprint{display:none}}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="CPS手速测一测" data-en="CPS Click Speed Test">CPS手速测一测</h1>
+<p data-zh="选时长后在区域内狂点，算每秒点击CPS与段位。" data-en="Pick a duration, click the pad, get CPS and rank.">选时长后在区域内狂点，算每秒点击CPS与段位。</p>
+<p class="warn" data-zh="纯本地计算，数据不上传。" data-en="Runs locally; no data is uploaded.">纯本地计算，数据不上传。</p>
+<label data-zh="时长(秒)" data-en="Duration (s)">时长</label><select id="dur"><option>5</option><option>10</option><option>30</option></select><div id="pad" style="background:#2563eb;color:#fff;font-size:28px;text-align:center;padding:70px 10px;border-radius:12px;cursor:pointer;user-select:none">点击开始 / Click to start</div>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);if(window.onLang)onLang(lang);}
+function show(obj){document.getElementById('out').innerHTML=esc(typeof obj==='string'?obj:JSON.stringify(obj,null,2));}
+let clicks=0,start=0,timer=null;pad.onclick=()=>{if(!start){start=Date.now();clicks=0;timer=setTimeout(finish,+dur.value*1000)}clicks++;pad.textContent=clicks};function finish(){let r=compute({clicks,durationSec:+dur.value});show(lang==='zh'?('点击 '+r.clicks+' 次\nCPS '+r.cps+'\n段位 '+r.rank):('Clicks '+r.clicks+'\nCPS '+r.cps+'\nRank '+r.rank.replace('神速','Godlike').replace('极快','Very fast').replace('很快','Fast').replace('一般','Average').replace('慢热','Warming up')));pad.textContent='点击开始 / Click to start';start=0}
+</script></body></html>
