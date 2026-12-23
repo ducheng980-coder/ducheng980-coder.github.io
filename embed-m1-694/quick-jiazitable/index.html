@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>六十甲子速查表小帮手 | Sexagenary Cycle Table</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}
+#out{white-space:pre-wrap;border:1px solid #ccc;border-radius:8px;padding:12px;margin-top:12px;min-height:48px}
+input{width:70%;padding:8px}button{padding:8px 14px;cursor:pointer}.disc{color:#a33}</style></head>
+<body>
+<div><button id="langZh" type="button">中文</button> <button id="langEn" type="button">EN</button></div>
+<h1>六十甲子速查表小帮手 <span style="font-size:18px;color:#555">Sexagenary Cycle Table</span></h1>
+<p id="descZh">六十甲子全表查询：输入年份、序号1-60、甲子名或「全部」。仅供娱乐，不收费。</p>
+<p id="descEn" style="display:none">Full 60 sexagenary cycle: enter a year, 1-60, a name, or &#x27;all&#x27;. For entertainment only, free of charge.</p>
+<p class="disc">仅供娱乐，不收费 / For entertainment only, free of charge.</p>
+<div><input id="inp" type="text" placeholder="如：2024 或 1 或 甲子 或 全部"> <button id="go" type="button">开始 / Go</button></div>
+<div id="out"></div>
+
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+var inp=document.getElementById('inp'),out=document.getElementById('out');
+function setLang(l){lang=l;
+ document.getElementById('descZh').style.display=l==='zh'?'':'none';
+ document.getElementById('descEn').style.display=l==='en'?'':'none';
+ inp.placeholder=l==='zh'?"如：2024 或 1 或 甲子 或 全部":"e.g. 2024, 1, or all";}
+document.getElementById('langZh').onclick=function(){setLang('zh');};
+document.getElementById('langEn').onclick=function(){setLang('en');};
+document.getElementById('go').onclick=function(){out.textContent=L.run(inp.value,lang);};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')out.textContent=L.run(inp.value,lang);});
+
+</script>
+</body></html>

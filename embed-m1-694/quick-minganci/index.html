@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>敏感词检测台 / Sensitive Word Checker</title>
+<style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:860px;margin:24px auto;padding:0 16px;line-height:1.6;color:#1c2430;background:#f7f8fa}
+.card{background:#fff;border:1px solid #e2e6ec;border-radius:14px;padding:22px;box-shadow:0 2px 10px rgba(20,30,50,.05)}
+h1{font-size:24px;margin:0 0 6px} .sub{color:#5a6675;margin:0 0 14px}
+textarea{width:100%;box-sizing:border-box;min-height:110px;padding:10px;border:1px solid #c9d2dd;border-radius:10px;font-size:15px}
+button{background:#1769d6;color:#fff;border:0;border-radius:9px;padding:9px 20px;font-size:15px;cursor:pointer;margin:10px 8px 10px 0}
+button.ghost{background:#eef2f7;color:#1769d6}
+#out{white-space:pre-wrap;word-break:break-word;background:#0f1722;color:#d7f0d0;border-radius:10px;padding:14px;min-height:60px;font-family:ui-monospace,Consolas,monospace;font-size:14px}
+canvas{max-width:100%;border:1px solid #e2e6ec;border-radius:10px;background:#fff;margin-top:10px}
+input[type=file]{margin:10px 0;display:block} a.dl{display:none;margin:10px 0;color:#1769d6;font-weight:600}
+</style></head><body><div class="card">
+<button class="ghost" id="langBtn" type="button">EN / 中文</button>
+<h1 id="title"></h1><p class="sub" id="desc"></p>
+
+<textarea id="inp"></textarea>
+<div><button id="runBtn" type="button"></button></div>
+<a class="dl" id="dl" href="#" download>Download</a>
+<div id="out"></div>
+
+</div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+var T={zh:{title:"敏感词检测台 / Sensitive Word Checker",desc:"粘贴文案，检测内置敏感/违禁词表（广告法极限词、医疗功效词、引流词等），报出命中词、次数、位置与打码版。词表为常用示例，发布前仍以平台规则为准。",run:'处理'},en:{title:"Sensitive Word Checker",desc:"Paste copy to scan against a built-in list of risky words (superlatives, medical claims, traffic-bait), with hits, counts, positions and a masked version.",run:'Run'}};
+var inp=document.getElementById('inp'); inp.value="这是全网最好的产品，包治百病，加微信领取，100%有效！";
+function show(t){document.getElementById('out').textContent=String(t);}
+function applyLang(){document.getElementById('title').textContent=T[lang].title;
+document.getElementById('desc').textContent=T[lang].desc;
+document.getElementById('runBtn').textContent=T[lang].run;}
+document.getElementById('langBtn').addEventListener('click',function(){lang=(lang==='zh'?'en':'zh');applyLang();});
+document.getElementById('runBtn').addEventListener('click',function(){try{show(L.run(inp.value,lang));}catch(e){show('Error: '+e.message);}});
+function offerDownload(blob,name){var a=document.getElementById('dl');a.href=URL.createObjectURL(blob);a.download=name;a.style.display='block';a.textContent=(lang==='en'?'Download ':'下载 ')+name;}
+applyLang();
+
+</script></body></html>

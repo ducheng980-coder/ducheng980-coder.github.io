@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>视力训练小帮手 Vision E-Chart Trainer</title><style>body{font-family:sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}textarea{width:100%;height:70px}button{padding:8px 18px;margin:8px 4px;cursor:pointer}#out{white-space:pre-wrap;background:#f6f6f6;padding:14px;border-radius:8px;min-height:60px}</style></head>
+<body><button id="langBtn">EN / 中文</button><h1 id="title">视力训练小帮手</h1><p id="desc">E字表随机方向自测训练</p>
+<textarea id="inp">42 10</textarea><br><button id="run">处理 / Run</button>
+<div id="out"></div><div id="bigE" style="font-size:140px;text-align:center;line-height:1.2">E</div>
+<div style="text-align:center"><button data-d="0">上 Up</button><button data-d="1">右 Right</button><button data-d="2">下 Down</button><button data-d="3">左 Left</button></div>
+<div id="score" style="text-align:center"></div>
+<script>
+var cur=1,ok=0,tot=0;var rots=[-90,0,90,180];
+function nextE(){cur=Math.floor(Math.random()*4);document.getElementById('bigE').style.transform='rotate('+rots[cur]+'deg)';}
+document.querySelectorAll('[data-d]').forEach(function(b){b.addEventListener('click',function(){tot++;if(parseInt(b.getAttribute('data-d'))===cur)ok++;
+document.getElementById('score').textContent='答对 '+ok+' / '+tot+'  Correct '+ok+' / '+tot;nextE();});});
+nextE();
+</script>
+<script src="logic.js"></script><script>
+var lang='zh';var ZH={t:'视力训练小帮手',d:'E字表随机方向自测训练'},EN={t:'Vision E-Chart Trainer',d:'Random E-chart direction training'};
+function apply(){document.getElementById('title').textContent=lang==='zh'?ZH.t:EN.t;document.getElementById('desc').textContent=lang==='zh'?ZH.d:EN.d;}
+document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='zh'?'en':'zh';apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+document.getElementById('run').addEventListener('click',function(){document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);
+</script></body></html>

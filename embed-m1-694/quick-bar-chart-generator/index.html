@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>柱状图生成小帮手 Bar Chart Maker</title><style>body{font-family:sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}textarea{width:100%;height:70px}button{padding:8px 18px;margin:8px 4px;cursor:pointer}#out{white-space:pre-wrap;background:#f6f6f6;padding:14px;border-radius:8px;min-height:60px}</style></head>
+<body><button id="langBtn">EN / 中文</button><h1 id="title">柱状图生成小帮手</h1><p id="desc">输入数据生成柱状图并下载PNG</p>
+<textarea id="inp">苹果:30, 香蕉:20, 橙子:25</textarea><br><button id="run">处理 / Run</button>
+<div id="out"></div><canvas id="cv" width="640" height="420" style="max-width:100%;border:1px solid #ccc"></canvas><br><button id="dl">下载PNG / Download PNG</button>
+<script>
+var KIND="bar";
+function draw(){var d=L.parse(document.getElementById('inp').value);var c=document.getElementById('cv'),x=c.getContext('2d');x.clearRect(0,0,640,420);if(!d.length)return;
+var cols=['#e74c3c','#3498db','#2ecc71','#f39c12','#9b59b6','#1abc9c','#e67e22','#34495e','#fd79a8','#00b894'];
+var total=d.reduce(function(a,b){return a+b.value},0)||1;
+if(KIND==='bar'){var max=Math.max.apply(null,d.map(function(v){return v.value}))||1;var bw=560/d.length;
+ d.forEach(function(v,i){var h=v.value/max*300;x.fillStyle=cols[i%10];x.fillRect(50+i*bw,350-h,bw*0.6,h);x.fillStyle='#222';x.font='14px sans-serif';x.fillText(v.label,50+i*bw,372);x.fillText(String(v.value),50+i*bw,340-h);});}
+else{var a=-Math.PI/2;d.forEach(function(v,i){var sw=v.value/total*Math.PI*2;x.beginPath();x.moveTo(260,210);x.arc(260,210,170,a,a+sw);x.closePath();x.fillStyle=cols[i%10];x.fill();a+=sw;
+ x.fillStyle='#222';x.font='14px sans-serif';x.fillText(v.label+' '+v.value+' '+(v.value/total*100).toFixed(1)+'%',460,60+i*24);x.fillStyle=cols[i%10];x.fillRect(440,48+i*24,14,14);});
+ if(KIND==='donut'){x.beginPath();x.arc(260,210,90,0,Math.PI*2);x.fillStyle='#fff';x.fill();}}}
+document.getElementById('run').addEventListener('click',draw);
+document.getElementById('dl').addEventListener('click',function(){var a=document.createElement('a');a.href=document.getElementById('cv').toDataURL('image/png');a.download='chart.png';a.click();});
+</script>
+<script src="logic.js"></script><script>
+var lang='zh';var ZH={t:'柱状图生成小帮手',d:'输入数据生成柱状图并下载PNG'},EN={t:'Bar Chart Maker',d:'Make a bar chart and download PNG'};
+function apply(){document.getElementById('title').textContent=lang==='zh'?ZH.t:EN.t;document.getElementById('desc').textContent=lang==='zh'?ZH.d:EN.d;}
+document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='zh'?'en':'zh';apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+document.getElementById('run').addEventListener('click',function(){document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);
+</script></body></html>

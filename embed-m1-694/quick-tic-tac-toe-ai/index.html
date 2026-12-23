@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>井字棋小游戏小帮手 | Tic-Tac-Toe vs Computer</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}
+#out{white-space:pre-wrap;border:1px solid #ccc;border-radius:8px;padding:12px;margin-top:12px;min-height:48px}
+input{width:70%;padding:8px}button{padding:8px 14px;cursor:pointer}.disc{color:#a33}</style></head>
+<body>
+<div><button id="langZh" type="button">中文</button> <button id="langEn" type="button">EN</button></div>
+<h1>井字棋小游戏小帮手 <span style="font-size:18px;color:#555">Tic-Tac-Toe vs Computer</span></h1>
+<p id="descZh">与电脑AI对战井字棋：你执X先行，点格子下棋。也可以输入9格棋盘让电脑走一步。</p>
+<p id="descEn" style="display:none">Play tic-tac-toe against the computer AI: you are X and move first. Or enter a 9-cell board for the computer move.</p>
+
+<div><input id="inp" type="text" placeholder="如：XX.O.....（或直接点棋盘）"> <button id="go" type="button">开始 / Go</button></div>
+<div id="out"></div>
+<div id="board" style="display:grid;grid-template-columns:repeat(3,64px);gap:6px;margin:12px 0"></div><button id="reset" type="button">重新开始 / Restart</button><div id="status" style="margin-top:8px"></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+var inp=document.getElementById('inp'),out=document.getElementById('out');
+function setLang(l){lang=l;
+ document.getElementById('descZh').style.display=l==='zh'?'':'none';
+ document.getElementById('descEn').style.display=l==='en'?'':'none';
+ inp.placeholder=l==='zh'?"如：XX.O.....（或直接点棋盘）":"e.g. XX.O..... (or click the board)";}
+document.getElementById('langZh').onclick=function(){setLang('zh');};
+document.getElementById('langEn').onclick=function(){setLang('en');};
+document.getElementById('go').onclick=function(){out.textContent=L.run(inp.value,lang);};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')out.textContent=L.run(inp.value,lang);});
+
+var board=['','','','','','','','',''],over=false;
+var boardEl=document.getElementById('board'),statusEl=document.getElementById('status');
+function draw(){boardEl.textContent='';board.forEach(function(c,i){var btn=document.createElement('button');
+ btn.type='button';btn.textContent=c;btn.style.cssText='height:64px;font-size:28px;cursor:pointer';
+ btn.onclick=function(){play(i);};boardEl.appendChild(btn);});}
+function setStatus(){var w=L.winner(board);
+ statusEl.textContent=w?(w==='draw'?(lang==='en'?'Draw!':'平局！'):(w+(lang==='en'?' wins!':' 获胜！'))):(lang==='en'?'Your turn (X)':'轮到你（X）');}
+function play(i){if(over||board[i])return;board[i]='X';
+ if(L.winner(board)){over=true;draw();setStatus();return;}
+ var m=L.bestMove(board);if(m>=0)board[m]='O';if(L.winner(board))over=true;draw();setStatus();}
+document.getElementById('reset').onclick=function(){board=['','','','','','','','',''];over=false;draw();setStatus();};
+draw();setStatus();
+
+</script>
+</body></html>

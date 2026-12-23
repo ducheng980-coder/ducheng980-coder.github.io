@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>贪吃蛇在线小游戏小帮手 | Snake Game</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}
+#out{white-space:pre-wrap;border:1px solid #ccc;border-radius:8px;padding:12px;margin-top:12px;min-height:48px}
+input{width:70%;padding:8px}button{padding:8px 14px;cursor:pointer}.disc{color:#a33}</style></head>
+<body>
+<div><button id="langZh" type="button">中文</button> <button id="langEn" type="button">EN</button></div>
+<h1>贪吃蛇在线小游戏小帮手 <span style="font-size:18px;color:#555">Snake Game</span></h1>
+<p id="descZh">经典贪吃蛇：点开始，方向键/WASD或屏幕按钮控制，吃食物得分，撞墙撞身结束。</p>
+<p id="descEn" style="display:none">Classic snake: press Start, steer with arrow keys, WASD or on-screen buttons, eat food to score.</p>
+
+<div><input id="inp" type="text" placeholder="如：right right up（模拟步序）"> <button id="go" type="button">开始 / Go</button></div>
+<div id="out"></div>
+<div style="margin:12px 0"><canvas id="cv" width="400" height="400" style="border:2px solid #888;max-width:100%;background:#111"></canvas><div style="margin-top:8px"><button id="start" type="button">开始/暂停 Start/Pause</button> <button id="reset" type="button">重开 / Restart</button> <span id="status"></span></div><div id="pad" style="margin-top:8px"></div></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+var inp=document.getElementById('inp'),out=document.getElementById('out');
+function setLang(l){lang=l;
+ document.getElementById('descZh').style.display=l==='zh'?'':'none';
+ document.getElementById('descEn').style.display=l==='en'?'':'none';
+ inp.placeholder=l==='zh'?"如：right right up（模拟步序）":"e.g. right right up (simulate)";}
+document.getElementById('langZh').onclick=function(){setLang('zh');};
+document.getElementById('langEn').onclick=function(){setLang('en');};
+document.getElementById('go').onclick=function(){out.textContent=L.run(inp.value,lang);};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')out.textContent=L.run(inp.value,lang);});
+
+var cv=document.getElementById('cv'),ctx=cv.getContext('2d'),statusEl=document.getElementById('status');
+var st=L.create(20,20),timer=null,pending=null;
+function draw(){ctx.fillStyle='#111';ctx.fillRect(0,0,400,400);
+ ctx.fillStyle='#e33';ctx.fillRect(st.food.x*20+2,st.food.y*20+2,16,16);
+ st.snake.forEach(function(s,i){ctx.fillStyle=i===0?'#8f8':'#3a3';ctx.fillRect(s.x*20+1,s.y*20+1,18,18);});
+ statusEl.textContent=(lang==='en'?'Score: ':'得分：')+st.score+(st.alive?'':(lang==='en'?' Game over':' 游戏结束'));}
+function loop(){L.step(st,pending);pending=null;draw();if(!st.alive&&timer){clearInterval(timer);timer=null;}}
+document.getElementById('start').onclick=function(){if(timer){clearInterval(timer);timer=null;}
+ else{if(!st.alive)st=L.create(20,20);timer=setInterval(loop,140);}draw();};
+document.getElementById('reset').onclick=function(){st=L.create(20,20);pending=null;draw();};
+document.addEventListener('keydown',function(e){var map={ArrowUp:'up',ArrowDown:'down',ArrowLeft:'left',ArrowRight:'right',w:'up',s:'down',a:'left',d:'right'};
+ var d=map[e.key];if(d){pending=d;e.preventDefault();}});
+var pad=document.getElementById('pad');
+[['up','↑'],['left','←'],['down','↓'],['right','→']].forEach(function(p){
+ var btn=document.createElement('button');btn.type='button';btn.textContent=p[1];btn.style.cssText='margin:2px;width:48px;height:40px;font-size:18px';
+ btn.onclick=function(){pending=p[0];};pad.appendChild(btn);});
+draw();
+
+</script>
+</body></html>

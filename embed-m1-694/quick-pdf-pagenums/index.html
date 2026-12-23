@@ -1,0 +1,25 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PDF加页码小帮手 PDF Page Numbers</title><style>body{font-family:sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}textarea{width:100%;height:70px}button{padding:8px 18px;margin:8px 4px;cursor:pointer}#out{white-space:pre-wrap;background:#f6f6f6;padding:14px;border-radius:8px;min-height:60px}</style></head>
+<body><button id="langBtn">EN / 中文</button><h1 id="title">PDF加页码小帮手</h1><p id="desc">给PDF每页添加页码，浏览器内重建下载</p>
+<textarea id="inp">3, bottom-center, 1</textarea><br><button id="run">处理 / Run</button>
+<div id="out"></div><input type="file" id="pdfFile" accept="application/pdf"><button id="pdfBtn">添加并下载 / Add and Download</button>
+<script src="https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js"></script>
+<script>
+document.getElementById('pdfBtn').addEventListener('click',async function(){var out=document.getElementById('out');var f=document.getElementById('pdfFile').files[0];
+if(!f){out.textContent='请先选择PDF文件 / Please choose a PDF file first';return;}
+if(!window.PDFLib){out.textContent='PDF组件加载失败，请联网后重试 / PDF library failed to load, check network';return;}
+try{var buf=await f.arrayBuffer();var doc=await PDFLib.PDFDocument.load(buf);var font=await doc.embedFont(PDFLib.StandardFonts.Helvetica);
+var parts=document.getElementById('inp').value.split(/[,，\s]+/).filter(Boolean);var pos=(parts[1]||'bottom-center').toLowerCase();var start=parseInt(parts[2])||1;
+var pages=doc.getPages();pages.forEach(function(pg,i){var s=pg.getSize();var t=String(start+i);var w=font.widthOfTextAtSize(t,12);
+var x=pos.indexOf('left')>=0?36:(pos.indexOf('right')>=0?s.width-36-w:(s.width-w)/2);var y=pos.indexOf('top')>=0?s.height-30:24;
+pg.drawText(t,{x:x,y:y,size:12,font:font,color:PDFLib.rgb(0.2,0.2,0.2)});});
+var bytes=await doc.save();var blob=new Blob([bytes],{type:'application/pdf'});var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='numbered.pdf';a.click();
+out.textContent='已生成带页码PDF，共 '+pages.length+' 页 / Done, '+pages.length+' pages';}catch(e){out.textContent='处理失败：'+e.message;}});
+</script>
+<script src="logic.js"></script><script>
+var lang='zh';var ZH={t:'PDF加页码小帮手',d:'给PDF每页添加页码，浏览器内重建下载'},EN={t:'PDF Page Numbers',d:'Add page numbers to a PDF and download the rebuilt file'};
+function apply(){document.getElementById('title').textContent=lang==='zh'?ZH.t:EN.t;document.getElementById('desc').textContent=lang==='zh'?ZH.d:EN.d;}
+document.getElementById('langBtn').addEventListener('click',function(){lang=lang==='zh'?'en':'zh';apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+document.getElementById('run').addEventListener('click',function(){document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);});
+apply();document.getElementById('out').textContent=L.run(document.getElementById('inp').value,lang);
+</script></body></html>

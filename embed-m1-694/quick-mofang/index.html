@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>魔方游戏小帮手 | Rubik&#x27;s Cube Game</title>
+<style>body{font-family:system-ui,sans-serif;max-width:760px;margin:24px auto;padding:0 16px;line-height:1.6}
+#out{white-space:pre-wrap;border:1px solid #ccc;border-radius:8px;padding:12px;margin-top:12px;min-height:48px}
+input{width:70%;padding:8px}button{padding:8px 14px;cursor:pointer}.disc{color:#a33}</style></head>
+<body>
+<div><button id="langZh" type="button">中文</button> <button id="langEn" type="button">EN</button></div>
+<h1>魔方游戏小帮手 <span style="font-size:18px;color:#555">Rubik&#x27;s Cube Game</span></h1>
+<p id="descZh">2D展开面魔方：点U/D/L/R/F/B按钮转动各面（带&#x27;为逆时针），可打乱与还原；也可输入公式如 R U R&#x27; 执行。</p>
+<p id="descEn" style="display:none">2D net cube: turn faces with U/D/L/R/F/B buttons (prime = counter-clockwise), scramble and solve; or enter a sequence like R U R&#x27;.</p>
+
+<div><input id="inp" type="text" placeholder="如：R U R&#x27;（留空打乱）"> <button id="go" type="button">开始 / Go</button></div>
+<div id="out"></div>
+<div id="net" style="margin:12px 0"></div><div id="moves"></div><div style="margin-top:8px"><button id="scramble" type="button">打乱 / Scramble</button> <button id="reset" type="button">还原 / Reset</button> <span id="status"></span></div>
+<script src="logic.js"></script>
+<script>
+var lang='zh';
+var inp=document.getElementById('inp'),out=document.getElementById('out');
+function setLang(l){lang=l;
+ document.getElementById('descZh').style.display=l==='zh'?'':'none';
+ document.getElementById('descEn').style.display=l==='en'?'':'none';
+ inp.placeholder=l==='zh'?"如：R U R'（留空打乱）":"e.g. R U R' (blank = scramble)";}
+document.getElementById('langZh').onclick=function(){setLang('zh');};
+document.getElementById('langEn').onclick=function(){setLang('en');};
+document.getElementById('go').onclick=function(){out.textContent=L.run(inp.value,lang);};
+inp.addEventListener('keydown',function(e){if(e.key==='Enter')out.textContent=L.run(inp.value,lang);});
+
+var state=L.solvedState(),moveCount=0;
+var netEl=document.getElementById('net'),statusEl=document.getElementById('status');
+var layout=[['','U','',''],['L','F','R','B'],['','D','','']];
+function draw(){netEl.textContent='';
+ layout.forEach(function(row){var rowEl=document.createElement('div');rowEl.style.display='flex';
+  row.forEach(function(face){var cell=document.createElement('div');
+   cell.style.cssText='width:96px;height:96px;margin:2px';
+   if(face){cell.style.display='grid';cell.style.gridTemplateColumns='repeat(3,30px)';cell.style.gap='2px';
+    L.faceColors(state,face).forEach(function(col){var d=document.createElement('div');
+     d.style.cssText='width:30px;height:30px;border:1px solid #333;background:'+col;cell.appendChild(d);});}
+   rowEl.appendChild(cell);});
+  netEl.appendChild(rowEl);});
+ statusEl.textContent=(lang==='en'?'Moves: ':'步数：')+moveCount+(L.isSolved(state)?(lang==='en'?' - Solved!':' - 已还原！'):'');}
+var movesEl=document.getElementById('moves');
+['U','D','L','R','F','B'].forEach(function(m){[m,m+"'"].forEach(function(mv){
+ var btn=document.createElement('button');btn.type='button';btn.textContent=mv;btn.style.margin='2px';
+ btn.onclick=function(){state=L.applyMove(state,mv);moveCount++;draw();};movesEl.appendChild(btn);});});
+document.getElementById('scramble').onclick=function(){var sc=L.scramble(Date.now()%100000);state=sc.state;moveCount=0;draw();};
+document.getElementById('reset').onclick=function(){state=L.solvedState();moveCount=0;draw();};
+draw();
+
+</script>
+</body></html>
