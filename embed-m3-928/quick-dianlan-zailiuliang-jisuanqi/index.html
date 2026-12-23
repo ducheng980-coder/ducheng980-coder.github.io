@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电缆载流量快算台 | Cable Ampacity Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="电缆载流量快算台" data-en="Cable Ampacity Calculator">电缆载流量快算台</h1>
+<p data-zh="按截面基准载流量乘温度/敷设/并列修正系数估算。基准值请按手册填。" data-en="Ampacity = base value times temperature/installation/grouping factors. Enter handbook base.">按截面基准载流量乘温度/敷设/并列修正系数估算。基准值请按手册填。</p>
+<label data-zh="基准载流量 A（查手册）" data-en="Base ampacity A (handbook)">基准载流量 A（查手册）</label><input id="base" type="number" step="any" value="100">
+<label data-zh="温度修正系数" data-en="Temperature factor">温度修正系数</label><input id="temp" type="number" step="any" value="0.91">
+<label data-zh="敷设修正系数" data-en="Installation factor">敷设修正系数</label><input id="install" type="number" step="any" value="0.9">
+<label data-zh="并列修正系数" data-en="Grouping factor">并列修正系数</label><input id="group" type="number" step="any" value="0.8">
+<label data-zh="电压 V" data-en="Voltage V">电压 V</label><input id="volt" type="number" step="any" value="380">
+<label data-zh="功率因数" data-en="Power factor">功率因数</label><input id="pf" type="number" step="any" value="0.85">
+<label data-zh="相数" data-en="Phases">相数</label><select id="phase"><option value="3" selected>三相 3-phase</option><option value="1">单相 1-phase</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({base:document.getElementById('base').value,temp:document.getElementById('temp').value,install:document.getElementById('install').value,group:document.getElementById('group').value,volt:document.getElementById('volt').value,pf:document.getElementById('pf').value,phase:document.getElementById('phase').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

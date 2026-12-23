@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>360°转身距离快算台 | cm/360 Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="360°转身距离快算台" data-en="cm/360 Calculator">360°转身距离快算台</h1>
+<p data-zh="算转身 360° 需要的鼠标移动距离，推荐鼠标垫尺寸。" data-en="Mouse distance for a 360 turn and mousepad size suggestion.">算转身 360° 需要的鼠标移动距离，推荐鼠标垫尺寸。</p>
+<label data-zh="鼠标 DPI" data-en="Mouse DPI">鼠标 DPI</label><input id="dpi" type="number" step="any" value="800">
+<label data-zh="游戏内灵敏度" data-en="In-game sensitivity">游戏内灵敏度</label><input id="sens" type="number" step="any" value="1.0">
+<label data-zh="游戏 yaw（CS2/Apex 0.022，Valorant 0.07）" data-en="Game yaw (CS2/Apex 0.022, Valorant 0.07)">游戏 yaw（CS2/Apex 0.022，Valorant 0.07）</label><input id="yaw" type="number" step="any" value="0.022">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({dpi:document.getElementById('dpi').value,sens:document.getElementById('sens').value,yaw:document.getElementById('yaw').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

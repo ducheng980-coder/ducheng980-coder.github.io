@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>胎儿体重估算器小帮手 | Fetal Weight Estimator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="胎儿体重估算器小帮手" data-en="Fetal Weight Estimator">胎儿体重估算器小帮手</h1>
+<p data-zh="输入B超双顶径、头围、腹围、股骨长(cm)，用Hadlock公式估算胎儿体重。仅供参考。" data-en="Estimate fetal weight from ultrasound BPD/HC/AC/FL (cm) with the Hadlock formula. Reference only.">输入B超双顶径、头围、腹围、股骨长(cm)，用Hadlock公式估算胎儿体重。仅供参考。</p>
+<label data-zh="双顶径BPD(cm)" data-en="BPD (cm)">双顶径BPD(cm)</label><input id="bpd" type="number" value="8.5" step="any">
+<label data-zh="头围HC(cm)" data-en="HC (cm)">头围HC(cm)</label><input id="hc" type="number" value="31" step="any">
+<label data-zh="腹围AC(cm)" data-en="AC (cm)">腹围AC(cm)</label><input id="ac" type="number" value="30" step="any">
+<label data-zh="股骨长FL(cm)" data-en="FL (cm)">股骨长FL(cm)</label><input id="fl" type="number" value="6.5" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="仅供参考，估算误差可达±10%–15%，以产科医生判断为准。纯本地运行。" data-en="Reference only; error can be ±10–15%. Follow your obstetrician. Runs locally.">仅供参考，估算误差可达±10%–15%，以产科医生判断为准。纯本地运行。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({bpd:v('bpd'),hc:v('hc'),ac:v('ac'),fl:v('fl')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TDEE每日总热量消耗快算台 | TDEE Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="TDEE每日总热量消耗快算台" data-en="TDEE Calculator">TDEE每日总热量消耗快算台</h1>
+<p data-zh="用Mifflin-St Jeor公式算基础代谢与每日总消耗，并给减脂/增肌参考摄入。仅供参考。" data-en="BMR (Mifflin-St Jeor) and TDEE with cut/bulk reference intake. Reference only.">用Mifflin-St Jeor公式算基础代谢与每日总消耗，并给减脂/增肌参考摄入。仅供参考。</p>
+<label data-zh="性别" data-en="Sex">性别</label><select id="sex"><option value="male" selected data-zh="男" data-en="Male">男</option><option value="female" data-zh="女" data-en="Female">女</option></select>
+<label data-zh="年龄" data-en="Age">年龄</label><input id="age" type="number" value="30" step="any">
+<label data-zh="体重(kg)" data-en="Weight (kg)">体重(kg)</label><input id="weight" type="number" value="70" step="any">
+<label data-zh="身高(cm)" data-en="Height (cm)">身高(cm)</label><input id="height" type="number" value="175" step="any">
+<label data-zh="活动系数" data-en="Activity factor">活动系数</label><select id="activity"><option value="1.2" data-zh="久坐 1.2" data-en="Sedentary 1.2">久坐 1.2</option><option value="1.375" data-zh="轻活动 1.375" data-en="Light 1.375">轻活动 1.375</option><option value="1.55" selected data-zh="中活动 1.55" data-en="Moderate 1.55">中活动 1.55</option><option value="1.725" data-zh="高活动 1.725" data-en="Active 1.725">高活动 1.725</option><option value="1.9" data-zh="运动员 1.9" data-en="Athlete 1.9">运动员 1.9</option></select>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="仅供参考，不作医疗或营养处方；特殊人群请咨询专业人士。纯本地运行。" data-en="Reference only, not medical/nutrition advice. Runs locally.">仅供参考，不作医疗或营养处方；特殊人群请咨询专业人士。纯本地运行。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({sex:v('sex'),age:v('age'),weight:v('weight'),height:v('height'),activity:v('activity')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

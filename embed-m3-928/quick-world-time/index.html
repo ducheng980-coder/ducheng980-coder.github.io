@@ -1,0 +1,27 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>世界时间查询速查 | World Time Reference</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="世界时间查询速查" data-en="World Time Reference">世界时间查询速查</h1>
+<p data-zh="输入UTC时间，换算全球主要城市当地时间（按时区规则，含夏令时）。本地换算。" data-en="Convert a UTC time to major cities worldwide using time-zone rules (incl. DST), locally.">输入UTC时间，换算全球主要城市当地时间（按时区规则，含夏令时）。本地换算。</p>
+<label data-zh="UTC时间(YYYY-MM-DD HH:mm)" data-en="UTC time (YYYY-MM-DD HH:mm)">UTC时间(YYYY-MM-DD HH:mm)</label><input id="utc" type="text" value="2026-12-23 06:00">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({utc:v('utc')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CNC切削参数快算台 | CNC Cutting Parameters</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="CNC切削参数快算台" data-en="CNC Cutting Parameters">CNC切削参数快算台</h1>
+<p data-zh="算主轴转速与进给速度。参数须结合刀具材料手册复核。" data-en="Spindle speed and feed rate. Verify against tooling handbook.">算主轴转速与进给速度。参数须结合刀具材料手册复核。</p>
+<label data-zh="切削速度 Vc m/min" data-en="Cutting speed Vc m/min">切削速度 Vc m/min</label><input id="vc" type="number" step="any" value="120">
+<label data-zh="刀具直径 mm" data-en="Tool diameter mm">刀具直径 mm</label><input id="d" type="number" step="any" value="10">
+<label data-zh="每齿进给 mm" data-en="Feed per tooth mm">每齿进给 mm</label><input id="fz" type="number" step="any" value="0.05">
+<label data-zh="齿数" data-en="Teeth">齿数</label><input id="teeth" type="number" step="any" value="4">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({vc:document.getElementById('vc').value,d:document.getElementById('d').value,fz:document.getElementById('fz').value,teeth:document.getElementById('teeth').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

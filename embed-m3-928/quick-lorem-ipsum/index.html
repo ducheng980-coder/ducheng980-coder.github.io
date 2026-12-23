@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Lorem小帮手 | Lorem Ipsum Generator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="Lorem小帮手" data-en="Lorem Ipsum Generator">Lorem小帮手</h1>
+<p data-zh="生成中英文占位文本：段落/句子/单词。" data-en="Generate placeholder text: paragraphs, sentences or words.">生成中英文占位文本：段落/句子/单词。</p>
+<label data-zh="模式" data-en="Mode">模式</label><select id="mode"><option value="paragraph" selected>段落 Paragraph</option><option value="sentence">句子 Sentence</option><option value="word">单词 Word</option></select>
+<label data-zh="数量" data-en="Count">数量</label><input id="count" type="number" step="any" value="3">
+<label data-zh="文本语言" data-en="Text language">文本语言</label><select id="lang2"><option value="en" selected>英文 English</option><option value="zh">中文 Chinese</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({mode:document.getElementById('mode').value,count:document.getElementById('count').value,lang2:document.getElementById('lang2').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

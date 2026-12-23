@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>拼音描红生成工坊 | Pinyin Tracing Worksheet Generator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="拼音描红生成工坊" data-en="Pinyin Tracing Worksheet Generator">拼音描红生成工坊</h1>
+<p data-zh="输入常用汉字词，生成拼音+描红练习行（内置常用字拼音，冷僻字标?）。可打印本页练习。" data-en="Enter common Chinese words to generate pinyin tracing lines (built-in common-character pinyin; rare chars marked ?). Print this page to practise.">输入常用汉字词，生成拼音+描红练习行（内置常用字拼音，冷僻字标?）。可打印本页练习。</p>
+<label data-zh="词语(空格或逗号分隔)" data-en="Words (space/comma separated)">词语(空格或逗号分隔)</label><input id="words" type="text" value="学习 汉字 朋友 学校">
+<label data-zh="每字描红次数" data-en="Tracing repeats per character">每字描红次数</label><input id="repeats" type="number" value="5" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({words:v('words'),repeats:v('repeats')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

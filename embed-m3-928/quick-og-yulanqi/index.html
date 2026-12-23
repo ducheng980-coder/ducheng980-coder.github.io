@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Open小帮手 | Open Graph Preview &amp; Tags</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="Open小帮手" data-en="Open Graph Preview &amp; Tags">Open小帮手</h1>
+<p data-zh="生成 OG / Twitter meta 标签并预览分享卡片文案。" data-en="Generate OG / Twitter meta tags and preview share card text.">生成 OG / Twitter meta 标签并预览分享卡片文案。</p>
+<label data-zh="标题" data-en="Title">标题</label><input id="title" type="text" value="我的新产品上线了">
+<label data-zh="描述" data-en="Description">描述</label><input id="desc" type="text" value="免费好用的在线小工具，打开就能用">
+<label data-zh="链接" data-en="URL">链接</label><input id="url" type="text" value="https://example.com/page">
+<label data-zh="图片链接" data-en="Image URL">图片链接</label><input id="image" type="text" value="https://example.com/cover.png">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({title:document.getElementById('title').value,desc:document.getElementById('desc').value,url:document.getElementById('url').value,image:document.getElementById('image').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

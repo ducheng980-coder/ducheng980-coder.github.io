@@ -1,0 +1,31 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>社保退休金快算台 | Pension Estimator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="社保退休金快算台" data-en="Pension Estimator">社保退休金快算台</h1>
+<p data-zh="按缴费年限、缴费指数、社平工资与个人账户余额估算基础+个人账户养老金。仅供参考。" data-en="Estimate basic + personal-account pension from contribution years, index, average wage and account balance. Reference only.">按缴费年限、缴费指数、社平工资与个人账户余额估算基础+个人账户养老金。仅供参考。</p>
+<label data-zh="缴费年限(年)" data-en="Contribution years">缴费年限(年)</label><input id="years" type="number" value="30" step="any">
+<label data-zh="平均缴费指数(0.6-3)" data-en="Average contribution index (0.6-3)">平均缴费指数(0.6-3)</label><input id="index" type="number" value="1" step="any">
+<label data-zh="退休时社平月工资(元)" data-en="Average monthly wage at retirement">退休时社平月工资(元)</label><input id="avgWage" type="number" value="8000" step="any">
+<label data-zh="个人账户余额(元)" data-en="Personal account balance">个人账户余额(元)</label><input id="balance" type="number" value="150000" step="any">
+<label data-zh="退休年龄" data-en="Retirement age">退休年龄</label><select id="retireAge"><option value="50" data-zh="50岁" data-en="Age 50">50岁</option><option value="55" data-zh="55岁" data-en="Age 55">55岁</option><option value="60" selected data-zh="60岁" data-en="Age 60">60岁</option><option value="63" data-zh="63岁" data-en="Age 63">63岁</option><option value="65" data-zh="65岁" data-en="Age 65">65岁</option></select>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="仅供参考，延迟退休与计发办法以当地社保部门核定为准。纯本地运行。" data-en="Reference only; local social-security determination prevails. Runs locally.">仅供参考，延迟退休与计发办法以当地社保部门核定为准。纯本地运行。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({years:v('years'),index:v('index'),avgWage:v('avgWage'),balance:v('balance'),retireAge:v('retireAge')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>个人养老金快算台 | Personal Pension Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="个人养老金快算台" data-en="Personal Pension Calculator">个人养老金快算台</h1>
+<p data-zh="估算个人养老金缴存节税与复利积累（上限12000元/年）。税率按自己档位填。" data-en="Estimate tax saved and compounded balance (cap 12000/year). Enter your tax rate.">估算个人养老金缴存节税与复利积累（上限12000元/年）。税率按自己档位填。</p>
+<label data-zh="每年缴存 元" data-en="Yearly deposit CNY">每年缴存 元</label><input id="yearly" type="number" step="any" value="12000">
+<label data-zh="边际税率 %" data-en="Marginal tax %">边际税率 %</label><input id="tax" type="number" step="any" value="20">
+<label data-zh="缴存年数" data-en="Years">缴存年数</label><input id="years" type="number" step="any" value="20">
+<label data-zh="年化收益 %" data-en="Annual return %">年化收益 %</label><input id="rate" type="number" step="any" value="3">
+<label data-zh="领取税率 %" data-en="Withdrawal tax %">领取税率 %</label><input id="withdrawTax" type="number" step="any" value="3">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({yearly:document.getElementById('yearly').value,tax:document.getElementById('tax').value,years:document.getElementById('years').value,rate:document.getElementById('rate').value,withdrawTax:document.getElementById('withdrawTax').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

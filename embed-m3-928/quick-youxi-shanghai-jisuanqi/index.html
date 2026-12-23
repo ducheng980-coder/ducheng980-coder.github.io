@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>游戏伤害乘区快算台 | Game Damage Multiplier Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="游戏伤害乘区快算台" data-en="Game Damage Multiplier Calculator">游戏伤害乘区快算台</h1>
+<p data-zh="多乘区伤害：基础×攻击%×增伤×暴击×防御减伤。" data-en="Multi-zone damage: base x ATK% x bonus x crit x defense factor.">多乘区伤害：基础×攻击%×增伤×暴击×防御减伤。</p>
+<label data-zh="基础攻击" data-en="Base ATK">基础攻击</label><input id="base" type="number" step="any" value="2000">
+<label data-zh="技能倍率 %" data-en="Skill multiplier %">技能倍率 %</label><input id="skill" type="number" step="any" value="250">
+<label data-zh="增伤 %" data-en="Damage bonus %">增伤 %</label><input id="bonus" type="number" step="any" value="46.6">
+<label data-zh="暴击率 %" data-en="Crit rate %">暴击率 %</label><input id="critRate" type="number" step="any" value="70">
+<label data-zh="暴击伤害 %" data-en="Crit damage %">暴击伤害 %</label><input id="critDmg" type="number" step="any" value="140">
+<label data-zh="防御/抗性系数（0-1）" data-en="Defense/resistance factor (0-1)">防御/抗性系数（0-1）</label><input id="defFactor" type="number" step="any" value="0.5">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({base:document.getElementById('base').value,skill:document.getElementById('skill').value,bonus:document.getElementById('bonus').value,critRate:document.getElementById('critRate').value,critDmg:document.getElementById('critDmg').value,defFactor:document.getElementById('defFactor').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

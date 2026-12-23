@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>钣金展开快算台 | Sheet Metal Flat Pattern Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="钣金展开快算台" data-en="Sheet Metal Flat Pattern Calculator">钣金展开快算台</h1>
+<p data-zh="按板厚、折弯半径、角度与K因子算折弯余量与展开总长（单道折弯）。" data-en="Bend allowance and flat length for a single bend from thickness, radius, angle and K factor.">按板厚、折弯半径、角度与K因子算折弯余量与展开总长（单道折弯）。</p>
+<label data-zh="板厚(mm)" data-en="Thickness (mm)">板厚(mm)</label><input id="t" type="number" value="2" step="any">
+<label data-zh="内折弯半径(mm)" data-en="Inside bend radius (mm)">内折弯半径(mm)</label><input id="radius" type="number" value="3" step="any">
+<label data-zh="折弯角度(度)" data-en="Bend angle (deg)">折弯角度(度)</label><input id="angle" type="number" value="90" step="any">
+<label data-zh="K因子(0-1)" data-en="K factor (0-1)">K因子(0-1)</label><input id="k" type="number" value="0.44" step="any">
+<label data-zh="边1长(mm，含折弯区外径)" data-en="Leg 1 (mm, to outside)">边1长(mm，含折弯区外径)</label><input id="leg1" type="number" value="50" step="any">
+<label data-zh="边2长(mm)" data-en="Leg 2 (mm)">边2长(mm)</label><input id="leg2" type="number" value="40" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({t:v('t'),radius:v('radius'),angle:v('angle'),k:v('k'),leg1:v('leg1'),leg2:v('leg2')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

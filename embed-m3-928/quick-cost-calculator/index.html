@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>成本快算台 | Cost &amp; Pricing Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="成本快算台" data-en="Cost &amp; Pricing Calculator">成本快算台</h1>
+<p data-zh="汇总材料、人工、包装、运费与分摊，算单位成本与目标毛利率售价。" data-en="Unit cost and target-margin price from materials, labour, packaging, shipping and overhead.">汇总材料、人工、包装、运费与分摊，算单位成本与目标毛利率售价。</p>
+<label data-zh="材料成本(元/件)" data-en="Material cost per unit">材料成本(元/件)</label><input id="material" type="number" value="30" step="any">
+<label data-zh="人工成本(元/件)" data-en="Labour cost per unit">人工成本(元/件)</label><input id="labor" type="number" value="10" step="any">
+<label data-zh="包装(元/件)" data-en="Packaging per unit">包装(元/件)</label><input id="pack" type="number" value="3" step="any">
+<label data-zh="运费(元/件)" data-en="Shipping per unit">运费(元/件)</label><input id="ship" type="number" value="8" step="any">
+<label data-zh="分摊费用(元/件)" data-en="Overhead per unit">分摊费用(元/件)</label><input id="overhead" type="number" value="4" step="any">
+<label data-zh="目标毛利率(%)" data-en="Target gross margin (%)">目标毛利率(%)</label><input id="margin" type="number" value="40" step="any">
+<label data-zh="数量(件)" data-en="Quantity">数量(件)</label><input id="qty" type="number" value="100" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({material:v('material'),labor:v('labor'),pack:v('pack'),ship:v('ship'),overhead:v('overhead'),margin:v('margin'),qty:v('qty')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

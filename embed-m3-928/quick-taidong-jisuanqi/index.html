@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>数胎动快算台 | Fetal Movement Counter</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="数胎动快算台" data-en="Fetal Movement Counter">数胎动快算台</h1>
+<p data-zh="记录一段时间内胎动次数，换算2小时次数并给出常用参考。仅供参考，异常请及时就医。" data-en="Record movements over a period and scale to 2 hours with common reference. Reference only; seek care if concerned.">记录一段时间内胎动次数，换算2小时次数并给出常用参考。仅供参考，异常请及时就医。</p>
+<label data-zh="胎动次数" data-en="Movement count">胎动次数</label><input id="count" type="number" value="6" step="any">
+<label data-zh="计数时长(分钟)" data-en="Counting period (minutes)">计数时长(分钟)</label><input id="minutes" type="number" value="60" step="any">
+<label data-zh="多次记录(逗号分隔次数，可空)" data-en="Session counts (comma separated, optional)">多次记录(逗号分隔次数，可空)</label><input id="sessions" type="text" value="">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="仅供参考，不作诊断。常用参考为2小时内10次；明显减少或消失请立即就医。纯本地运行。" data-en="Reference only, not diagnosis. Common reference is 10 movements in 2 hours; seek care promptly if movements drop. Runs locally.">仅供参考，不作诊断。常用参考为2小时内10次；明显减少或消失请立即就医。纯本地运行。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({count:v('count'),minutes:v('minutes'),sessions:v('sessions')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

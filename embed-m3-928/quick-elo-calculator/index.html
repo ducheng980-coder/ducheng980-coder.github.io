@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Elo竞技积分快算台 | Elo Rating Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="Elo竞技积分快算台" data-en="Elo Rating Calculator">Elo竞技积分快算台</h1>
+<p data-zh="算 Elo 预期胜率与赛后积分变化。" data-en="Elo expected score and rating change after a match.">算 Elo 预期胜率与赛后积分变化。</p>
+<label data-zh="你的积分" data-en="Your rating">你的积分</label><input id="ra" type="number" step="any" value="1500">
+<label data-zh="对手积分" data-en="Opponent rating">对手积分</label><input id="rb" type="number" step="any" value="1600">
+<label data-zh="K 系数" data-en="K factor">K 系数</label><input id="k" type="number" step="any" value="32">
+<label data-zh="比赛结果" data-en="Result">比赛结果</label><select id="result"><option value="1" selected>胜 Win</option><option value="0.5">平 Draw</option><option value="0">负 Loss</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({ra:document.getElementById('ra').value,rb:document.getElementById('rb').value,k:document.getElementById('k').value,result:document.getElementById('result').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

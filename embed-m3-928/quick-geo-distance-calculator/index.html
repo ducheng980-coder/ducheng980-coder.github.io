@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>经纬度距离快算台 | Geo Distance Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="经纬度距离快算台" data-en="Geo Distance Calculator">经纬度距离快算台</h1>
+<p data-zh="Haversine 公式算两点球面距离。" data-en="Haversine distance between two coordinates.">Haversine 公式算两点球面距离。</p>
+<label data-zh="纬度1" data-en="Latitude 1">纬度1</label><input id="lat1" type="number" step="any" value="39.9042">
+<label data-zh="经度1" data-en="Longitude 1">经度1</label><input id="lon1" type="number" step="any" value="116.4074">
+<label data-zh="纬度2" data-en="Latitude 2">纬度2</label><input id="lat2" type="number" step="any" value="31.2304">
+<label data-zh="经度2" data-en="Longitude 2">经度2</label><input id="lon2" type="number" step="any" value="121.4737">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({lat1:document.getElementById('lat1').value,lon1:document.getElementById('lon1').value,lat2:document.getElementById('lat2').value,lon2:document.getElementById('lon2').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

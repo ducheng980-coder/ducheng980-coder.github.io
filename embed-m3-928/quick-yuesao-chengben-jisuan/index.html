@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>请月嫂成本快算台 | Maternity Nurse Cost Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="请月嫂成本快算台" data-en="Maternity Nurse Cost Calculator">请月嫂成本快算台</h1>
+<p data-zh="按天数日薪算月嫂总价，对比自己带的隐性成本。" data-en="Total cost by days and daily rate vs doing it yourself.">按天数日薪算月嫂总价，对比自己带的隐性成本。</p>
+<label data-zh="天数" data-en="Days">天数</label><input id="days" type="number" step="any" value="26">
+<label data-zh="日薪 元" data-en="Daily rate CNY">日薪 元</label><input id="daily" type="number" step="any" value="600">
+<label data-zh="中介/服务费 元" data-en="Agency fee CNY">中介/服务费 元</label><input id="agency" type="number" step="any" value="1000">
+<label data-zh="餐食等杂费 元" data-en="Food &amp; extras CNY">餐食等杂费 元</label><input id="food" type="number" step="any" value="800">
+<label data-zh="自己带隐性成本 元/天" data-en="DIY hidden cost CNY/day">自己带隐性成本 元/天</label><input id="selfDaily" type="number" step="any" value="300">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({days:document.getElementById('days').value,daily:document.getElementById('daily').value,agency:document.getElementById('agency').value,food:document.getElementById('food').value,selfDaily:document.getElementById('selfDaily').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

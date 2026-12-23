@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>关键词密度分析小帮手 | Keyword Density Analyzer</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="关键词密度分析小帮手" data-en="Keyword Density Analyzer">关键词密度分析小帮手</h1>
+<p data-zh="统计词频与密度，过滤常见停用词。" data-en="Word frequency and density with stop-word filtering.">统计词频与密度，过滤常见停用词。</p>
+<label data-zh="文章文本" data-en="Article text">文章文本</label><textarea id="text" rows="5">免费工具很好用，免费工具打开就能用。小工具合集，工具齐全。</textarea>
+<label data-zh="目标关键词（可选）" data-en="Target keyword (optional)">目标关键词（可选）</label><input id="keyword" type="text" value="免费工具">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({text:document.getElementById('text').value,keyword:document.getElementById('keyword').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

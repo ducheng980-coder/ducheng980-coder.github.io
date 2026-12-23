@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>独立站定价利润快算台 | DTC Pricing &amp; Profit Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="独立站定价利润快算台" data-en="DTC Pricing &amp; Profit Calculator">独立站定价利润快算台</h1>
+<p data-zh="综合成本算保本售价与目标利润售价。" data-en="Break-even and target-margin price from full costs.">综合成本算保本售价与目标利润售价。</p>
+<label data-zh="产品成本" data-en="Product cost">产品成本</label><input id="cost" type="number" step="any" value="8">
+<label data-zh="运费/件" data-en="Shipping each">运费/件</label><input id="ship" type="number" step="any" value="4">
+<label data-zh="支付+平台费率 %" data-en="Payment/platform %">支付+平台费率 %</label><input id="feePct" type="number" step="any" value="5">
+<label data-zh="广告占比 %" data-en="Ads % of price">广告占比 %</label><input id="adsPct" type="number" step="any" value="20">
+<label data-zh="目标利润率 %" data-en="Target margin %">目标利润率 %</label><input id="margin" type="number" step="any" value="25">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({cost:document.getElementById('cost').value,ship:document.getElementById('ship').value,feePct:document.getElementById('feePct').value,adsPct:document.getElementById('adsPct').value,margin:document.getElementById('margin').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

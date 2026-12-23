@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Meta标签检测小帮手 | Meta Tag Checker</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="Meta标签检测小帮手" data-en="Meta Tag Checker">Meta标签检测小帮手</h1>
+<p data-zh="检测标题/描述长度并预览 SERP 效果。" data-en="Check title/description length with SERP preview.">检测标题/描述长度并预览 SERP 效果。</p>
+<label data-zh="页面标题" data-en="Page title">页面标题</label><input id="title" type="text" value="免费在线小工具合集 - 打开就能用">
+<label data-zh="页面描述" data-en="Meta description">页面描述</label><textarea id="desc" rows="5">汇集计算、转换、生成等免费在线小工具，纯浏览器本地运行，无需注册，打开就能用。</textarea>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({title:document.getElementById('title').value,desc:document.getElementById('desc').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

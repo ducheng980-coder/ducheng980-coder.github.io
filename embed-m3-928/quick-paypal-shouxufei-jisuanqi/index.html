@@ -1,0 +1,19 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PayPal手续费快算台 | PayPal Fee Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="PayPal手续费快算台" data-en="PayPal Fee Calculator">PayPal手续费快算台</h1>
+<p data-zh="正算到手、反算应收，含固定费与汇损。费率按自己账户填。" data-en="Net received or gross needed, with fixed fee and FX loss. Enter your rates.">正算到手、反算应收，含固定费与汇损。费率按自己账户填。</p>
+<label data-zh="金额" data-en="Amount">金额</label><input id="amount" type="number" step="any" value="100">
+<label data-zh="费率 %" data-en="Fee %">费率 %</label><input id="pct" type="number" step="any" value="4.4">
+<label data-zh="固定费" data-en="Fixed fee">固定费</label><input id="fixed" type="number" step="any" value="0.3">
+<label data-zh="汇损 %" data-en="FX loss %">汇损 %</label><input id="fx" type="number" step="any" value="3">
+<label data-zh="模式" data-en="Mode">模式</label><select id="mode"><option value="net" selected>正算到手 Net received</option><option value="gross">反算应收 Gross needed</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({amount:document.getElementById('amount').value,pct:document.getElementById('pct').value,fixed:document.getElementById('fixed').value,fx:document.getElementById('fx').value,mode:document.getElementById('mode').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

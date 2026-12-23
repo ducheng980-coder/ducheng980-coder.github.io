@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>手写签名生成工坊 | Handwritten Signature Studio</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="手写签名生成工坊" data-en="Handwritten Signature Studio">手写签名生成工坊</h1>
+<p data-zh="在画布上手写签名，或输入姓名生成签名样式，导出透明背景 PNG。全部本地处理。" data-en="Draw your signature on the canvas or type a name, export transparent PNG. Fully local.">在画布上手写签名，或输入姓名生成签名样式，导出透明背景 PNG。全部本地处理。</p>
+<label data-zh="姓名（生成样式）" data-en="Name (styled)">姓名（生成样式）</label><input id="name" type="text" value="张小明">
+<label data-zh="字号" data-en="Font size">字号</label><input id="size" type="number" step="any" value="72">
+<label data-zh="颜色" data-en="Color">颜色</label><input id="color" type="color" value="#1a3a8f">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+<canvas id="pad" width="760" height="220" style="border:1px dashed #888;width:100%;touch-action:none;background:transparent"></canvas>
+<button onclick="clearPad()" data-zh="清空手写" data-en="Clear drawing">清空手写</button>
+<button onclick="dlSig()" data-zh="下载透明PNG" data-en="Download transparent PNG">下载透明PNG</button>
+<script>let drawing=false,ctx=document.getElementById('pad').getContext('2d');ctx.lineWidth=3;ctx.lineCap='round';
+function pos(e){let r=pad.getBoundingClientRect();return[(e.clientX-r.left)*pad.width/r.width,(e.clientY-r.top)*pad.height/r.height]}
+pad.addEventListener('pointerdown',e=>{drawing=true;let p=pos(e);ctx.beginPath();ctx.moveTo(p[0],p[1])});
+pad.addEventListener('pointermove',e=>{if(!drawing)return;let p=pos(e);ctx.strokeStyle=document.getElementById('color').value;ctx.lineTo(p[0],p[1]);ctx.stroke()});
+addEventListener('pointerup',()=>drawing=false);
+function clearPad(){ctx.clearRect(0,0,pad.width,pad.height)}
+function dlSig(){let c=document.createElement('canvas');c.width=pad.width;c.height=pad.height;let x=c.getContext('2d');
+let name=document.getElementById('name').value.trim();x.drawImage(pad,0,0);
+if(name){x.fillStyle=document.getElementById('color').value;x.font='italic '+document.getElementById('size').value+'px "Segoe Script","KaiTi",cursive';x.fillText(name,30,150)}
+let a=document.createElement('a');a.download='signature.png';a.href=c.toDataURL('image/png');a.click()}</script>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({name:document.getElementById('name').value,size:document.getElementById('size').value,color:document.getElementById('color').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

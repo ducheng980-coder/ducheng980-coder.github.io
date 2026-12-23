@@ -1,0 +1,32 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>寿命快算台 | Life Expectancy Estimator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="寿命快算台" data-en="Life Expectancy Estimator">寿命快算台</h1>
+<p data-zh="以自填基准预期寿命为起点，按生活习惯粗略增减估算。娱乐参考，不能预测个人寿命。" data-en="Rough estimate from your entered baseline life expectancy adjusted by habits. For reference/entertainment only.">以自填基准预期寿命为起点，按生活习惯粗略增减估算。娱乐参考，不能预测个人寿命。</p>
+<label data-zh="当前年龄" data-en="Current age">当前年龄</label><input id="age" type="number" value="35" step="any">
+<label data-zh="基准预期寿命(岁，自填)" data-en="Baseline life expectancy (enter your own)">基准预期寿命(岁，自填)</label><input id="base" type="number" value="78" step="any">
+<label data-zh="吸烟" data-en="Smoking">吸烟</label><select id="smoke"><option value="0" selected data-zh="不吸烟" data-en="Non-smoker">不吸烟</option><option value="-8" data-zh="吸烟" data-en="Smoker">吸烟</option></select>
+<label data-zh="运动" data-en="Exercise">运动</label><select id="exercise"><option value="2" selected data-zh="每周规律运动" data-en="Regular exercise">每周规律运动</option><option value="0" data-zh="偶尔运动" data-en="Occasional">偶尔运动</option><option value="-2" data-zh="几乎不运动" data-en="Rarely">几乎不运动</option></select>
+<label data-zh="睡眠" data-en="Sleep">睡眠</label><select id="sleep"><option value="1" selected data-zh="7-8小时" data-en="7-8 hours">7-8小时</option><option value="0" data-zh="6-7小时" data-en="6-7 hours">6-7小时</option><option value="-2" data-zh="长期不足6小时" data-en="Under 6 hours">长期不足6小时</option></select>
+<label data-zh="饮食" data-en="Diet">饮食</label><select id="diet"><option value="1" selected data-zh="均衡清淡" data-en="Balanced">均衡清淡</option><option value="0" data-zh="一般" data-en="Average">一般</option><option value="-2" data-zh="高油高盐" data-en="High oil/salt">高油高盐</option></select>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="仅供娱乐参考，不能预测个人寿命，不作医疗建议；基准值请按当地统计自行填写。纯本地运行。" data-en="Entertainment/reference only; cannot predict individual lifespan. Runs locally.">仅供娱乐参考，不能预测个人寿命，不作医疗建议；基准值请按当地统计自行填写。纯本地运行。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({age:v('age'),base:v('base'),smoke:v('smoke'),exercise:v('exercise'),sleep:v('sleep'),diet:v('diet')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

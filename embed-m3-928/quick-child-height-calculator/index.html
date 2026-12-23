@@ -1,0 +1,17 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>子女身高快算台 | Child Height Estimator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="子女身高快算台" data-en="Child Height Estimator">子女身高快算台</h1>
+<p data-zh="按父母身高遗传公式估算子女成年身高区间，仅供参考。" data-en="Estimate adult height range from parents&#x27; heights. Reference only.">按父母身高遗传公式估算子女成年身高区间，仅供参考。</p>
+<label data-zh="父亲身高 cm" data-en="Father height cm">父亲身高 cm</label><input id="father" type="number" step="any" value="175">
+<label data-zh="母亲身高 cm" data-en="Mother height cm">母亲身高 cm</label><input id="mother" type="number" step="any" value="162">
+<label data-zh="子女性别" data-en="Child sex">子女性别</label><select id="sex"><option value="boy" selected>男孩 Boy</option><option value="girl">女孩 Girl</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({father:document.getElementById('father').value,mother:document.getElementById('mother').value,sex:document.getElementById('sex').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

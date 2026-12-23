@@ -1,0 +1,33 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>电机功率快算台 | Motor Power Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="电机功率快算台" data-en="Motor Power Calculator">电机功率快算台</h1>
+<p data-zh="三相异步电机：由功率/电压/功率因数/效率算电流，由极数频率算同步转速与转差率、扭矩。" data-en="Three-phase motor current, synchronous speed, slip and torque from power, voltage, PF and efficiency.">三相异步电机：由功率/电压/功率因数/效率算电流，由极数频率算同步转速与转差率、扭矩。</p>
+<label data-zh="额定功率(kW)" data-en="Rated power (kW)">额定功率(kW)</label><input id="kw" type="number" value="7.5" step="any">
+<label data-zh="线电压(V)" data-en="Line voltage (V)">线电压(V)</label><input id="volt" type="number" value="380" step="any">
+<label data-zh="功率因数" data-en="Power factor">功率因数</label><input id="pf" type="number" value="0.85" step="any">
+<label data-zh="效率(0-1)" data-en="Efficiency (0-1)">效率(0-1)</label><input id="eff" type="number" value="0.88" step="any">
+<label data-zh="极数" data-en="Poles">极数</label><input id="poles" type="number" value="4" step="any">
+<label data-zh="频率(Hz)" data-en="Frequency (Hz)">频率(Hz)</label><input id="freq" type="number" value="50" step="any">
+<label data-zh="实际转速(r/min)" data-en="Actual speed (rpm)">实际转速(r/min)</label><input id="rpm" type="number" value="1440" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({kw:v('kw'),volt:v('volt'),pf:v('pf'),eff:v('eff'),poles:v('poles'),freq:v('freq'),rpm:v('rpm')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>子女血型快算台 | Child Blood Type Estimator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="子女血型快算台" data-en="Child Blood Type Estimator">子女血型快算台</h1>
+<p data-zh="按 ABO 与 Rh 遗传规则列出子女可能血型。仅供参考，以医学检测为准。" data-en="List possible child blood types by ABO and Rh inheritance. Reference only.">按 ABO 与 Rh 遗传规则列出子女可能血型。仅供参考，以医学检测为准。</p>
+<label data-zh="父亲血型" data-en="Father blood type">父亲血型</label><select id="father"><option value="A" selected>A</option><option value="B">B</option><option value="AB">AB</option><option value="O">O</option></select>
+<label data-zh="母亲血型" data-en="Mother blood type">母亲血型</label><select id="mother"><option value="A">A</option><option value="B">B</option><option value="AB">AB</option><option value="O" selected>O</option></select>
+<label data-zh="父亲 Rh" data-en="Father Rh">父亲 Rh</label><select id="frh"><option value="+" selected>Rh+</option><option value="-">Rh-</option></select>
+<label data-zh="母亲 Rh" data-en="Mother Rh">母亲 Rh</label><select id="mrh"><option value="+" selected>Rh+</option><option value="-">Rh-</option></select>
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({father:document.getElementById('father').value,mother:document.getElementById('mother').value,frh:document.getElementById('frh').value,mrh:document.getElementById('mrh').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

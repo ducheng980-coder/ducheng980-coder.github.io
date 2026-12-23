@@ -1,0 +1,22 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>海外仓费用快算台 | Overseas Warehouse Cost Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="海外仓费用快算台" data-en="Overseas Warehouse Cost Calculator">海外仓费用快算台</h1>
+<p data-zh="对比两家海外仓：入库+仓储+履约总成本。费率按报价填。" data-en="Compare two warehouses: inbound + storage + fulfillment. Enter quoted rates.">对比两家海外仓：入库+仓储+履约总成本。费率按报价填。</p>
+<label data-zh="件数" data-en="Quantity">件数</label><input id="qty" type="number" step="any" value="500">
+<label data-zh="仓储月数" data-en="Storage months">仓储月数</label><input id="months" type="number" step="any" value="2">
+<label data-zh="A 入库/件" data-en="A inbound each">A 入库/件</label><input id="aIn" type="number" step="any" value="0.5">
+<label data-zh="A 仓储/件/月" data-en="A storage each/month">A 仓储/件/月</label><input id="aStore" type="number" step="any" value="0.3">
+<label data-zh="A 履约/件" data-en="A fulfillment each">A 履约/件</label><input id="aShip" type="number" step="any" value="4.5">
+<label data-zh="B 入库/件" data-en="B inbound each">B 入库/件</label><input id="bIn" type="number" step="any" value="0.3">
+<label data-zh="B 仓储/件/月" data-en="B storage each/month">B 仓储/件/月</label><input id="bStore" type="number" step="any" value="0.45">
+<label data-zh="B 履约/件" data-en="B fulfillment each">B 履约/件</label><input id="bShip" type="number" step="any" value="4.0">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({qty:document.getElementById('qty').value,months:document.getElementById('months').value,aIn:document.getElementById('aIn').value,aStore:document.getElementById('aStore').value,aShip:document.getElementById('aShip').value,bIn:document.getElementById('bIn').value,bStore:document.getElementById('bStore').value,bShip:document.getElementById('bShip').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

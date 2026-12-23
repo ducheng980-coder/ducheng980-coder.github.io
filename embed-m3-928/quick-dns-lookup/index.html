@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>DNS查询小帮手 | DNS Lookup Helper</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="DNS查询小帮手" data-en="DNS Lookup Helper">DNS查询小帮手</h1>
+<p data-zh="本地校验域名、生成查询命令，并解析你粘贴的dig/nslookup结果。本页不联网，不冒充实时解析。" data-en="Validate a domain, generate lookup commands, and parse pasted dig/nslookup output. Offline; no fake live results.">本地校验域名、生成查询命令，并解析你粘贴的dig/nslookup结果。本页不联网，不冒充实时解析。</p>
+<label data-zh="域名" data-en="Domain">域名</label><input id="domain" type="text" value="example.com">
+<label data-zh="记录类型" data-en="Record type">记录类型</label><select id="type"><option value="A" selected data-zh="A" data-en="A">A</option><option value="AAAA" data-zh="AAAA" data-en="AAAA">AAAA</option><option value="CNAME" data-zh="CNAME" data-en="CNAME">CNAME</option><option value="MX" data-zh="MX" data-en="MX">MX</option><option value="TXT" data-zh="TXT" data-en="TXT">TXT</option><option value="NS" data-zh="NS" data-en="NS">NS</option></select>
+<label data-zh="粘贴查询结果(可空，本地解析)" data-en="Paste lookup output (optional, parsed locally)">粘贴查询结果(可空，本地解析)</label><textarea id="pasted" rows="4"></textarea>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不联网查询；实时记录请用生成的命令在终端查，或粘贴结果到本页解析。" data-en="Offline only; run the generated commands for live records, or paste output here to parse.">纯本地运行，不联网查询；实时记录请用生成的命令在终端查，或粘贴结果到本页解析。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({domain:v('domain'),type:v('type'),pasted:v('pasted')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

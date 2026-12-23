@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>异地恋物理距离快算台 | Long-Distance Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="异地恋物理距离快算台" data-en="Long-Distance Calculator">异地恋物理距离快算台</h1>
+<p data-zh="输入两地经纬度，算直线距离、方位角与大致飞行时间。默认北京→上海示例坐标。" data-en="Great-circle distance, bearing and rough flight time from two coordinates. Default example: Beijing to Shanghai.">输入两地经纬度，算直线距离、方位角与大致飞行时间。默认北京→上海示例坐标。</p>
+<label data-zh="地点1纬度" data-en="Place 1 latitude">地点1纬度</label><input id="lat1" type="number" value="39.9042" step="any">
+<label data-zh="地点1经度" data-en="Place 1 longitude">地点1经度</label><input id="lon1" type="number" value="116.4074" step="any">
+<label data-zh="地点2纬度" data-en="Place 2 latitude">地点2纬度</label><input id="lat2" type="number" value="31.2304" step="any">
+<label data-zh="地点2经度" data-en="Place 2 longitude">地点2经度</label><input id="lon2" type="number" value="121.4737" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({lat1:v('lat1'),lon1:v('lon1'),lat2:v('lat2'),lon2:v('lon2')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

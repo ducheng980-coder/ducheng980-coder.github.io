@@ -1,0 +1,30 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>液压油缸推力快算台 | Hydraulic Cylinder Force Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="液压油缸推力快算台" data-en="Hydraulic Cylinder Force Calculator">液压油缸推力快算台</h1>
+<p data-zh="由缸径、杆径、压力算推力/拉力，由流量算伸缩速度。" data-en="Push/pull force from bore, rod and pressure; speed from flow rate.">由缸径、杆径、压力算推力/拉力，由流量算伸缩速度。</p>
+<label data-zh="缸径(mm)" data-en="Bore (mm)">缸径(mm)</label><input id="bore" type="number" value="80" step="any">
+<label data-zh="杆径(mm)" data-en="Rod (mm)">杆径(mm)</label><input id="rod" type="number" value="45" step="any">
+<label data-zh="压力(MPa)" data-en="Pressure (MPa)">压力(MPa)</label><input id="pressure" type="number" value="16" step="any">
+<label data-zh="流量(L/min，可空填0)" data-en="Flow (L/min, 0 if unsure)">流量(L/min，可空填0)</label><input id="flow" type="number" value="20" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({bore:v('bore'),rod:v('rod'),pressure:v('pressure'),flow:v('flow')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

@@ -1,0 +1,16 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JSON转Go结构体小帮手 | JSON to Go Struct</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="JSON转Go结构体小帮手" data-en="JSON to Go Struct">JSON转Go结构体小帮手</h1>
+<p data-zh="把 JSON 对象转成 Go struct，带 json tag 与 omitempty。" data-en="Convert a JSON object to a Go struct with json tags and omitempty.">把 JSON 对象转成 Go struct，带 json tag 与 omitempty。</p>
+<label data-zh="JSON 输入" data-en="JSON input">JSON 输入</label><textarea id="text" rows="5">{&quot;id&quot;:1,&quot;name&quot;:&quot;Tom&quot;,&quot;price&quot;:9.5,&quot;active&quot;:true,&quot;tags&quot;:[&quot;a&quot;],&quot;addr&quot;:{&quot;city&quot;:&quot;SZ&quot;}}</textarea>
+<label data-zh="根类型名" data-en="Root type name">根类型名</label><input id="root" type="text" value="Root">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({text:document.getElementById('text').value,root:document.getElementById('root').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

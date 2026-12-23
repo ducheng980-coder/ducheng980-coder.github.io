@@ -1,0 +1,24 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>实时收入快算台 | Real-Time Income Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}textarea{min-height:90px}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;word-break:break-all;margin:0}.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="实时收入快算台" data-en="Real-Time Income Calculator">实时收入快算台</h1>
+<p data-zh="月薪换算时薪/分薪/秒薪，并按已工作秒数实时累计收入（页面每秒跳动）。" data-en="Convert monthly salary to hourly/minute/second rates and accumulate earnings by elapsed work seconds (page ticks every second).">月薪换算时薪/分薪/秒薪，并按已工作秒数实时累计收入（页面每秒跳动）。</p>
+<label data-zh="月薪(元)" data-en="Monthly salary (CNY)">月薪(元)</label><input id="monthly" type="number" value="10000" step="any"><label data-zh="每月工作天数" data-en="Work days per month">每月工作天数</label><input id="workDays" type="number" value="21.75" step="any"><label data-zh="每天工作小时" data-en="Hours per day">每天工作小时</label><input id="hoursPerDay" type="number" value="8" step="any"><label data-zh="已工作秒数" data-en="Elapsed work seconds">已工作秒数</label><input id="elapsedSec" type="number" value="3600" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally, no upload.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var input={};["monthly", "workDays", "hoursPerDay", "elapsedSec"].forEach(function(id){input[id]=document.getElementById(id).value;});
+ var r=ToolLogic.compute(input);var out=document.getElementById('out');
+ if(r.display){out.innerHTML='<table>'+r.display.map(function(row){return '<tr><th>'+esc(lang==='zh'?row[0]:row[1])+'</th><td><pre>'+esc(row[2])+'</pre></td></tr>';}).join('')+'</table>';}
+ else out.innerHTML=esc(lang==='zh'?'请输入有效数据':'Enter valid data');}
+run();
+</script>
+<script>
+setInterval(function(){var el=document.getElementById('elapsedSec');el.value=Number(el.value||0)+1;run();},1000);
+</script></body></html>

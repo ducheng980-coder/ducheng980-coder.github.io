@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>坐标系互转站 | Coordinate System Converter</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}
+h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}
+input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}
+input[type=checkbox]{width:auto}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}
+button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto;white-space:pre-wrap;word-break:break-word}
+.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="坐标系互转站" data-en="Coordinate System Converter">坐标系互转站</h1>
+<p data-zh="WGS84、GCJ02（火星坐标）、BD09（百度坐标）互转，本地计算。" data-en="Convert between WGS84, GCJ02 and BD09 coordinates, locally.">WGS84、GCJ02（火星坐标）、BD09（百度坐标）互转，本地计算。</p>
+<label data-zh="纬度" data-en="Latitude">纬度</label><input id="lat" type="number" value="39.9042" step="any">
+<label data-zh="经度" data-en="Longitude">经度</label><input id="lon" type="number" value="116.4074" step="any">
+<label data-zh="原坐标系" data-en="From system">原坐标系</label><select id="from"><option value="wgs84" selected data-zh="WGS84（GPS）" data-en="WGS84 (GPS)">WGS84（GPS）</option><option value="gcj02" data-zh="GCJ02（高德/腾讯）" data-en="GCJ02">GCJ02（高德/腾讯）</option><option value="bd09" data-zh="BD09（百度）" data-en="BD09 (Baidu)">BD09（百度）</option></select>
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally in your browser; no data is uploaded.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var v=function(id){return document.getElementById(id).value;};
+ var r=ToolLogic.compute({lat:v('lat'),lon:v('lon'),from:v('from')});
+ var lines=(r&&r.lines&&r.lines.length)?r.lines:[{zh:'无结果',en:'No result'}];
+ document.getElementById('out').innerHTML=lines.map(function(x){return '<div>'+esc(lang==='zh'?x.zh:x.en)+'</div>';}).join('');}
+
+run();
+</script></body></html>

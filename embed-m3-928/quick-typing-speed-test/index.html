@@ -1,0 +1,18 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>打字速度测一测 | Typing Speed Test</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="打字速度测一测" data-en="Typing Speed Test">打字速度测一测</h1>
+<p data-zh="照着范文打字，实时算 WPM 与准确率。" data-en="Type the sample text; live WPM and accuracy.">照着范文打字，实时算 WPM 与准确率。</p>
+<label data-zh="范文" data-en="Sample text">范文</label><textarea id="sample" rows="5">The quick brown fox jumps over the lazy dog</textarea>
+<label data-zh="你的输入" data-en="Your typing">你的输入</label><textarea id="typed" rows="5">The quick brown fox</textarea>
+<label data-zh="用时（秒）" data-en="Seconds used">用时（秒）</label><input id="seconds" type="number" step="any" value="30">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+<script>let startT=null;document.getElementById('typed').addEventListener('input',function(){if(!startT)startT=Date.now();
+document.getElementById('seconds').value=Math.max(1,Math.round((Date.now()-startT)/1000));run()});</script>
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({sample:document.getElementById('sample').value,typed:document.getElementById('typed').value,seconds:document.getElementById('seconds').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FBA利润快算台 | FBA Profit Calculator</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="FBA利润快算台" data-en="FBA Profit Calculator">FBA利润快算台</h1>
+<p data-zh="亚马逊 FBA 全成本利润：售价扣佣金、FBA费、头程、采购等。费率请按自己类目填。" data-en="Amazon FBA profit after referral, FBA fee, freight and product cost. Enter your own rates.">亚马逊 FBA 全成本利润：售价扣佣金、FBA费、头程、采购等。费率请按自己类目填。</p>
+<label data-zh="售价" data-en="Selling price">售价</label><input id="price" type="number" step="any" value="29.99">
+<label data-zh="采购成本/件" data-en="Product cost each">采购成本/件</label><input id="cost" type="number" step="any" value="6">
+<label data-zh="头程/件" data-en="Freight each">头程/件</label><input id="freight" type="number" step="any" value="2.5">
+<label data-zh="FBA配送费/件" data-en="FBA fee each">FBA配送费/件</label><input id="fba" type="number" step="any" value="5.2">
+<label data-zh="佣金比例 %" data-en="Referral %">佣金比例 %</label><input id="referral" type="number" step="any" value="15">
+<label data-zh="广告费/件" data-en="Ads each">广告费/件</label><input id="ads" type="number" step="any" value="3">
+<label data-zh="件数" data-en="Quantity">件数</label><input id="qty" type="number" step="any" value="100">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({price:document.getElementById('price').value,cost:document.getElementById('cost').value,freight:document.getElementById('freight').value,fba:document.getElementById('fba').value,referral:document.getElementById('referral').value,ads:document.getElementById('ads').value,qty:document.getElementById('qty').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>

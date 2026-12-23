@@ -1,0 +1,20 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>养老院人员配比快算台 | Senior Care Staffing Ratio</title><style>body{font-family:system-ui,sans-serif;max-width:860px;margin:20px auto;padding:0 16px;line-height:1.6}label{display:block;margin:10px 0 4px}input,textarea,select{width:100%;padding:9px;box-sizing:border-box}button{padding:9px 18px;margin:10px 6px 10px 0;cursor:pointer}#out{background:#f4f6f8;padding:16px;white-space:pre-wrap;word-break:break-word;border-radius:8px;min-height:40px}</style></head>
+<body><button id="langBtn" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="养老院人员配比快算台" data-en="Senior Care Staffing Ratio">养老院人员配比快算台</h1>
+<p data-zh="按入住人数与护理等级估算护理人员配置。比例请按当地标准填。" data-en="Estimate care staff by residents and care level. Enter local standard ratios.">按入住人数与护理等级估算护理人员配置。比例请按当地标准填。</p>
+<label data-zh="自理老人人数" data-en="Independent residents">自理老人人数</label><input id="self" type="number" step="any" value="40">
+<label data-zh="半失能人数" data-en="Semi-dependent">半失能人数</label><input id="semi" type="number" step="any" value="30">
+<label data-zh="失能人数" data-en="Fully dependent">失能人数</label><input id="full" type="number" step="any" value="20">
+<label data-zh="自理配比 1:N 的 N" data-en="Independent ratio 1:N">自理配比 1:N 的 N</label><input id="rSelf" type="number" step="any" value="10">
+<label data-zh="半失能配比 1:N 的 N" data-en="Semi ratio 1:N">半失能配比 1:N 的 N</label><input id="rSemi" type="number" step="any" value="6">
+<label data-zh="失能配比 1:N 的 N" data-en="Full ratio 1:N">失能配比 1:N 的 N</label><input id="rFull" type="number" step="any" value="3">
+<button onclick="run()" data-zh="计算 / 生成" data-en="Calculate / Generate">计算 / 生成</button>
+
+<div id="out" aria-live="polite"></div>
+<script src="logic.js"></script><script>
+let lang='zh';
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang;document.querySelectorAll('[data-zh]').forEach(e=>e.textContent=e.dataset[lang]);run();}
+function run(){let r=compute({self:document.getElementById('self').value,semi:document.getElementById('semi').value,full:document.getElementById('full').value,rSelf:document.getElementById('rSelf').value,rSemi:document.getElementById('rSemi').value,rFull:document.getElementById('rFull').value});document.getElementById('out').textContent=(lang==='zh'?r.zh:r.en).join('\n');}
+run();
+</script></body></html>
