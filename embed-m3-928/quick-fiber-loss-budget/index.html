@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>光纤损耗预算快算台 | Fiber Loss Budget Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}textarea{min-height:90px}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;word-break:break-all;margin:0}.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="光纤损耗预算快算台" data-en="Fiber Loss Budget Calculator">光纤损耗预算快算台</h1>
+<p data-zh="按光纤长度、衰减、连接器与熔接点算总损耗、接收功率与余量。" data-en="Total loss, received power and margin from fiber length, attenuation, connectors and splices.">按光纤长度、衰减、连接器与熔接点算总损耗、接收功率与余量。</p>
+<label data-zh="光纤长度 km" data-en="Fiber length (km)">光纤长度 km</label><input id="length" type="number" value="10" step="any"><label data-zh="衰减 dB/km" data-en="Attenuation (dB/km)">衰减 dB/km</label><input id="atten" type="number" value="0.35" step="any"><label data-zh="连接器个数" data-en="Connectors">连接器个数</label><input id="connectors" type="number" value="2" step="any"><label data-zh="每个连接器损耗 dB" data-en="Loss per connector (dB)">每个连接器损耗 dB</label><input id="connLoss" type="number" value="0.5" step="any"><label data-zh="熔接点个数" data-en="Splices">熔接点个数</label><input id="splices" type="number" value="4" step="any"><label data-zh="每个熔接点损耗 dB" data-en="Loss per splice (dB)">每个熔接点损耗 dB</label><input id="spliceLoss" type="number" value="0.1" step="any"><label data-zh="发射功率 dBm" data-en="Transmit power (dBm)">发射功率 dBm</label><input id="tx" type="number" value="0" step="any"><label data-zh="接收灵敏度 dBm" data-en="Receiver sensitivity (dBm)">接收灵敏度 dBm</label><input id="sensitivity" type="number" value="-20" step="any">
+<button onclick="run()" data-zh="计算" data-en="Calculate">计算</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally, no upload.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var input={};["length", "atten", "connectors", "connLoss", "splices", "spliceLoss", "tx", "sensitivity"].forEach(function(id){input[id]=document.getElementById(id).value;});
+ var r=ToolLogic.compute(input);var out=document.getElementById('out');
+ if(r.display){out.innerHTML='<table>'+r.display.map(function(row){var v=lang==='zh'?row[2]:(row.length>3?row[3]:row[2]);return '<tr><th>'+esc(lang==='zh'?row[0]:row[1])+'</th><td><pre>'+esc(v)+'</pre></td></tr>';}).join('')+'</table>';}
+ else out.innerHTML=esc(lang==='zh'?'请输入有效数据':'Enter valid data');}
+run();
+</script></body></html>

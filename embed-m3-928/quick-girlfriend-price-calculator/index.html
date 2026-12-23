@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>女友价格快算台 | Girlfriend Price Calculator (Fun)</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}textarea{min-height:90px}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;word-break:break-all;margin:0}.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="女友价格快算台" data-en="Girlfriend Price Calculator (Fun)">女友价格快算台</h1>
+<p data-zh="趣味打分小游戏：给虚构角色的特质打分换算欢乐点数。仅供娱乐，人不能用价格衡量。" data-en="A fun scoring game: rate fictional character traits for cheer points. Entertainment only; people cannot be priced.">趣味打分小游戏：给虚构角色的特质打分换算欢乐点数。仅供娱乐，人不能用价格衡量。</p>
+<label data-zh="幽默感(0-10)" data-en="Humor (0-10)">幽默感(0-10)</label><input id="humor" type="number" value="8" step="any"><label data-zh="体贴度(0-10)" data-en="Kindness (0-10)">体贴度(0-10)</label><input id="kindness" type="number" value="9" step="any"><label data-zh="厨艺(0-10)" data-en="Cooking (0-10)">厨艺(0-10)</label><input id="cooking" type="number" value="6" step="any"><label data-zh="才艺(0-10)" data-en="Talent (0-10)">才艺(0-10)</label><input id="talent" type="number" value="7" step="any"><label data-zh="陪伴值(0-10)" data-en="Companionship (0-10)">陪伴值(0-10)</label><input id="companionship" type="number" value="9" step="any"><label data-zh="幸运值(0-10)" data-en="Luck (0-10)">幸运值(0-10)</label><input id="luck" type="number" value="5" step="any">
+<button onclick="run()" data-zh="计算 / 查询" data-en="Calculate / Search">计算 / 查询</button>
+<div id="out"></div>
+<p class="note" data-zh="纯本地运行，不上传数据。" data-en="Runs locally, no upload.">纯本地运行，不上传数据。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var input={};["humor", "kindness", "cooking", "talent", "companionship", "luck"].forEach(function(id){input[id]=document.getElementById(id).value;});
+ var r=ToolLogic.compute(input);var out=document.getElementById('out');
+ if(r.display){out.innerHTML='<table>'+r.display.map(function(row){return '<tr><th>'+esc(lang==='zh'?row[0]:row[1])+'</th><td><pre>'+esc(lang==='zh'?row[2]:(row.length>3?row[3]:row[2]))+'</pre></td></tr>';}).join('')+'</table>';}
+ else out.innerHTML=esc(lang==='zh'?'请输入有效数据':'Enter valid data');}
+run();
+</script></body></html>

@@ -1,0 +1,21 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RAID可用容量快算台 | RAID Usable Capacity Calculator</title><style>body{font-family:system-ui,-apple-system,'Segoe UI',sans-serif;max-width:820px;margin:0 auto;padding:20px;line-height:1.6;color:#1f2937;background:#f8fafc}h1{font-size:24px}label{display:block;margin:12px 0 4px;font-weight:600}input,select,textarea{width:100%;padding:9px;border:1px solid #cbd5e1;border-radius:8px;box-sizing:border-box;font-size:15px}textarea{min-height:90px}button{margin:16px 8px 16px 0;padding:10px 22px;border:0;border-radius:8px;background:#2563eb;color:#fff;font-size:15px;cursor:pointer}button.lang{background:#e2e8f0;color:#1f2937}#out{background:#fff;border:1px solid #e2e8f0;border-radius:10px;padding:16px;overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{border:1px solid #e2e8f0;padding:7px 9px;text-align:left;vertical-align:top}pre{white-space:pre-wrap;word-break:break-all;margin:0}.note{color:#64748b;font-size:13px}</style></head><body>
+<button class="lang" onclick="toggleLang()">EN / 中文</button>
+<h1 data-zh="RAID可用容量快算台" data-en="RAID Usable Capacity Calculator">RAID可用容量快算台</h1>
+<p data-zh="按硬盘数、单盘容量与RAID级别算可用容量、容错盘数与利用率。" data-en="Usable capacity, fault tolerance and efficiency from drive count, size and RAID level.">按硬盘数、单盘容量与RAID级别算可用容量、容错盘数与利用率。</p>
+<label data-zh="硬盘数" data-en="Number of drives">硬盘数</label><input id="drives" type="number" value="4" step="any"><label data-zh="单盘容量 TB" data-en="Drive size (TB)">单盘容量 TB</label><input id="size" type="number" value="4" step="any"><label data-zh="RAID级别" data-en="RAID level">RAID级别</label><select id="level"><option value="0">RAID 0</option><option value="1">RAID 1</option><option value="5" selected>RAID 5</option><option value="6">RAID 6</option><option value="10">RAID 10</option></select>
+<button onclick="run()" data-zh="计算" data-en="Calculate">计算</button>
+<div id="out"></div>
+<p class="note" data-zh="RAID不是备份，重要数据另行备份。" data-en="RAID is not a backup; keep separate backups of important data.">RAID不是备份，重要数据另行备份。</p>
+<script src="logic.js"></script><script>
+var lang='zh';
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function toggleLang(){lang=lang==='zh'?'en':'zh';document.documentElement.lang=lang==='zh'?'zh-CN':'en';
+ document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.getAttribute(lang==='zh'?'data-zh':'data-en');});run();}
+function run(){var input={};["drives", "size", "level"].forEach(function(id){input[id]=document.getElementById(id).value;});
+ var r=ToolLogic.compute(input);var out=document.getElementById('out');
+ if(r.display){out.innerHTML='<table>'+r.display.map(function(row){var v=lang==='zh'?row[2]:(row.length>3?row[3]:row[2]);return '<tr><th>'+esc(lang==='zh'?row[0]:row[1])+'</th><td><pre>'+esc(v)+'</pre></td></tr>';}).join('')+'</table>';}
+ else out.innerHTML=esc(lang==='zh'?'请输入有效数据':'Enter valid data');}
+run();
+</script></body></html>
