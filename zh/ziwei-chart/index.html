@@ -1,0 +1,20 @@
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>紫微斗数排盘 · 娱乐参考</title><style>body{font-family:system-ui;max-width:900px;margin:auto;padding:16px}label{display:block;margin:8px 0}input,select{padding:8px}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px}.card{border:1px solid #ccc;border-radius:8px;padding:10px}.warn{background:#fff7e6;padding:10px}</style></head>
+<body><h1 id="t">紫微斗数排盘</h1><p class="warn" id="warn">免费娱乐参考，不收费算命，不作医疗、投资、婚恋等确定性断言。生辰只在本机计算，不上传、不保存。</p>
+<button onclick="lang()">EN/中文</button>
+<label>历法 Calendar <select id="cal"><option value="solar">公历 Solar</option><option value="lunar">农历 Lunar</option></select></label>
+<label>年 Year <input id="y" type="number" value="1990"></label><label>月 Month <input id="mo" type="number" value="1"></label>
+<label>日 Day <input id="d" type="number" value="1"></label><label>闰月 Leap <input id="leap" type="checkbox"></label>
+<label>时 Hour(0-23) <input id="h" type="number" value="12"></label>
+<label>性别 Gender <select id="g"><option value="male">男 Male</option><option value="female">女 Female</option></select></label>
+<label>子时 Zi <select id="zi"><option value="23">23时换日</option><option value="00">0时换日</option></select></label>
+<button onclick="run()" id="btn">排盘 Chart</button><p id="err" role="alert"></p><div id="out"></div>
+<script src="ziwei-core.js"></script><script>
+let en=false;function lang(){en=!en;document.documentElement.lang=en?'en':'zh';
+t.textContent=en?'Ziwei Chart (entertainment)':'紫微斗数排盘';
+warn.textContent=en?'Free entertainment only. No paid fortune-telling or medical/investment/relationship assertions. Birth data stays on this device.':'免费娱乐参考，不收费算命，不作医疗、投资、婚恋等确定性断言。生辰只在本机计算，不上传、不保存。';}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function run(){err.textContent='';try{const r=Ziwei.chart({calendar:cal.value,year:+y.value,month:+mo.value,day:+d.value,leap:leap.checked,hour:+h.value,gender:g.value,ziRule:zi.value});
+out.innerHTML='<h2>'+esc(r.yearGanzhi)+' · '+esc(r.bureauName)+' · 命宫'+esc(r.mingBranch)+' 身宫'+esc(r.shenBranch)+'</h2><div class="grid">'+r.palaces.map(p=>'<div class="card"><b>'+esc(p.name)+(p.isShen?'·身':'')+'</b> '+esc(p.stem+p.branch)+'<br>'+esc(p.stars.join('、')||'—')+'</div>').join('')+'</div><h3>四化对照</h3><p>河洛：'+esc(r.sihua.heluo.map(s=>s.star+s.type+'('+s.palace+')').join(' '))+'</p><p>中州：'+esc(r.sihua.zhongzhou.map(s=>s.star+s.type+'('+s.palace+')').join(' '))+'</p><h3>大限</h3><p>'+esc(r.daxian.map(x=>x.palace+x.from+'-'+x.to).join(' '))+'</p>';
+}catch(e){err.textContent=(en?'Error: ':'输入有误：')+e.message;out.innerHTML=''}}
+</script></body></html>
