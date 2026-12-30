@@ -23,24 +23,26 @@ img{max-width:100%;border-radius:10px;margin-top:12px;display:none}
 <div class="result" id="result"></div>
 <button id="copyBtn" style="display:none" data-zh="复制原文" data-en="Copy raw content">复制原文</button>
 </div></main>
+<script src="jsQR.js"></script>
 <script src="logic.js"></script>
 <script>
 var lang='zh', rawText='';
 var $=function(id){return document.getElementById(id)};
 var T={
- zh:{unsupported:'当前浏览器不支持内置条码识别（BarcodeDetector），这个工具没法在这里解码。请换用较新版本的 Chrome 或 Edge 打开本页再试。',
+ zh:{unsupported:'当前浏览器既不支持内置条码识别（BarcodeDetector），本地解码库也没加载成功，这个工具没法在这里解码。可用替代：换用较新版本的 Chrome 或 Edge 打开本页，或用手机相机扫码。',
      none:'这张图里没识别到二维码。换一张更清晰、正对拍摄的图片试试。',
      copied:'已复制',copy:'复制原文',
      types:{url:'网址',wifi:'WiFi',vcard:'名片',phone:'电话',text:'纯文本'},
      labels:{url:'网址',ssid:'网络名（SSID）',security:'加密方式',password:'密码',hidden:'隐藏网络',name:'姓名',phone:'电话',email:'邮箱',org:'单位',title:'职位',text:'内容',raw:'原文'}},
- en:{unsupported:'This browser does not support built-in barcode detection (BarcodeDetector), so decoding is not possible here. Please open this page in a recent Chrome or Edge.',
+ en:{unsupported:'This browser has no built-in barcode detection (BarcodeDetector) and the local decoder library failed to load, so decoding is not possible here. Alternatives: open this page in a recent Chrome or Edge, or scan the code with your phone camera.',
      none:'No QR code was found in this image. Try a clearer, straight-on photo.',
      copied:'Copied',copy:'Copy raw content',
      types:{url:'URL',wifi:'WiFi',vcard:'Contact card',phone:'Phone',text:'Plain text'},
      labels:{url:'URL',ssid:'Network (SSID)',security:'Security',password:'Password',hidden:'Hidden network',name:'Name',phone:'Phone',email:'Email',org:'Organization',title:'Title',text:'Content',raw:'Raw'}}
 };
 function showUnsupported(){var w=$('warn');w.style.display='block';w.textContent=T[lang].unsupported}
-if(!('BarcodeDetector' in window)) showUnsupported();
+function hasDecoder(){return ('BarcodeDetector' in window)||(typeof jsQR==='function')}
+if(!hasDecoder()) showUnsupported();
 function render(parsed){
   var box=$('result');box.innerHTML='';
   var tag=document.createElement('span');tag.className='tag';tag.textContent=T[lang].types[parsed.type]||parsed.type;box.appendChild(tag);
@@ -54,19 +56,36 @@ $('file').addEventListener('change',async function(){
   var f=this.files[0];if(!f)return;
   $('preview').src=URL.createObjectURL(f);$('preview').style.display='block';
   $('result').textContent='';$('copyBtn').style.display='none';
-  if(!('BarcodeDetector' in window)){showUnsupported();return}
+  if(!hasDecoder()){showUnsupported();return}
   try{
     var bmp=await createImageBitmap(f);
-    var detector=new BarcodeDetector({formats:['qr_code']});
-    var codes=await detector.detect(bmp);
-    if(!codes.length){$('result').textContent=T[lang].none;return}
-    rawText=codes[0].rawValue;
+    var found='';
+    if('BarcodeDetector' in window){
+      try{
+        var detector=new BarcodeDetector({formats:['qr_code']});
+        var codes=await detector.detect(bmp);
+        if(codes.length)found=codes[0].rawValue;
+      }catch(e){/* fall through to local decoder */}
+    }
+    if(!found&&typeof jsQR==='function'){
+      var scale=Math.min(1,2000/Math.max(bmp.width,bmp.height));
+      var cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(bmp.width*scale));
+      cv.height=Math.max(1,Math.round(bmp.height*scale));
+      var ctx=cv.getContext('2d',{willReadFrequently:true});
+      ctx.drawImage(bmp,0,0,cv.width,cv.height);
+      var img=ctx.getImageData(0,0,cv.width,cv.height);
+      var hit=jsQR(img.data,cv.width,cv.height,{inversionAttempts:'attemptBoth'});
+      if(hit&&hit.data)found=hit.data;
+    }
+    if(!found){$('result').textContent=T[lang].none;return}
+    rawText=found;
     render(QrLogic.parseQrContent(rawText));
   }catch(e){$('result').textContent=T[lang].none}
 });
 $('copyBtn').onclick=async function(){try{await navigator.clipboard.writeText(rawText);this.textContent=T[lang].copied}catch(e){}};
 $('langBtn').onclick=function(){lang=lang==='zh'?'en':'zh';this.textContent=lang==='zh'?'EN':'中文';
   document.querySelectorAll('[data-zh]').forEach(function(el){el.textContent=el.dataset[lang]});
-  if(!('BarcodeDetector' in window))showUnsupported();
+  if(!hasDecoder())showUnsupported();
   if(rawText)render(QrLogic.parseQrContent(rawText))};
 </script><script>document.getElementById('langBtn').click();</script></body></html>
