@@ -1,0 +1,972 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="canonical" href="https://mfxgj.com/zh/zhuxian-role-value/">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<title>诛仙物品查询 — 全服在售角色库存 | 免费小工具</title>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-7972535588019220" crossorigin="anonymous"></script>
+<meta name="description" content="诛仙寻宝天行全服在售角色价值查询：先选大区再选服，点查询查看该服角色的聚宝盆、飞天神符、天龙魔血、仙豆、银票、金币、凝灵石、月德符可交易/不可交易数量，宠物星级刻誓，法宝，精炼，血祭，时装，三星，覆天印。点抓取实时抓取该服数据。">
+<style>
+  *{box-sizing:border-box}
+  body{font-family:-apple-system,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",system-ui,sans-serif;background:#f5f6f8;color:#222;margin:0;padding:24px}
+  h1{font-size:22px;margin:0 0 6px}
+  .sub{color:#888;font-size:13px;margin-bottom:20px;line-height:1.7}
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:20px}
+  .card{background:#fff;border-radius:10px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .card .k{font-size:12px;color:#888}
+  .card .v{font-size:20px;font-weight:700;margin-top:4px}
+  .card .v small{font-size:12px;color:#888;font-weight:400}
+  .filters{background:#fff;border-radius:12px;padding:16px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .filters .f-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 18px}
+  .filters label{font-size:13px;color:#555;display:block;margin-bottom:5px}
+  .filters select,.filters input[type=number]{font-size:14px;padding:8px 9px;border:1px solid #ddd;border-radius:8px;background:#fff;width:100%;min-width:0}
+  .filters .range{display:flex;align-items:center;gap:6px}
+  .filters .range input{flex:1;min-width:0}
+  .filters .f-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px;margin-top:14px;padding-top:14px;border-top:1px solid #f0f0f0}
+  .filters .check{display:flex;align-items:center;gap:6px;font-size:14px;margin:0;cursor:pointer}
+  .filters .check input{width:16px;height:16px}
+  .filters .f-actions{margin-left:auto;display:flex;gap:10px}
+  .filters button{font-size:14px;padding:8px 20px;border-radius:8px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .filters button.primary{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
+  @media(max-width:760px){.filters .f-grid{grid-template-columns:1fr 1fr}.filters .f-actions{margin-left:0;width:100%}.filters .f-actions button{flex:1}}
+  .count{font-size:13px;color:#666;margin:0 0 10px}
+  .wrap{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .pagination{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:12px 14px;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06);margin-top:10px}
+  .pagination button{padding:6px 12px;border:1px solid #d9d9d9;border-radius:6px;background:#fff;cursor:pointer;font-size:13px}
+  .pagination button:hover:not(:disabled){border-color:#c00;color:#c00}
+  .pagination button:disabled{color:#bbb;cursor:not-allowed;background:#f5f5f5}
+  .pagination button.cur{background:#c00;color:#fff;border-color:#c00}
+  .pagination .pinfo{margin-left:auto;font-size:13px;color:#666}
+  table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap}
+  th,td{padding:8px 10px;border-bottom:1px solid #eee;border-right:1px solid #eee;text-align:center}
+  th:last-child,td:last-child{border-right:none}
+  th{background:#fafafa;position:sticky;top:0;z-index:1}
+  .num{text-align:center}
+  .remind-btn{padding:4px 10px;border:1px solid #d9d9d9;border-radius:6px;background:#fff;cursor:pointer;font-size:12px;white-space:nowrap}
+  .remind-btn:hover{border-color:#c00;color:#c00}
+  .remind-btn.set{background:#fff3f3;border-color:#c00;color:#c00}
+  .remind-banner{background:#fff3f3;border:1px solid #f0b4b4;color:#a00;border-radius:10px;padding:14px 18px;margin-bottom:20px;font-size:14px;line-height:1.8}
+  tr.remind-hit{background:#fff3f3}
+  .mut{color:#999;font-size:11px}
+  .sub2{color:#888;font-size:11px;display:block}
+  .yes{color:#0a7d2c;font-weight:700}
+  .no{color:#999}
+  .note{background:#fff;border-radius:10px;padding:16px 18px;margin-top:20px;font-size:13px;line-height:1.8;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  .note h2{font-size:15px;margin:0 0 8px}
+  a{color:#1a73e8;text-decoration:none}
+  .err{background:#fff3f3;border:1px solid #f0b4b4;color:#a00;border-radius:10px;padding:16px 18px;margin-bottom:20px;display:none}
+  .loading{color:#888;font-size:14px;padding:30px;text-align:center}
+  .server-picker{background:#fff;border-radius:10px;padding:16px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);display:flex;flex-wrap:wrap;gap:14px 22px;align-items:flex-end}
+  .server-picker label{font-size:13px;color:#555;display:block;margin-bottom:5px}
+  .server-picker>div{flex:1 1 140px;min-width:0}
+  .server-picker select{font-size:14px;padding:7px 9px;border:1px solid #ddd;border-radius:8px;background:#fff;width:100%;min-width:0}
+  .server-picker button{font-size:14px;padding:8px 20px;border-radius:8px;border:1px solid #1a73e8;background:#1a73e8;color:#fff;cursor:pointer}
+  .server-picker button:disabled{background:#ccc;border-color:#ccc;cursor:not-allowed}
+  .querying{background:#fff;border-radius:10px;padding:30px 18px;margin-bottom:20px;box-shadow:0 1px 3px rgba(0,0,0,.06);text-align:center;font-size:15px;color:#333}
+  .querying .spin{display:inline-block;width:18px;height:18px;border:3px solid #ddd;border-top-color:#1a73e8;border-radius:50%;animation:spin 0.8s linear infinite;vertical-align:-3px;margin-right:8px}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .querying .cnt{color:#1a73e8;font-weight:700}
+  .home-btn{display:inline-block;background:#c00;color:#fff!important;padding:9px 18px;border-radius:8px;font-size:15px;font-weight:700;margin-bottom:14px}
+  .role-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+  .role-card{background:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 1px 3px rgba(0,0,0,.06);font-size:14px;line-height:1.7}
+  .role-card .head{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+  .role-card .price{color:#c00;font-size:20px;font-weight:700;white-space:nowrap}
+  .role-card .grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px;margin-top:6px}
+  .role-card details{margin-top:8px;border-top:1px solid #eee;padding-top:6px}
+  .role-card summary{cursor:pointer;color:#1a73e8}
+  .view-toggle{display:flex;align-items:center;gap:0;font-size:14px}
+  .view-toggle .vt-label{color:#555;margin-right:8px}
+  .view-toggle button{font-size:14px;padding:8px 18px;border:1px solid #ddd;background:#fff;cursor:pointer}
+  .view-toggle button:first-of-type{border-radius:8px 0 0 8px}
+  .view-toggle button:last-of-type{border-radius:0 8px 8px 0;border-left:none}
+  .view-toggle button.cur{background:#1a73e8;border-color:#1a73e8;color:#fff;font-weight:700}
+  .history-picker{display:flex;align-items:center;gap:8px;font-size:14px;min-width:0}
+  .history-picker label{color:#555;white-space:nowrap;margin:0}
+  .history-picker select{font-size:14px;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fff;max-width:260px;min-width:0}
+  .role-table{overflow-x:auto;background:#fff;border-radius:10px;box-shadow:0 1px 3px rgba(0,0,0,.06)}
+  @media(max-width:640px){body{padding:14px}.role-cards{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<a class="home-btn" href="https://mfxgj.com/">← 返回首页</a> <a class="home-btn" href="https://mfxgj.com/zh/">中文工具</a> <a class="home-btn" href="https://mfxgj.com/" hreflang="en">EN</a>
+<h1>诛仙物品查询</h1>
+<div class="sub">数据来源：寻宝天行公开在售信息 · 点抓取实时抓取 · 先选大区和服务器，再选公示期或出售中，设好筛选，点“抓取”后系统只抓所选状态的角色属性，稍等几分钟显示 · <span id="fetched">请选择服务器和状态、设好筛选后点抓取</span></div>
+<div class="server-picker" id="server-picker">
+  <div>
+    <label for="s-area">大区</label>
+    <select id="s-area"><option value="">加载中…</option></select>
+  </div>
+  <div>
+    <label for="s-server">服务器</label>
+    <select id="s-server" disabled><option value="">请先选大区</option></select>
+  </div>
+  <div>
+    <label for="s-status">状态</label>
+    <select id="s-status">
+      <option value="buy">出售中</option>
+      <option value="show">公示期</option>
+    </select>
+  </div>
+  <button id="s-fetch">抓取</button>
+</div>
+<div class="querying" id="querying" style="display:none"><span class="spin"></span><span id="querying-text">系统正在抓取属性，请稍等几分钟</span>（剩余 <span class="cnt" id="querying-count">180秒</span>）</div>
+<div class="err" id="err"></div>
+<div class="remind-banner" id="remind-banner" style="display:none"></div>
+<div class="cards" id="cards" style="display:none">
+  <div class="card"><div class="k">角色数</div><div class="v" id="c-count">-</div></div>
+  <div class="card"><div class="k">凝灵石合计</div><div class="v" id="c-nl">-</div></div>
+  <div class="card"><div class="k">仙豆合计</div><div class="v" id="c-xd">-</div></div>
+  <div class="card"><div class="k">银票合计</div><div class="v" id="c-yp">-</div></div>
+  <div class="card"><div class="k">金币合计</div><div class="v" id="c-gold">-</div></div>
+  <div class="card"><div class="k">售价合计</div><div class="v" id="c-price">-</div></div>
+</div>
+
+<div class="filters" id="filters">
+  <div class="f-grid">
+    <div>
+      <label for="f-prof">职业</label>
+      <select id="f-prof"><option value="">全部职业</option></select>
+    </div>
+    <div>
+      <label>售价区间（元）</label>
+      <div class="range">
+        <input type="number" id="f-pmin" placeholder="最低价" min="0"> – <input type="number" id="f-pmax" placeholder="最高价" min="0">
+      </div>
+    </div>
+    <div>
+      <label for="f-nlmin">凝灵石最少（个）</label>
+      <input type="number" id="f-nlmin" placeholder="0" min="0">
+    </div>
+    <div>
+      <label for="f-sort">排序</label>
+      <select id="f-sort">
+        <option value="price-desc">售价从高到低</option>
+        <option value="price-asc">售价从低到高</option>
+        <option value="nl-desc">凝灵石从多到少</option>
+        <option value="level-desc">等级从高到低</option>
+      </select>
+    </div>
+  </div>
+  <div class="f-row">
+    <label class="check"><input type="checkbox" id="f-xueji"> 仅血祭满四件血十</label>
+    <label class="check"><input type="checkbox" id="f-tiandao"> 天道玄妙★★★</label>
+    <label class="check"><input type="checkbox" id="f-wuchang"> 无常空相★★★</label>
+    <label class="check"><input type="checkbox" id="f-xuanling"> 玄灵战罡★★★</label>
+  </div>
+  <div class="f-row">
+    <div class="view-toggle" id="view-toggle">
+      <span class="vt-label">展示方式：</span>
+      <button type="button" id="view-card" data-view="card">卡片式</button>
+      <button type="button" id="view-table" data-view="table">表格</button>
+    </div>
+    <div class="history-picker">
+      <label for="history-select">历史记录：</label>
+      <select id="history-select"><option value="">暂无历史抓取</option></select>
+    </div>
+    <div class="f-actions">
+      <button class="primary" id="f-apply">筛选</button>
+      <button id="f-reset">重置</button>
+    </div>
+  </div>
+</div>
+<p class="count" id="count"></p>
+<div id="wrap" style="display:none">
+<div class="role-cards" id="tbody"></div>
+<div id="pagination" class="pagination"></div>
+</div>
+
+<div class="note"><h2>口径说明（不猜的部分都写明了）</h2>
+<ul>
+<li><b>可交易 / 绑定</b>：每件物品按位置分开显示，只显示有数量的位置，每个位置后面标可交易或绑定。判定规则（店主定）：<b>乾坤袋里的物品一律不可交易</b>，不管描述里有没有绑定标记；<b>仓库/包裹里的物品</b>，有绑定标记（绑定/已绑定/无法交易/装备后绑定）→不可交易，没有绑定标记→可交易。金币是包裹/仓库余额，无绑定概念，按可交易计；本次快照里金币未拆分袋（只显示合计），实时抓取会按包裹/仓库分开显示。注意：凝灵石大部分在乾坤袋里，只有包裹/仓库里的少量算可交易；同一位置里若可交易与绑定混杂，会同时写出两数（如天龙魔血在包裹里）。</li>
+<li><b>公示期/出售中</b>：抓取前先选状态，只抓所选状态的角色。公示期价格取详情页 hiddenPrice（公示结束后的预计可交易价），公示结束时间由抓取时刻加公示剩余时间换算。</li>
+<li><b>宠物</b>：只显示 12 星以上的宠物，12 星以下不显示。</li>
+<li><b>精炼等级</b>：取装备栏物品的 level 属性。武器/头/衣服/脚/腰带分别对应装备栏位置 0/1/2/3/30；“无装备”=该位置空着。</li>
+<li><b>袖甲</b>：装备栏里没有出现护腕/袖甲/护手类装备，详情页全文也无“护腕”二字，故本列全部标“未取得”。可能原因：该版本装备栏无独立袖甲部位，或无人穿戴。</li>
+<li><b>血祭满四件血十</b>：武器/头/衣服/脚 4 件的描述含“（ 血祭 ）”且器魄石为“十方”系列才算一件血十；4 件全满标“是”。</li>
+<li><b>宠物刻誓</b>：取宠物数据里的结誓状态 status：2→已结誓，0→未结誓。<b>这是推断</b>：详情页无“已结誓”文字可供直接核对，status=2 的含义是按 0=未结誓反推的，待核实。</li>
+<li><b>法宝</b>：取装备栏 15 号位。</li>
+<li><b>时装</b>：取外观栏已收集时装套数与名字；悬停可见全名。</li>
+<li><b>天道玄妙/无常空相/玄灵战罡</b>：物品名含“★★★”即算三星。</li>
+<li><b>金精铁玉</b>：物品名“金精铁玉（N级）”按等级分开显示（10级起）。</li>
+<li><b>覆天印</b>：物品名以“覆天印”开头的个数；风云印/乾坤印不算。</li>
+<li><b>价格口径</b>：售价是寻宝天行的挂牌价，不是成交价。物品价值按重置成本算，不是变现价（批量转卖通常卖不到重置成本）。</li>
+</ul></div>
+<footer style="margin-top:28px;padding-top:16px;border-top:1px solid #ddd;text-align:center;font-size:13px"><a href="https://mfxgj.com/privacy-policy/" style="color:#888">隐私政策</a></footer>
+
+<script>
+/* 纯逻辑函数（可在 Node 里单测，见 tests/zhuxian-role-value.test.ts） */
+function esc(s){return String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');}
+function fmt(n){return Number(n||0).toLocaleString('en-US');}
+var BAG_LABELS={qiankun_bag:'乾坤袋',role_bag:'包裹',role_storage:'仓库'};
+var BAG_ORDER=['qiankun_bag','role_bag','role_storage'];
+function fmtBagLine(label,bag){
+  if(!bag||!bag.count) return '';
+  if(bag.bound===0) return label+' '+fmt(bag.count)+'（可交易）';
+  if(bag.tradable===0) return label+' '+fmt(bag.count)+'（绑定）';
+  return label+' '+fmt(bag.count)+'（可交易 '+fmt(bag.tradable)+' / 绑定 '+fmt(bag.bound)+'）';
+}
+function fmtItemBags(it){
+  if(!it||!it.by_bag) return null;
+  var parts=[];
+  BAG_ORDER.forEach(function(k){var l=fmtBagLine(BAG_LABELS[k],it.by_bag[k]);if(l)parts.push(l);});
+  Object.keys(it.by_bag).forEach(function(k){
+    if(BAG_ORDER.indexOf(k)<0){var l=fmtBagLine(k,it.by_bag[k]);if(l)parts.push(l);}
+  });
+  return parts.length?parts.join(' / '):null;
+}
+function fmtItem(it){
+  if(!it||!it.total) return '0';
+  var bags=fmtItemBags(it);
+  if(bags) return fmt(it.total)+'<span class="sub2">'+bags+'</span>';
+  return fmt(it.total)+'<span class="sub2">可交易 '+fmt(it.tradable)+' / 不可交易 '+fmt(it.bound)+'</span>';
+}
+function fmtFutian(r){
+  var names=(r&&r.futian_names)||[];
+  if(names.length) return names.map(function(x){return esc(x.name)+'×'+fmt(x.count);}).join('；');
+  return r&&r.futian?'覆天印×'+fmt(r.futian):'0';
+}
+function fmtGold(it){
+  if(!it||!it.total) return '0';
+  var bags=fmtItemBags(it);
+  if(bags) return fmt(it.total)+'<span class="sub2">'+bags+'</span>';
+  return fmt(it.total)+'<span class="sub2">可交易</span>';
+}
+function applyFilters(rows,f){
+  return rows.filter(function(r){
+    if(f.prof && r.profession!==f.prof) return false;
+    if(f.pmin!=null && (r.price==null||r.price<f.pmin)) return false;
+    if(f.pmax!=null && (r.price==null||r.price>f.pmax)) return false;
+    if(f.nlmin!=null && r.items.ninglingshi.total<f.nlmin) return false;
+    if(f.xueji && !r.xueji_full4) return false;
+    if(f.tiandao && !r.tiandao) return false;
+    if(f.wuchang && !r.wuchang) return false;
+    if(f.xuanling && !r.xuanling) return false;
+    return true;
+  });
+}
+function applySort(rows,key){
+  var a=rows.slice();
+  if(key==='price-asc') a.sort(function(x,y){return (x.price||0)-(y.price||0);});
+  else if(key==='nl-desc') a.sort(function(x,y){return y.items.ninglingshi.total-x.items.ninglingshi.total;});
+  else if(key==='level-desc') a.sort(function(x,y){return (y.level||0)-(x.level||0);});
+  else a.sort(function(x,y){return (y.price||0)-(x.price||0);}); /* price-desc 默认 */
+  return a;
+}
+function petStars(p){
+  var m=String((p&&p.stars)||'').match(/\d+/);
+  return m?parseInt(m[0],10):0;
+}
+function rowHtml(r){
+  var petsList=(r.pets||[]).filter(function(p){return petStars(p)>=12;});
+  var pets=petsList.length?petsList.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无12星以上宠物';
+  var fash=r.fashion_sets||[];
+  var fashCell=fash.length?fash.length+'套':'0套';
+  var fashTitle=esc(fash.join('、'));
+  var ref=r.refine||{};
+  var xue=r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）';
+  var gong=r.gongshi?'是':'否';
+  return '<tr>'
+    +'<td><a href="http://www.xunbao178.com/zx/buyDetail.gsp?commid='+esc(r.commid)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a><br><span class="mut">'+esc(r.commid)+'</span></td>'
+    +'<td>'+esc(r.level==null?'':r.level)+'</td>'
+    +'<td class="num">¥'+(r.price==null?'未取得':fmt(r.price))+'</td>'
+    +'<td class="num">'+esc(ref.weapon)+'</td><td class="num">'+esc(ref.head)+'</td><td class="num">'+esc(ref.clothes)+'</td><td class="num">'+esc(ref.feet)+'</td><td class="num">'+esc(ref.belt)+'</td><td class="num">'+esc(ref.xiujia)+'</td>'
+    +'<td>'+(r.tiandao?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.wuchang?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+(r.xuanling?'<span class="yes">是</span>':'<span class="no">否</span>')+'</td>'
+    +'<td>'+esc(r.fabao||'')+'</td>'
+    +'<td class="num">'+fmtItem(r.items.ninglingshi)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.xiandou)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.yinpiao)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.yuedefu)+'</td>'
+    +'<td class="num">'+fmtGold(r.items.jinbi)+'</td>'
+    +'<td>'+xue+'</td>'
+    +'<td>'+fmtFutian(r)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.jubaopen)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.feitian)+'</td>'
+    +'<td class="num">'+fmtItem(r.items.tianlong)+'</td>'
+    +'<td>'+pets+'</td>'
+    +'<td title="'+fashTitle+'">'+fashCell+'</td>'
+    +'<td>'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</td>'
+    +'<td><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></td>'
+    +'<td>'+gong+'</td>'
+    +'<td>'+(r.gongshi?'-':esc(r.sell_remain||r.remain||'-'))+'</td>'
+    +'<td>'+(r.gongshi?esc(r.show_end||'-'):'-')+'</td>'
+    +'</tr>';
+}
+
+var VIEW_MODE_KEY='zhuxian-view-mode';
+function normalizeViewMode(v){return v==='table'?'table':'card';}
+var TABLE_HEADERS=['角色','等级','售价','精炼·武器','精炼·头','精炼·衣服','精炼·脚','精炼·腰带','精炼·袖甲','天道玄妙★★★','无常空相★★★','玄灵战罡★★★','法宝','凝灵石','仙豆','银票','月德符','金币','血祭满四件血十','覆天印','聚宝盆','飞天神符','天龙魔血','宠物（12星以上）','时装','金精铁玉','提醒','公示期','出售剩余时间','公示结束时间'];
+function tableHtml(rows){
+  return '<div class="role-table"><table><thead><tr>'+TABLE_HEADERS.map(function(h){return '<th>'+h+'</th>';}).join('')+'</tr></thead><tbody>'
+    +(rows||[]).map(rowHtml).join('')+'</tbody></table></div>';
+}
+function cardHtml(r){
+  var petsList=(r.pets||[]).filter(function(p){return petStars(p)>=12;});
+  var pets=petsList.length?petsList.map(function(p){return esc(p.name)+' '+esc(p.stars)+'·'+esc(p.oath);}).join('；'):'无12星以上宠物';
+  var ref=r.refine||{};
+  var fash=r.fashion_sets||[];
+  function yn(v){return v?'<span class="yes">是</span>':'<span class="no">否</span>';}
+  return '<div class="role-card">'
+    +'<div class="head"><b><a href="http://www.xunbao178.com/zx/buyDetail.gsp?commid='+esc(r.commid)+'" target="_blank" rel="noopener">'+esc(r.name)+'</a> '+esc(r.level==null?'':r.level)+'级</b><span class="price">¥'+(r.price==null?'未取得':fmt(r.price))+'</span></div>'
+    +'<div class="mut">'+esc(r.profession||'')+' · '+esc(r.commid)+'</div>'
+    +'<div class="grid">'
+    +'<span>精炼：武器'+esc(ref.weapon)+' 头'+esc(ref.head)+' 衣'+esc(ref.clothes)+'</span><span>精炼：脚'+esc(ref.feet)+' 腰带'+esc(ref.belt)+' 袖甲'+esc(ref.xiujia)+'</span>'
+    +'<span>天道玄妙★★★：'+yn(r.tiandao)+'</span><span>无常空相★★★：'+yn(r.wuchang)+'</span>'
+    +'<span>玄灵战罡★★★：'+yn(r.xuanling)+'</span><span>法宝：'+esc(r.fabao||'')+'</span>'
+    +'<span>凝灵石：'+fmtItem(r.items.ninglingshi)+'</span><span>仙豆：'+fmtItem(r.items.xiandou)+'</span>'
+    +'<span>银票：'+fmtItem(r.items.yinpiao)+'</span><span>月德符：'+fmtItem(r.items.yuedefu)+'</span>'
+    +'<span>金币：'+fmtGold(r.items.jinbi)+'</span><span>宠物（12星以上）：'+pets+'</span>'
+    +'</div>'
+    +'<details><summary>展开全部属性</summary><div class="grid">'
+    +'<span>血祭满四件血十：'+(r.xueji_full4?'是':'否（'+(r.xueji_count||0)+'/4）')+'</span><span>'+(r.futian?fmtFutian(r):'覆天印：0')+'</span>'
+    +'<span>聚宝盆：'+fmtItem(r.items.jubaopen)+'</span><span>飞天神符：'+fmtItem(r.items.feitian)+'</span>'
+    +'<span>天龙魔血：'+fmtItem(r.items.tianlong)+'</span><span>时装：'+fash.length+'套</span>'
+    +'<span>金精铁玉：'+(r.jinjing_by_level&&Object.keys(r.jinjing_by_level).length?Object.keys(r.jinjing_by_level).sort((a,b)=>a-b).map(k=>k+'级×'+r.jinjing_by_level[k]).join('；'):'')+'</span>'
+    +'<span><button class="remind-btn" data-commid="'+esc(r.commid)+'">⏰ 提醒</button></span>'
+    +'<span>公示期：'+(r.gongshi?'是':'否')+'</span><span>出售剩余时间：'+(r.gongshi?'-':esc(r.sell_remain||r.remain||'-'))+'</span>'
+    +'<span>公示结束时间：'+(r.gongshi?esc(r.show_end||'-'):'-')+'</span>'
+    +'</div></details></div>';
+}
+/* 服务器目录（servers.json）纯逻辑：大区 -> 服，默认服 */
+var WAIT_MS=180000; /* 点“抓取”后等待 3 分钟再显示结果：让用户在页面上等着看广告（店主定“等几分钟”） */
+/* 本地抓取服务 API（Cloudflare Named Tunnel 固定域名） */
+var API_BASE='https://zhuxian.mfxgj.com';
+/* 职业下拉固定列表：取自 2027 夜羽凰踪在售快照里的 23 个职业（真实数据，非编造）；其他服若有新增职业，后续数据落地后再补 */
+var ALL_PROFS=['万毒','九黎','天华','天音','太昊','归云','惊岚','昭冥','涅羽','炼血','烈山','牵机','画影','百灵','破军','英招','逐霜','释罗','长生','青云','青罗','鬼王','鬼道'];
+/* 剩余等待时间直接显示秒数，如 180000 -> "180秒"（店主2026-12-23令180秒，勿用3:00易误读300） */
+function fmtCountdown(ms){
+  var s=Math.max(0, Math.ceil((ms||0)/1000));
+  return s+'秒';
+}
+function areaNames(catalog){
+  if(!catalog||!catalog.areas) return [];
+  return catalog.areas.map(function(a){return a.name;});
+}
+function serversForArea(catalog,areaName){
+  if(!catalog||!catalog.areas) return [];
+  var a=null;
+  catalog.areas.forEach(function(x){if(x.name===areaName)a=x;});
+  return a?(a.servers||[]):[];
+}
+function findServer(catalog,serverId){
+  if(!catalog||!catalog.areas) return null;
+  var found=null;
+  catalog.areas.forEach(function(a){
+    (a.servers||[]).forEach(function(s){
+      if(String(s.id)===String(serverId)) found={area:a.name,id:s.id,name:s.name};
+    });
+  });
+  return found;
+}
+function dataUrlForServer(serverId){return '/zhuxian-role-value/data-'+serverId+'.json';}
+/* 分页：每页 15 个角色，让用户翻页看完全部结果（延长停留时间）；筛选后同样按 15 个一页 */
+var PAGE_SIZE=15;
+function totalPages(total, pageSize){
+  var n=Math.ceil((total||0)/(pageSize||PAGE_SIZE));
+  return n<1?1:n;
+}
+function paginate(rows, page, pageSize){
+  var ps=pageSize||PAGE_SIZE;
+  var p=Math.max(1, page||1);
+  var start=(p-1)*ps;
+  return (rows||[]).slice(start, start+ps);
+}
+/* 剩余时间字符串 -> 分钟，如 "6天14小时22分钟"、"12小时30分钟"；解析不到返回 null */
+function parseDuration(s){
+  if(!s) return null;
+  var m=String(s).match(/(?:(\d+)\s*天)?\s*(?:(\d+)\s*小时)?\s*(?:(\d+)\s*分钟)?/);
+  if(!m||(!m[1]&&!m[2]&&!m[3])) return null;
+  return ((parseInt(m[1]||'0',10)*24+parseInt(m[2]||'0',10))*60+parseInt(m[3]||'0',10));
+}
+/* 角色结束时间（毫秒时间戳）：公示期角色用 show_end（"YYYY-MM-DD HH:MM"），在售角色用 fetched_at + 出售剩余时间。
+   算不出返回 null。时间按浏览器本地时区解析（数据为北京时间，店主在国内，本地即北京时间）。 */
+function roleEndMs(role, fetchedAtMs){
+  if(!role) return null;
+  if(role.gongshi&&role.show_end){
+    var d=new Date(String(role.show_end).replace(' ', 'T'));
+    var t=d.getTime();
+    return isNaN(t)?null:t;
+  }
+  var mins=parseDuration(role.sell_remain||role.remain);
+  if(mins==null||fetchedAtMs==null||isNaN(fetchedAtMs)) return null;
+  return fetchedAtMs+mins*60000;
+}
+/* 供 Node 单测导出（浏览器里 module 未定义，不执行） */
+if(typeof module!=='undefined'&&module.exports){module.exports={esc:esc,fmt:fmt,fmtItem:fmtItem,fmtGold:fmtGold,fmtFutian:fmtFutian,fmtItemBags:fmtItemBags,fmtBagLine:fmtBagLine,applyFilters:applyFilters,applySort:applySort,rowHtml:rowHtml,cardHtml:cardHtml,tableHtml:tableHtml,normalizeViewMode:normalizeViewMode,VIEW_MODE_KEY:VIEW_MODE_KEY,TABLE_HEADERS:TABLE_HEADERS,petStars:petStars,areaNames:areaNames,serversForArea:serversForArea,findServer:findServer,dataUrlForServer:dataUrlForServer,WAIT_MS:WAIT_MS,ALL_PROFS:ALL_PROFS,fmtCountdown:fmtCountdown,PAGE_SIZE:PAGE_SIZE,totalPages:totalPages,paginate:paginate,parseDuration:parseDuration,roleEndMs:roleEndMs};}
+
+/* 页面启动（仅浏览器） */
+if(typeof document!=='undefined'){
+document.addEventListener('DOMContentLoaded',function(){
+  var DATA=null;
+  var CATALOG=null;
+  var els={};
+  ['f-prof','f-pmin','f-pmax','f-nlmin','f-sort','f-xueji','f-tiandao','f-wuchang','f-xuanling','f-apply','f-reset','tbody','count','fetched','err','cards','filters','wrap','s-area','s-server','s-status','s-fetch','querying','querying-count','querying-text','pagination','remind-banner','view-card','view-table','history-select'].forEach(function(id){els[id]=document.getElementById(id);});
+  function numOrNull(v){if(v==null||v==='')return null;var n=Number(v);return isNaN(n)?null:n;}
+  function readFilters(){
+    return {prof:els['f-prof'].value||'',pmin:numOrNull(els['f-pmin'].value),pmax:numOrNull(els['f-pmax'].value),
+      nlmin:numOrNull(els['f-nlmin'].value),xueji:els['f-xueji'].checked,tiandao:els['f-tiandao'].checked,
+      wuchang:els['f-wuchang'].checked,xuanling:els['f-xuanling'].checked,sort:els['f-sort'].value};
+  }
+  var curPage=1; /* 当前页：每页 15 个，翻页看完全部结果 */
+  var viewMode='card';
+  try{ viewMode=normalizeViewMode(localStorage.getItem(VIEW_MODE_KEY)); }catch(e){}
+  function applyViewButtons(){
+    els['view-card'].classList.toggle('cur', viewMode==='card');
+    els['view-table'].classList.toggle('cur', viewMode==='table');
+    els['view-card'].setAttribute('aria-pressed', viewMode==='card'?'true':'false');
+    els['view-table'].setAttribute('aria-pressed', viewMode==='table'?'true':'false');
+  }
+  function setViewMode(v){
+    viewMode=normalizeViewMode(v);
+    try{ localStorage.setItem(VIEW_MODE_KEY, viewMode); }catch(e){}
+    applyViewButtons();
+    render();
+  }
+  els['view-card'].addEventListener('click',function(){setViewMode('card');});
+  els['view-table'].addEventListener('click',function(){setViewMode('table');});
+  applyViewButtons();
+  function render(){
+    if(!DATA)return;
+    var f=readFilters();
+    var rows=applySort(applyFilters(DATA.results,f),f.sort);
+    var pages=totalPages(rows.length, PAGE_SIZE);
+    if(curPage>pages) curPage=pages;
+    var pageRows=paginate(rows, curPage, PAGE_SIZE);
+    if(!pageRows.length){
+      els['tbody'].className='role-cards';
+      els['tbody'].innerHTML='<div class="loading">没有符合条件的角色，换个筛选条件试试。</div>';
+    }else if(viewMode==='table'){
+      els['tbody'].className='';
+      els['tbody'].innerHTML=tableHtml(pageRows);
+    }else{
+      els['tbody'].className='role-cards';
+      els['tbody'].innerHTML=pageRows.map(cardHtml).join('');
+    }
+    els['count'].textContent='共 '+rows.length+' 个角色（本状态共 '+DATA.results.length+' 个）· 默认按售价从高到低 · 第 '+curPage+' / '+pages+' 页';
+    renderPagination(pages);
+    refreshRemindButtons();
+    saveResultCache();
+  }
+  function renderPagination(pages){
+    var el=els['pagination'];
+    if(!el) return;
+    if(pages<=1){
+      el.innerHTML='<span class="pinfo">共 1 页</span>';
+      return;
+    }
+    var html='<button data-page="prev"'+(curPage<=1?' disabled':'')+'>上一页</button>';
+    for(var i=1;i<=pages;i++){
+      html+='<button data-page="'+i+'"'+(i===curPage?' class="cur"':'')+'>'+i+'</button>';
+    }
+    html+='<button data-page="next"'+(curPage>=pages?' disabled':'')+'>下一页</button>';
+    html+='<span class="pinfo">第 '+curPage+' / '+pages+' 页</span>';
+    el.innerHTML=html;
+  }
+  function fillCards(){
+    var R=DATA.results;
+    function tot(k){return R.reduce(function(s,r){return s+r.items[k].total;},0);}
+    function totT(k){return R.reduce(function(s,r){return s+r.items[k].tradable;},0);}
+    function totB(k){return R.reduce(function(s,r){return s+r.items[k].bound;},0);}
+    document.getElementById('c-count').textContent=R.length;
+    document.getElementById('c-nl').innerHTML=fmt(tot('ninglingshi'))+'<br><small>可交易 '+fmt(totT('ninglingshi'))+' / 不可交易 '+fmt(totB('ninglingshi'))+'</small>';
+    document.getElementById('c-xd').innerHTML=fmt(tot('xiandou'))+'<br><small>可交易 '+fmt(totT('xiandou'))+' / 不可交易 '+fmt(totB('xiandou'))+'</small>';
+    document.getElementById('c-yp').textContent=fmt(tot('yinpiao'))+' 张';
+    document.getElementById('c-gold').textContent=fmt(tot('jinbi'))+' 金';
+    document.getElementById('c-price').textContent='¥'+fmt(R.reduce(function(s,r){return s+(r.price||0);},0));
+  }
+  function resetFilters(){
+    els['f-prof'].value='';els['f-pmin'].value='';els['f-pmax'].value='';els['f-nlmin'].value='';
+    els['f-sort'].value='price-desc';els['f-xueji'].checked=false;els['f-tiandao'].checked=false;
+    els['f-wuchang'].checked=false;els['f-xuanling'].checked=false;
+  }
+  function fillServerOptions(areaName, preselectId){
+    var list=serversForArea(CATALOG, areaName);
+    els['s-server'].innerHTML='';
+    if(!list.length){
+      var o0=document.createElement('option');o0.value='';o0.textContent='该大区暂无服务器';els['s-server'].appendChild(o0);
+      els['s-server'].disabled=true;
+      return;
+    }
+    els['s-server'].disabled=false;
+    list.forEach(function(s){
+      var o=document.createElement('option');o.value=String(s.id);o.textContent=s.name;els['s-server'].appendChild(o);
+    });
+    if(preselectId!=null) els['s-server'].value=String(preselectId);
+  }
+  function fillAreaOptions(preselectArea){
+    els['s-area'].innerHTML='';
+    areaNames(CATALOG).forEach(function(a){
+      var o=document.createElement('option');o.value=a;o.textContent=a;els['s-area'].appendChild(o);
+    });
+    if(preselectArea) els['s-area'].value=preselectArea;
+  }
+  /* 当前查询（可取消）：关闭/离开页面或点第二次查询时停止轮询；服务端任务继续跑（不删），回来可重挂 */
+  var cur=null; /* {job, ticker, abort} */
+  function abortCurrent(){
+    if(!cur) return;
+    if(cur.abort){ try{cur.abort();}catch(e){} }
+    if(cur.controller){ try{cur.controller.abort();}catch(e){} }
+    if(cur.timer) clearTimeout(cur.timer);
+    if(cur.ticker) clearInterval(cur.ticker);
+    cur=null;
+    els['querying'].style.display='none';
+  }
+  function showError(msg){
+    els['err'].style.display='block';
+    els['err'].textContent=msg;
+  }
+  function hideResults(){
+    /* 只隐藏结果区（汇总卡片 + 表格）；筛选区一直可见，用户抓取前先设筛选 */
+    els['cards'].style.display='none';els['wrap'].style.display='none';
+    els['count'].textContent='';
+  }
+  /* 新抓取流程（本地服务 + Tunnel）：调 /api/job 拿 jobId，每 3 秒轮询 /api/status。
+     显示三态：排队中（第 N 位）/ 抓取中（已抓 X / 共 N）/ 完成。
+     每次请求 15 秒超时；单次轮询失败不中断，连续失败 10 次才报“数据加载失败”。
+     切后台再回来继续轮询同一 jobId，不重建任务。结果 0 个显示“数据加载失败”，不渲染空表。
+     广告等待保留：结果只在任务完成且点抓取满 WAIT_MS（3 分钟）后显示。 */
+  var POLL_MS=3000;
+  var POLL_TIMEOUT_MS=15000;
+  var POLL_MAX_FAILS=10;
+  function fetchJsonTimeout(url, timeoutMs){
+    var controller=new AbortController();
+    var timer=setTimeout(function(){controller.abort();}, timeoutMs||POLL_TIMEOUT_MS);
+    return fetch(url, {signal: controller.signal}).then(function(resp){
+      clearTimeout(timer);
+      if(!resp.ok) throw new Error('HTTP '+resp.status);
+      return resp.json();
+    }).catch(function(e){
+      clearTimeout(timer);
+      throw e;
+    });
+  }
+  /* 刷新恢复：任务编号存 sessionStorage，刷新后继续轮询同一任务，不重建、不重复抓取。
+     关闭浏览器不影响后台任务（服务端继续跑）；同服再点抓取也会挂到同一任务。 */
+  var JOB_KEY='zhuxian-job';
+  function saveJob(jobId, sid, startMs, status){
+    try{ sessionStorage.setItem(JOB_KEY, JSON.stringify({jobId:jobId, serverId:String(sid), startMs:startMs, status:status})); }catch(e){}
+    try{ document.body.dataset.jobId=jobId||''; }catch(e){}
+  }
+  function clearSavedJob(){
+    try{ sessionStorage.removeItem(JOB_KEY); }catch(e){}
+    try{ document.body.dataset.jobId=''; }catch(e){}
+  }
+  function loadSavedJob(){
+    try{ var v=sessionStorage.getItem(JOB_KEY); return v?JSON.parse(v):null; }catch(e){ return null; }
+  }
+  /* 返回保留结果：抓取完成的结果+筛选/页码/滚动位置存本机（2小时），点角色去详情再返回、
+     或误点返回首页再回来，直接恢复刚才结果，不重新抓取、不再等3分钟。点“抓取”才清旧结果重抓。 */
+  var RESULT_KEY='zhuxian-result-v1';
+  var RESULT_TTL_MS=2*60*60*1000;
+  var lastResultMeta=null; /* {serverId,status,fetchedText} */
+  /* 历史记录：最近 5 次抓取结果存本机（24小时），在展示方式右边下拉选择，点选直接恢复不重抓。 */
+  var HISTORY_KEY='zhuxian-history-v1';
+  var HISTORY_MAX=5;
+  var HISTORY_TTL_MS=24*60*60*1000;
+  var currentHistoryId=null;
+  function loadHistory(){
+    try{
+      var v=localStorage.getItem(HISTORY_KEY); if(!v) return [];
+      var list=JSON.parse(v);
+      if(!Array.isArray(list)) return [];
+      return list.filter(function(h){return h&&h.id&&h.data&&h.data.results&&h.data.results.length&&Date.now()-h.savedAt<=HISTORY_TTL_MS;}).slice(0,HISTORY_MAX);
+    }catch(e){ return []; }
+  }
+  function saveHistory(list){
+    var trimmed=list.slice(0,HISTORY_MAX);
+    while(trimmed.length){
+      try{ localStorage.setItem(HISTORY_KEY, JSON.stringify(trimmed)); return trimmed; }
+      catch(e){ trimmed=trimmed.slice(0,trimmed.length-1); }
+    }
+    try{ localStorage.removeItem(HISTORY_KEY); }catch(e){}
+    return [];
+  }
+  function historyLabel(h){
+    var d=new Date(h.savedAt);
+    function pad(n){return (n<10?'0':'')+n;}
+    var info=CATALOG?findServer(CATALOG,h.serverId):null;
+    var server=info?(info.area+'·'+info.name):('服务器'+h.serverId);
+    return pad(d.getMonth()+1)+'-'+pad(d.getDate())+' '+pad(d.getHours())+':'+pad(d.getMinutes())+' '+server+'·'+(h.status==='show'?'公示期':'出售中')+'·'+h.data.results.length+'个';
+  }
+  function refreshHistoryOptions(){
+    var sel=els['history-select']; if(!sel) return;
+    var list=loadHistory();
+    sel.innerHTML='';
+    var o0=document.createElement('option'); o0.value='';
+    o0.textContent=list.length?'选择历史抓取':'暂无历史抓取';
+    sel.appendChild(o0);
+    list.forEach(function(h){
+      var o=document.createElement('option'); o.value=String(h.id); o.textContent=historyLabel(h); sel.appendChild(o);
+    });
+    sel.disabled=!list.length;
+    sel.value=currentHistoryId?String(currentHistoryId):'';
+    if(sel.value!==String(currentHistoryId||'')) sel.value='';
+  }
+  function recordHistory(){
+    if(!DATA||!lastResultMeta) return;
+    var now=Date.now();
+    var entry={id:String(now)+'-'+lastResultMeta.serverId+'-'+lastResultMeta.status,
+      savedAt:now, serverId:lastResultMeta.serverId, status:lastResultMeta.status,
+      fetchedText:lastResultMeta.fetchedText, fetchedAtMs:fetchedAtMs,
+      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0};
+    var list=loadHistory().filter(function(h){
+      return !(String(h.serverId)===String(entry.serverId)&&h.status===entry.status&&h.data&&entry.data&&h.data.fetched_at&&h.data.fetched_at===entry.data.fetched_at);
+    });
+    list.unshift(entry);
+    list=saveHistory(list);
+    currentHistoryId=list.length?list[0].id:null;
+    refreshHistoryOptions();
+  }
+  function updateCurrentHistory(){
+    if(!currentHistoryId||!DATA||!lastResultMeta) return;
+    var list=loadHistory();
+    var changed=false;
+    list.forEach(function(h){
+      if(String(h.id)===String(currentHistoryId)){
+        h.data=DATA; h.filters=snapshotFilters(); h.curPage=curPage; h.scrollY=window.scrollY||0;
+        h.fetchedText=lastResultMeta.fetchedText; h.fetchedAtMs=fetchedAtMs; changed=true;
+      }
+    });
+    if(changed) saveHistory(list);
+  }
+  function snapshotFilters(){
+    return {prof:els['f-prof'].value,pmin:els['f-pmin'].value,pmax:els['f-pmax'].value,
+      nlmin:els['f-nlmin'].value,sort:els['f-sort'].value,xueji:els['f-xueji'].checked,
+      tiandao:els['f-tiandao'].checked,wuchang:els['f-wuchang'].checked,xuanling:els['f-xuanling'].checked};
+  }
+  function applySnapshotFilters(f){
+    if(!f) return;
+    els['f-prof'].value=f.prof||'';els['f-pmin'].value=f.pmin||'';els['f-pmax'].value=f.pmax||'';
+    els['f-nlmin'].value=f.nlmin||'';els['f-sort'].value=f.sort||'price-desc';
+    els['f-xueji'].checked=!!f.xueji;els['f-tiandao'].checked=!!f.tiandao;
+    els['f-wuchang'].checked=!!f.wuchang;els['f-xuanling'].checked=!!f.xuanling;
+  }
+  function saveResultCache(){
+    if(!DATA||!lastResultMeta) return;
+    try{ localStorage.setItem(RESULT_KEY, JSON.stringify({
+      savedAt:Date.now(), serverId:lastResultMeta.serverId, status:lastResultMeta.status,
+      fetchedText:lastResultMeta.fetchedText, fetchedAtMs:fetchedAtMs,
+      data:DATA, filters:snapshotFilters(), curPage:curPage, scrollY:window.scrollY||0, historyId:currentHistoryId
+    })); }catch(e){}
+    updateCurrentHistory();
+  }
+  function clearResultCache(){ try{ localStorage.removeItem(RESULT_KEY); }catch(e){} }
+  function loadResultCache(){
+    try{
+      var v=localStorage.getItem(RESULT_KEY); if(!v) return null;
+      var c=JSON.parse(v);
+      if(!c||!c.data||!c.data.results||!c.data.results.length||Date.now()-c.savedAt>RESULT_TTL_MS){
+        clearResultCache(); return null;
+      }
+      return c;
+    }catch(e){ return null; }
+  }
+  function restoreResultCache(c){
+    var info=findServer(CATALOG, c.serverId);
+    if(!info) return false;
+    fillAreaOptions(info.area); fillServerOptions(info.area, c.serverId);
+    els['s-status'].value=(c.status==='show'?'show':'buy');
+    applySnapshotFilters(c.filters);
+    DATA=c.data; fetchedAtMs=c.fetchedAtMs||c.savedAt;
+    lastResultMeta={serverId:String(c.serverId),status:els['s-status'].value,fetchedText:c.fetchedText||''};
+    curPage=c.curPage||1;
+    currentHistoryId=c.historyId||c.id||null;
+    els['err'].style.display='none'; els['querying'].style.display='none';
+    els['fetched'].textContent=(c.fetchedText||'')+' · 已恢复刚才抓取结果，无需重新抓取（要最新数据再点抓取）';
+    refreshHistoryOptions();
+    els['cards'].style.display=''; els['wrap'].style.display='';
+    fillCards(); render();
+    if(c.scrollY) setTimeout(function(){ window.scrollTo(0,c.scrollY); },0);
+    return true;
+  }
+  function startFetch(resume){
+    var sid=(resume&&resume.serverId)?String(resume.serverId):els['s-server'].value;
+    var status=(resume&&resume.status)?resume.status:(els['s-status'].value||'buy');
+    if(status!=='show') status='buy';
+    els['s-status'].value=status;
+    var statusLabel=status==='show'?'公示期':'出售中';
+    if(!sid){showError('请先选服务器，再点抓取。');return;}
+    var info=findServer(CATALOG, sid);
+    abortCurrent();
+    els['err'].style.display='none';
+    hideResults();
+    DATA=null;
+    els['fetched'].textContent='正在抓取 '+(info?info.area+'·'+info.name:'')+'（'+statusLabel+'）属性…';
+    var startMs=(resume&&resume.startMs)?resume.startMs:Date.now();
+    var remain=WAIT_MS;
+    els['querying-count'].textContent=fmtCountdown(remain);
+    els['querying'].style.display='block';
+    els['querying-text'].textContent='系统正在抓取属性，请稍等几分钟';
+    var ticker=setInterval(function(){
+      remain-=1000;
+      if(remain<=0){clearInterval(ticker);return;}
+      els['querying-count'].textContent=fmtCountdown(remain);
+    },1000);
+    var job={jobId:(resume&&resume.jobId)?resume.jobId:null, fails:0, pollTimer:null, done:false};
+    function updateQueryText(st){
+      var p=st.progress||{};
+      if(st.status==='queued'){ els['querying-text'].textContent='排队中（第 '+(st.queuePos||1)+' 位）'; }
+      else if(st.status==='running'){
+        els['querying-text'].textContent = p.total ? ('抓取中（已就绪 '+(p.ready||0)+' / 共 '+p.total+'）') : ('抓取中（已就绪 '+(p.ready||0)+'）');
+      }
+    }
+    function showDone(st){
+      if(job.done) return;
+      job.done=true;
+      if(!st.results || !st.results.length){ failJob(); return; }
+      cur=null;
+      els['querying'].style.display='none';
+      var d={results: st.results, fetched_at: st.updatedAt || st.cachedAt || st.fetchedAt || ''};
+      DATA=d;
+      // 提醒的基准时间用收到结果的时刻（列表剩余时间是本次拉列表时测的，收到结果时最新）；
+      // 展示用的“更新时间”取 updatedAt（详情的最晚抓取完成时间）。
+      fetchedAtMs=Date.now();
+      clearAllReminders();
+      clearSavedJob();
+      var missN=st.failedCount!=null?st.failedCount:(st.failedAfterRetries||0);
+      var missTxt='';
+      if(missN>0){
+        missTxt=' · 另有 '+missN+' 个角色详情抓取失败，未展示';
+        if(st.complete===false) missTxt+='（失败超过 3 个，本次结果不完整）';
+      }
+      els['fetched'].textContent='更新时间：'+d.fetched_at+'（'+(info?info.area+'·'+info.name:'')+'·'+statusLabel+'）'+missTxt;
+      lastResultMeta={serverId:String(sid),status:status,fetchedText:els['fetched'].textContent};
+      curPage=1;
+      els['cards'].style.display='';els['wrap'].style.display='';
+      fillCards();render();recordHistory();saveResultCache();
+    }
+    function finishJob(st){
+      els['querying-text'].textContent='抓取完成，正在整理结果…';
+      var waitLeft=WAIT_MS-(Date.now()-startMs);
+      if(waitLeft>0){ setTimeout(function(){ if(cur && cur.job===job) showDone(st); }, waitLeft); }
+      else showDone(st);
+    }
+    function failJob(){
+      if(job.done) return;
+      job.done=true;
+      cur=null;
+      clearSavedJob();
+      els['querying'].style.display='none';
+      els['fetched'].textContent='数据加载失败';
+      showError('数据暂时加载失败，请稍后再试。');
+    }
+    function pollOnce(){
+      if(job.done) return;
+      fetchJsonTimeout(API_BASE+'/api/status?jobId='+encodeURIComponent(job.jobId)).then(function(st){
+        if(job.done) return;
+        job.fails=0;
+        if(st.status==='done'){ finishJob(st); return; }
+        if(st.status==='failed'){ failJob(); return; }
+        updateQueryText(st);
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      }).catch(function(){
+        if(job.done) return;
+        job.fails++;
+        if(job.fails>=POLL_MAX_FAILS){ failJob(); return; }
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      });
+    }
+    function createJob(){
+      if(job.done) return;
+      if(job.jobId){ saveJob(job.jobId, sid, startMs, status); pollOnce(); return; }
+      fetchJsonTimeout(API_BASE+'/api/job?server='+encodeURIComponent(sid)+'&status='+encodeURIComponent(status)).then(function(j){
+        if(job.done) return;
+        job.fails=0;
+        if(j.status==='done'){ finishJob(j); return; }
+        if(!j.jobId) throw new Error('未返回任务编号');
+        job.jobId=j.jobId;
+        saveJob(job.jobId, sid, startMs, status);
+        updateQueryText(j);
+        job.pollTimer=setTimeout(pollOnce, POLL_MS);
+      }).catch(function(){
+        if(job.done) return;
+        job.fails++;
+        if(job.fails>=POLL_MAX_FAILS){ failJob(); return; }
+        job.pollTimer=setTimeout(createJob, POLL_MS);
+      });
+    }
+    cur={job:job, ticker:ticker, abort:function(){
+      job.done=true;
+      if(job.pollTimer) clearTimeout(job.pollTimer);
+      if(ticker) clearInterval(ticker);
+    }};
+    createJob();
+  }
+  els['history-select'].addEventListener('change', function(){
+    var id=els['history-select'].value; if(!id) return;
+    var entry=null;
+    loadHistory().forEach(function(h){ if(String(h.id)===String(id)) entry=h; });
+    if(!entry){ refreshHistoryOptions(); return; }
+    abortCurrent(); clearSavedJob();
+    if(!restoreResultCache(entry)){ showError('这条历史记录已失效，请重新抓取。'); refreshHistoryOptions(); }
+  });
+  els['s-fetch'].addEventListener('click', function(){ clearSavedJob(); currentHistoryId=null; refreshHistoryOptions(); lastResultMeta=null; startFetch(); });
+  els['s-area'].addEventListener('change', function(){
+    fillServerOptions(els['s-area'].value, null);
+  });
+  /* 关闭/离开页面：停止轮询，结果不显示；提醒也随页面关闭而消失 */
+  window.addEventListener('pagehide', saveResultCache);
+  document.addEventListener('click',function(e){
+    var a=e.target&&e.target.closest?e.target.closest('a[href]'):null;
+    if(a) saveResultCache();
+  },true);
+  window.addEventListener('pageshow',function(e){
+    if(DATA){ render(); return; } /* bfcache 返回：结果还在内存，直接显示不重抓 */
+    if(e.persisted&&CATALOG){ var c=loadResultCache(); if(c) restoreResultCache(c); }
+  });
+  window.addEventListener('pagehide', abortCurrent);
+  window.addEventListener('beforeunload', abortCurrent);
+  window.addEventListener('pagehide', clearAllReminders);
+  window.addEventListener('beforeunload', clearAllReminders);
+  /* 切后台再回来：继续轮询同一 jobId，不重建任务（不 abort；浏览器节流定时器，回来后继续）。
+     断网：不断开，轮询失败计数处理（连续失败 10 次才报“数据加载失败”）。 */
+  els['f-apply'].addEventListener('click',function(){curPage=1;render();});
+  els['f-reset'].addEventListener('click',function(){resetFilters();curPage=1;render();});
+  /* 分页翻页：上一页 / 下一页 / 页码（委托绑定，翻页后重新渲染当前页） */
+  els['pagination'].addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('button[data-page]'):null;
+    if(!b||b.disabled) return;
+    var v=b.getAttribute('data-page');
+    if(v==='prev'){if(curPage>1)curPage--;}
+    else if(v==='next'){curPage++;}
+    else{curPage=Number(v)||1;}
+    render();
+    try{ if(window.adsbygoogle) (window.adsbygoogle=window.adsbygoogle||[]).push({}); }catch(e){}
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  /* 定时提醒：给某个角色设提醒（出售/公示结束前多少分钟），到时间网页响一声（浏览器内置提示音，无外链音频）。
+     提醒只存在内存里，页面关了就没了（跟关闭断开一致）。 */
+  var reminders={}; /* commid -> {label, timer, beforeMin} */
+  var fetchedAtMs=null;
+  var audioCtx=null;
+  function beep(){
+    try{
+      if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+      if(audioCtx.state==='suspended') audioCtx.resume();
+      var now=audioCtx.currentTime;
+      [0,0.25,0.5].forEach(function(off){
+        var o=audioCtx.createOscillator();
+        var g=audioCtx.createGain();
+        o.connect(g);g.connect(audioCtx.destination);
+        o.frequency.value=880;
+        g.gain.setValueAtTime(0.0001, now+off);
+        g.gain.exponentialRampToValueAtTime(0.5, now+off+0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, now+off+0.18);
+        o.start(now+off);o.stop(now+off+0.2);
+      });
+    }catch(e){/* 音频不可用时只显示横幅，不报错 */}
+  }
+  function clearAllReminders(){
+    Object.keys(reminders).forEach(function(id){clearTimeout(reminders[id].timer);});
+    reminders={};
+    if(els['remind-banner']) els['remind-banner'].style.display='none';
+    refreshRemindButtons();
+  }
+  function refreshRemindButtons(){
+    document.querySelectorAll('button.remind-btn').forEach(function(btn){
+      var id=btn.getAttribute('data-commid');
+      if(reminders[id]){
+        btn.classList.add('set');
+        btn.textContent='✓ 已设（提前'+reminders[id].beforeMin+'分钟）';
+      }else{
+        btn.classList.remove('set');
+        btn.textContent='⏰ 提醒';
+      }
+    });
+  }
+  function setReminder(commid){
+    if(!DATA) return;
+    var role=null;
+    DATA.results.forEach(function(r){if(String(r.commid)===String(commid))role=r;});
+    if(!role) return;
+    if(reminders[commid]){
+      /* 已设提醒，再点取消 */
+      clearTimeout(reminders[commid].timer);
+      delete reminders[commid];
+      refreshRemindButtons();
+      return;
+    }
+    var endMs=roleEndMs(role, fetchedAtMs);
+    if(endMs==null){showError('该角色算不出结束时间，无法设提醒。');return;}
+    var input=window.prompt('提前多少分钟提醒？（输入数字，如 10）','10');
+    if(input==null) return;
+    var beforeMin=parseInt(input,10);
+    if(isNaN(beforeMin)||beforeMin<0){showError('请输入一个大于等于 0 的数字。');return;}
+    var delay=endMs-beforeMin*60000-Date.now();
+    if(delay<=0){showError('提醒时间已过（结束时间 '+new Date(endMs).toLocaleString()+'）。');return;}
+    var label=role.name+'（'+(role.gongshi?'公示结束':'出售结束')+' '+new Date(endMs).toLocaleString()+'）';
+    var timer=setTimeout(function(){
+      delete reminders[commid];
+      refreshRemindButtons();
+      beep();
+      var b=els['remind-banner'];
+      b.textContent='⏰ 提醒：'+label+'，提前 '+beforeMin+' 分钟到！';
+      b.style.display='block';
+      var btn=document.querySelector('button[data-commid="'+commid+'"]');
+      if(btn&&btn.closest){var tr=btn.closest('.role-card')||btn.closest('tr');if(tr)tr.classList.add('remind-hit');}
+    }, delay);
+    reminders[commid]={label:label, timer:timer, beforeMin:beforeMin};
+    refreshRemindButtons();
+  }
+  els['tbody'].addEventListener('click',function(e){
+    var b=e.target&&e.target.closest?e.target.closest('button.remind-btn'):null;
+    if(!b) return;
+    setReminder(b.getAttribute('data-commid'));
+  });
+  /* 启动：职业下拉用固定列表（ALL_PROFS），用户抓取前就能设筛选 */
+  (function fillProfOptions(){
+    var sel=els['f-prof'];
+    ALL_PROFS.forEach(function(p){
+      var o=document.createElement('option');o.value=p;o.textContent=p;sel.appendChild(o);
+    });
+  })();
+  /* 启动：加载服务器目录，默认炎天战区·夜羽凰踪 */
+  fetch('/zhuxian-role-value/servers.json').then(function(resp){
+    if(!resp.ok) throw new Error('服务器目录加载失败（HTTP '+resp.status+'）');
+    return resp.json();
+  }).then(function(cat){
+    CATALOG=cat;
+    var defId=cat.default_server_id?String(cat.default_server_id):'2027';
+    var def=findServer(cat, defId);
+    var defArea=def?def.area:(areaNames(cat)[0]||'');
+    fillAreaOptions(defArea);
+    fillServerOptions(defArea, defId);
+    refreshHistoryOptions();
+    var saved=loadSavedJob();
+    if(saved&&saved.jobId&&saved.serverId){
+      var sInfo=findServer(CATALOG, saved.serverId);
+      if(sInfo){ fillAreaOptions(sInfo.area); fillServerOptions(sInfo.area, saved.serverId); }
+      startFetch(saved);
+    }else{
+      var cached=loadResultCache();
+      if(cached){
+        if(!cached.historyId){
+          var hist=loadHistory();
+          var exists=hist.some(function(h){return h.savedAt===cached.savedAt&&String(h.serverId)===String(cached.serverId)&&h.status===cached.status;});
+          if(!exists){
+            var migrated={id:String(cached.savedAt)+'-'+cached.serverId+'-'+cached.status,savedAt:cached.savedAt,
+              serverId:cached.serverId,status:cached.status,fetchedText:cached.fetchedText,fetchedAtMs:cached.fetchedAtMs,
+              data:cached.data,filters:cached.filters,curPage:cached.curPage,scrollY:cached.scrollY};
+            hist.unshift(migrated); saveHistory(hist); cached.historyId=migrated.id;
+          }
+        }
+        restoreResultCache(cached);
+      }
+    }
+  }).catch(function(e){
+    els['s-area'].innerHTML='<option value="">服务器目录加载失败</option>';
+    els['s-server'].innerHTML='<option value="">服务器目录加载失败</option>';
+    els['s-server'].disabled=true;
+    showError('服务器目录加载失败：'+e.message+'。请刷新页面重试。');
+  });
+});
+}
+</script>
+<script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('consent','default',{ad_storage:'denied',ad_user_data:'denied',ad_personalization:'denied',analytics_storage:'denied'});try{if(localStorage.getItem('calcmira-consent')==='granted')gtag('consent','update',{ad_storage:'granted',ad_user_data:'granted',ad_personalization:'granted',analytics_storage:'granted'});}catch(e){}</script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-M4LQ191N0D"></script>
+<script>gtag('js',new Date());gtag('config','G-M4LQ191N0D');</script>
+</body>
+</html>
